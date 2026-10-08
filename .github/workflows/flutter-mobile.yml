@@ -23,9 +23,15 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter create . --platforms=android,ios --org br.com.marketlift --project-name marketlift_mobile
-      - run: flutter pub get
+      - run: bash scripts/configure_native.sh
       - run: dart format lib test
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --debug --dart-define=MARKETLIFT_API_URL=https://api.marketlift.com.br
+      - name: Upload Android debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marketlift-android-debug
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
