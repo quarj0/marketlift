@@ -3,6 +3,23 @@
 Cross-platform **native Flutter application** connected to the existing Marketlift
 Django API at `https://api.marketlift.com.br`. No duplicate backend is created.
 
+## Local QA handoff
+
+See [docs/LOCAL_TESTING.md](docs/LOCAL_TESTING.md) for Android/iOS
+prerequisites, the 30-case manual test matrix, staged test-account setup,
+privacy safeguards and known blockers. On Ubuntu, run:
+
+```bash
+cd mobile
+bash scripts/local_verify.sh
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+```
+
+The script runs the public backend health check, generates Android/iOS runners,
+runs Flutter analysis and unit tests, then builds a **debug APK**. Override
+`MARKETLIFT_API_URL` and `MARKETLIFT_WEBSOCKET_ORIGIN` for staging, rather
+than changing source code. An APK passing CI is not a substitute for device QA.
+
 ## Quick start
 
 Install the current stable Flutter SDK, Android SDK, and (for iOS) Xcode on macOS.
