@@ -180,6 +180,7 @@ class _SearchScreenState extends State<SearchScreen> {
   String? _cursor;
   String? _error;
   bool _loading = false;
+  int _searchGeneration = 0;
 
   @override
   void initState() {
@@ -194,27 +195,43 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> load({bool reset = false}) async {
-    if (!mounted || _loading) return;
+    // New searches supersede in-flight requests. Pagination, however, must
+    // never issue two requests for the same cursor.
+    if (!mounted || (!reset && _loading)) return;
+    final generation = reset ? ++_searchGeneration : _searchGeneration;
+    final requestedCursor = reset ? null : _cursor;
     setState(() {
       _loading = true;
       _error = null;
-      if (reset) { _items.clear(); _cursor = null; }
+      if (reset) {
+        _items.clear();
+        _cursor = null;
+      }
     });
     try {
-      final data = await context.read<MarketliftState>().repository.search(
-        q: _query.text, category: _category, state: _state,
-        sort: _sort, cursor: _cursor,
+      final page = await context.read<MarketliftState>().repository.search(
+        q: _query.text,
+        category: _category,
+        state: _state,
+        sort: _sort,
+        cursor: requestedCursor,
       );
-      if (!mounted) return;
+      // Slow, old responses cannot replace newer filter/search results.
+      if (!mounted || generation != _searchGeneration) return;
       setState(() {
-        _items.addAll(data.items.where(
-          (item) => !_items.any((entry) => entry.id == item.id)));
-        _cursor = data.cursor;
+        _items.addAll(page.items.where(
+          (item) => !_items.any((entry) => entry.id == item.id),
+        ));
+        _cursor = page.cursor;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _error = error.toString());
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _loading = false);
+      }
     }
   }
 
