@@ -10,6 +10,7 @@ import 'screens/listing_detail.dart';
 import 'screens/auth_account.dart';
 import 'screens/messaging.dart';
 import 'screens/selling.dart';
+import 'screens/orders.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,6 +68,8 @@ class _MarketliftAppState extends State<MarketliftApp> {
       GoRoute(path: '/forgot-password', builder: (_, __) =>
         const PasswordResetScreen()),
       GoRoute(path: '/saved', builder: (_, __) => const SavedScreen()),
+      GoRoute(path: '/orders', builder: (_, __) => const OrdersScreen()),
+      GoRoute(path: '/seller-orders', builder: (_, __) => const OrdersScreen(seller: true)),
       GoRoute(path: '/notifications', builder: (_, __) =>
         const NotificationScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const PreferencesScreen()),
