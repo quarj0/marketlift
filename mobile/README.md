@@ -15,7 +15,7 @@ bash scripts/local_verify.sh
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 
-The script runs the public backend health check, generates Android/iOS runners,
+The script reports public backend health (HTTP 404 is a warning, not a build blocker), generates Android/iOS runners,
 runs Flutter analysis and unit tests, then builds a **debug APK**. Override
 `MARKETLIFT_API_URL` and `MARKETLIFT_WEBSOCKET_ORIGIN` for staging, rather
 than changing source code. An APK passing CI is not a substitute for device QA.
@@ -56,7 +56,14 @@ category catalog rather than shipping a fixed mobile catalog.
 - Sign-in, registration, email verification, password-reset request, secure session storage.
 - Saved listings, offer-to-chat, inbox, real-time messages with REST as source of truth.
 - Selling dashboard, seller activation, listing publication with presigned image uploads,
-  status updates and image validation.
+  status updates, live category/subcategory schemas, dependent attributes and image validation.
+- Brazil location lookup for all states and city-level search, opt-in nearby GPS/radius search
+  (foreground location permission only, not stored as a profile setting).
+- Seller CPF verification submission and current backend review status; availability
+  depends on the identity-verification flag/provider configuration.
+- Eligible-listing Stripe-hosted checkout for Pix or card using server price quotes,
+  idempotent order creation, required delivery address and external HTTPS payment links.
+  **Payment settlement is not confirmed inside the app**; the backend webhook is authoritative.
 - Buyer and seller order history, delivery receipt confirmation, profile and email notification preferences, in-app notifications.
 - Safe error, loading, empty and connectivity states; route deep links.
 
@@ -70,8 +77,8 @@ category catalog rather than shipping a fixed mobile catalog.
 - Real **background mobile push** needs APNs/FCM project credentials and a backend
   device-token registration/sending channel. Marketlift's existing Web Push service
   cannot deliver native Android/iOS background push by itself.
-- Payment checkouts should only be enabled after the relevant payment-provider
-  and app-store compliance reviews. Never store payment-card information in app.
+- Live payment completion requires an active Stripe account and verified seller,
+  complete webhooks, sandbox integration tests, and app-store compliance review. Never store payment-card information in app.
 - The existing platform uses a CSRF-protected Django session; the native client
   uses encrypted OS keystore/keychain storage for its session cookie. API hostname
   must match the production environment, and self-signed development certificates
