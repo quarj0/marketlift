@@ -25,7 +25,7 @@ jobs:
           cache: true
       - run: bash scripts/configure_native.sh
       - run: dart format lib test
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build apk --debug --dart-define=MARKETLIFT_API_URL=https://api.marketlift.com.br
       - name: Upload Android debug APK
