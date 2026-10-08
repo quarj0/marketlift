@@ -195,7 +195,6 @@ class AsyncPanel<T> extends StatelessWidget {
           child: Text(snapshot.error.toString(), textAlign: TextAlign.center),
         ));
       }
-      if (!snapshot.hasData) return const SizedBox.shrink();
       return builder(context, snapshot.data as T);
     },
   );
