@@ -181,7 +181,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                       'senhas ou códigos de verificação.',
                       'Inspect the item before paying. Never share passwords '
                       'or verification codes.'),
-                      style: const TextStyle(fontSize: 12)),
+                      style: const TextStyle(fontSize: 12))),
                   ]),
                 )),
               ]),
