@@ -52,8 +52,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       final shipment = objectOf(order['shipment']);
                       final price = numberOf(order['totalCents']) / 100;
                       final status = textOf(order['status'], 'pending');
-                      final delivered = !widget.seller &&
-                        ['shipped', 'out_for_delivery', 'delivered'].contains(status);
+                      // Local-delivery confirmation requires the rider PIN.
+                      // Completed/delivered orders cannot be confirmed twice.
+                      final canConfirmReceipt = !widget.seller &&
+                        textOf(order['fulfillmentMethod']) != 'local_delivery' &&
+                        ['shipped', 'out_for_delivery'].contains(status);
                       return Card(child: Padding(
                         padding: const EdgeInsets.all(13),
                         child: Column(
@@ -77,7 +80,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             if (shipment.isNotEmpty)
                               Text('Shipping: ' + textOf(shipment['status']),
                                 style: const TextStyle(fontSize: 12)),
-                            if (delivered) ...[
+                            if (canConfirmReceipt) ...[
                               const SizedBox(height: 12),
                               FilledButton.icon(
                                 onPressed: () async {
