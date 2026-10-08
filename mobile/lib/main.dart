@@ -63,7 +63,12 @@ class _MarketliftAppState extends State<MarketliftApp> {
             GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/search', builder: (_, __) => const SearchScreen()),
+            GoRoute(
+              path: '/search',
+              builder: (_, route) => SearchScreen(
+                initialCategory: route.uri.queryParameters['category'] ?? '',
+              ),
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/sell', builder: (_, __) => const SellerDashboardScreen()),
