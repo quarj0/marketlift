@@ -215,6 +215,7 @@ class _SearchScreenState extends State<SearchScreen> {
   final _scroll = ScrollController();
   Timer? _debounce;
   final _items = <MarketListing>[];
+  Future<List<Map<String, dynamic>>>? _categoriesFuture;
   String _category = '';
   String _state = '';
   String _sort = 'newest';
@@ -234,6 +235,12 @@ class _SearchScreenState extends State<SearchScreen> {
         load();
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _categoriesFuture ??= context.read<MarketliftState>().repository.categories();
   }
 
   @override
@@ -323,29 +330,38 @@ class _SearchScreenState extends State<SearchScreen> {
             },
           ),
           const SizedBox(height: 9),
-          SingleChildScrollView(scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              FilterChip(
-                label: Text(app.t('Todas as categorias', 'All categories')),
-                selected: _category.isEmpty,
-                onSelected: (_) {
-                  setState(() => _category = '');
-                  load(reset: true);
-                },
-              ),
-              const SizedBox(width: 7),
-              ..._categories.map((category) => Padding(
-                padding: const EdgeInsets.only(right: 7),
-                child: FilterChip(
-                  label: Text(category.$2),
-                  selected: _category == category.$1,
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: _categoriesFuture,
+            builder: (context, snapshot) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                FilterChip(
+                  label: Text(app.t('Todas as categorias', 'All categories')),
+                  selected: _category.isEmpty,
                   onSelected: (_) {
-                    setState(() => _category = category.$1);
+                    setState(() => _category = '');
                     load(reset: true);
                   },
                 ),
-              )),
-            ]),
+                const SizedBox(width: 7),
+                ...((snapshot.data ?? const <Map<String, dynamic>>[])
+                    .where((item) => item['active'] != false)
+                    .map((item) {
+                  final id = textOf(item['id']);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: FilterChip(
+                      label: Text(textOf(item['name'])),
+                      selected: _category == id,
+                      onSelected: (_) {
+                        setState(() => _category = id);
+                        load(reset: true);
+                      },
+                    ),
+                  );
+                })),
+              ]),
+            ),
           ),
           Row(children: [
             const Icon(Icons.location_on_outlined, size: 17, color: Colors.blueGrey),
