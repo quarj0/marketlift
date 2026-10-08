@@ -241,6 +241,7 @@ class MarketliftRepository {
   Future<List<Map<String, dynamic>>> categories() async {
     final data = await api.graphql(
       'query MobileCategories { categories { id name active '
+      'condition { enabled required options } '
       'subcategories { id name active } } }',
     );
     return listOfObjects(data['categories']);
@@ -281,6 +282,7 @@ class MarketliftRepository {
     required String title, required String description, required double price,
     required String category, required String city, required String state,
     required List<XFile> photos, bool negotiable = false,
+    String condition = '',
   }) async {
     final limit = category == 'vehicles' ? 10 : category == 'properties' ? 7 : 6;
     if (photos.length < 3 || photos.length > limit) {
@@ -299,6 +301,7 @@ class MarketliftRepository {
             'description': description.trim(), 'countryCode': 'BR',
             'state': state.trim(), 'stateCode': state.trim(),
             'city': city.trim(), 'price': price, 'negotiable': negotiable,
+            'condition': condition,
             'imageUploadIds': ids, 'attributes': <String,dynamic>{},
           },
         },
