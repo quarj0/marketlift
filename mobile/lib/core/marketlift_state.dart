@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:web_socket_channel/io.dart';
 import 'package:flutter/material.dart';
 
 import '../data/marketlift_repository.dart';
@@ -16,6 +20,13 @@ class MarketliftState extends ChangeNotifier {
   bool ready = false;
   String language = 'pt';
   final Set<String> savedIds = <String>{};
+  final _events = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get events => _events.stream;
+  IOWebSocketChannel? _socket;
+  StreamSubscription<dynamic>? _subscription;
+  Timer? _retry;
+  int unreadNotifications = 0;
+  int unreadMessages = 0;
 
   bool get signedIn => account != null;
   bool get portuguese => language == 'pt';
@@ -26,13 +37,68 @@ class MarketliftState extends ChangeNotifier {
     try {
       await api.initialize();
       account = await repository.session();
-      if (signedIn) await refreshSaved();
+      if (signedIn) {
+        await refreshSaved();
+        connectRealtime();
+      }
     } catch (_) {
       // Guests can still browse when the network is unavailable.
     } finally {
       ready = true;
       notifyListeners();
     }
+  }
+
+  void connectRealtime() {
+    if (!signedIn || _socket != null || api.cookieHeader.isEmpty) return;
+    try {
+      final socket = IOWebSocketChannel.connect(
+        api.socketUrl,
+        headers: {'Cookie': api.cookieHeader},
+        pingInterval: const Duration(seconds: 30),
+      );
+      _socket = socket;
+      _subscription = socket.stream.listen((value) {
+        try {
+          final raw = jsonDecode(value.toString());
+          if (raw is! Map) return;
+          final event = Map<String, dynamic>.from(raw);
+          final data = event['data'];
+          if (data is Map) {
+            final payload = Map<String, dynamic>.from(data);
+            final notifications = payload['unreadNotificationCount'];
+            final messages = payload['unreadMessageCount'];
+            if (notifications is num) {
+              unreadNotifications = notifications.toInt();
+            }
+            if (messages is num) unreadMessages = messages.toInt();
+            notifyListeners();
+          }
+          if (!_events.isClosed) _events.add(event);
+        } catch (_) {}
+      }, onError: (_) => _reconnect(), onDone: _reconnect);
+    } catch (_) { _reconnect(); }
+  }
+
+  void _reconnect() {
+    _subscription?.cancel();
+    _socket?.sink.close();
+    _socket = null;
+    _subscription = null;
+    _retry?.cancel();
+    if (signedIn) {
+      _retry = Timer(const Duration(seconds: 6), connectRealtime);
+    }
+  }
+
+  void _disconnect() {
+    _retry?.cancel();
+    _subscription?.cancel();
+    _socket?.sink.close();
+    _subscription = null;
+    _socket = null;
+    unreadNotifications = 0;
+    unreadMessages = 0;
   }
 
   void setLanguage(String value) {
@@ -57,6 +123,7 @@ class MarketliftState extends ChangeNotifier {
   Future<void> signIn(String identifier, String password) async {
     account = await repository.signIn(identifier, password);
     notifyListeners();
+    connectRealtime();
     try {
       await refreshSaved();
     } catch (_) {
@@ -67,12 +134,14 @@ class MarketliftState extends ChangeNotifier {
   Future<void> verified(MarketUser value) async {
     account = value;
     notifyListeners();
+    connectRealtime();
     try {
       await refreshSaved();
     } catch (_) {}
   }
 
   Future<void> signOut() async {
+    _disconnect();
     await repository.signOut();
     account = null;
     savedIds.clear();
@@ -106,4 +175,11 @@ class MarketliftState extends ChangeNotifier {
     account = await repository.activateSelling();
     notifyListeners();
   }
+  @override
+  void dispose() {
+    _disconnect();
+    _events.close();
+    super.dispose();
+  }
+
 }
