@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
+import 'category_attributes.dart';
 
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
@@ -226,6 +227,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   final price = TextEditingController();
   final city = TextEditingController();
   final state = TextEditingController(text: 'SP');
+  final district = TextEditingController();
+  Future<List<Map<String, dynamic>>>? statesFuture;
+  Future<List<String>>? citiesFuture;
+  Future<Map<String, dynamic>>? categoryDetailsFuture;
+  Map<String, dynamic> categoryDetails = {};
+  Map<String, dynamic> attributes = {};
+  bool categoriesRequested = false;
   List<XFile> photos = [];
   List<Map<String, dynamic>> categories = [];
   String? category;
@@ -237,7 +245,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!loading && categories.isEmpty) loadCategories();
+    if (!categoriesRequested) {
+      categoriesRequested = true;
+      final repo = context.read<MarketliftState>().repository;
+      statesFuture = repo.brazilStates();
+      citiesFuture = repo.brazilCities(state.text);
+      loadCategories();
+    }
   }
 
   Future<void> loadCategories() async {
@@ -250,16 +264,44 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       if (mounted) {
         setState(() {
           categories = result.where((item) => item['active'] != false).toList();
-          if (categories.isNotEmpty) {
-            category ??= textOf(categories.first['id']);
-          }
         });
+        if (categories.isNotEmpty && category == null) {
+          selectCategory(textOf(categories.first['id']));
+        }
       }
     } catch (error) {
       if (mounted) showError(context, error);
     } finally {
       if (mounted) setState(() => loading = false);
     }
+  }
+
+  void selectCategory(String? id) {
+    if (id == null || id.isEmpty) return;
+    setState(() {
+      category = id;
+      condition = '';
+      attributes = {};
+      categoryDetails = {};
+      categoryDetailsFuture = context
+          .read<MarketliftState>().repository.categoryDetails(id);
+      if (photos.length > (id == 'vehicles' ? 10 : id == 'properties' ? 7 : 6)) {
+        photos = [];
+      }
+    });
+  }
+
+  List<Map<String, dynamic>> allCategories() {
+    final values = <Map<String, dynamic>>[];
+    void visit(List<Map<String, dynamic>> nodes, int depth) {
+      for (final node in nodes) {
+        if (node['active'] == false) continue;
+        values.add({...node, 'displayName': '${'  ' * depth}${textOf(node['name'])}'});
+        visit(listOfObjects(node['subcategories']), depth + 1);
+      }
+    }
+    visit(categories, 0);
+    return values;
   }
 
   Future<void> selectPhotos() async {
@@ -290,9 +332,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       showError(context, 'Select a category and at least three real photos.');
       return;
     }
+    final optionalPrice = objectOf(categoryDetails['pricing'])['mode'] == 'optional';
     final amount = double.tryParse(price.text.replaceAll(',', '.'));
-    if (amount == null || amount <= 0) {
+    if ((!optionalPrice && (amount == null || amount <= 0)) ||
+        (optionalPrice && amount != null && amount < 0)) {
       showError(context, 'Enter a valid price.');
+      return;
+    }
+    if (categoryDetails.isEmpty) {
+      showError(context, 'Wait for the category fields to load.');
       return;
     }
     setState(() => publishing = true);
@@ -300,10 +348,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final item = await context.read<MarketliftState>().repository.publish(
         title: title.text,
         description: description.text,
-        price: amount,
+        price: amount ?? 0,
+        priceOptional: optionalPrice,
         category: category!,
         city: city.text,
         state: state.text,
+        district: district.text,
+        attributes: attributes,
         photos: photos,
         negotiable: negotiable,
         condition: condition,
@@ -327,6 +378,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     price.dispose();
     city.dispose();
     state.dispose();
+    district.dispose();
     super.dispose();
   }
 
@@ -338,10 +390,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         : category == 'properties'
         ? 7
         : 6;
-    final selected = categories.where((item) => textOf(item['id']) == category);
-    final rules = selected.isEmpty
-        ? <String, dynamic>{}
-        : objectOf(selected.first['condition']);
+    final rules = objectOf(categoryDetails['condition']);
     final conditionEnabled = rules['enabled'] == true;
     final conditionRequired = rules['required'] == true;
     final conditionOptions = rules['options'] is List
@@ -382,27 +431,46 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   decoration: InputDecoration(
                     labelText: app.t('Categoria', 'Category'),
                   ),
-                  items: categories
+                  items: allCategories()
                       .map(
                         (item) => DropdownMenuItem(
                           value: textOf(item['id']),
-                          child: Text(textOf(item['name'])),
+                          child: Text(textOf(item['displayName'])),
                         ),
                       )
                       .toList(),
-                  onChanged: (value) => setState(() {
-                    category = value;
-                    condition = '';
-                    if (photos.length >
-                        (value == 'vehicles'
-                            ? 10
-                            : value == 'properties'
-                            ? 7
-                            : 6)) {
-                      photos = [];
-                    }
-                  }),
+                  onChanged: selectCategory,
                 ),
+                const SizedBox(height: 14),
+                if (categoryDetailsFuture != null)
+                  FutureBuilder<Map<String, dynamic>>(
+                    future: categoryDetailsFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return Text(
+                          'Could not load category details: ${snapshot.error}',
+                          style: TextStyle(color: Theme.of(context).colorScheme.error),
+                        );
+                      }
+                      if (!snapshot.hasData) return const LinearProgressIndicator();
+                      if (categoryDetails != snapshot.data) {
+                        // Synchronize data outside build to avoid setState in build.
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted && categoryDetailsFuture != null &&
+                              category == textOf(snapshot.data!['id'])) {
+                            setState(() => categoryDetails = snapshot.data!);
+                          }
+                        });
+                      }
+                      return DynamicCategoryFields(
+                        key: ValueKey('fields-$category'),
+                        categoryId: category!,
+                        fields: listOfObjects(snapshot.data!['fields']),
+                        repository: app.repository,
+                        onChanged: (changes) => attributes = changes,
+                      );
+                    },
+                  ),
                 const SizedBox(height: 14),
                 if (conditionEnabled) ...[
                   if (conditionOptions.isNotEmpty)
@@ -467,10 +535,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                     decimal: true,
                   ),
                   decoration: const InputDecoration(labelText: 'Preço (R\$)'),
-                  validator: (v) =>
-                      double.tryParse((v ?? '').replaceAll(',', '.')) == null
-                      ? 'Enter a price.'
-                      : null,
+                  validator: (v) {
+                    final value = (v ?? '').trim();
+                    final optional = objectOf(categoryDetails['pricing'])['mode'] == 'optional';
+                    if (optional && value.isEmpty) return null;
+                    final amount = double.tryParse(value.replaceAll(',', '.'));
+                    return amount == null || amount <= 0 ? 'Enter a valid price.' : null;
+                  },
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -489,13 +560,62 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       (v ?? '').trim().length < 2 ? 'Enter city.' : null,
                 ),
                 const SizedBox(height: 14),
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: statesFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return TextFormField(
+                        controller: state,
+                        decoration: const InputDecoration(labelText: 'Estado (UF)'),
+                        maxLength: 2,
+                        validator: (value) => (value ?? '').trim().length != 2
+                            ? 'Use a valid state code' : null,
+                      );
+                    }
+                    final states = snapshot.data ?? [];
+                    if (states.isEmpty) return const LinearProgressIndicator();
+                    return DropdownButtonFormField<String>(
+                      initialValue: states.any((e) => textOf(e['code']) == state.text)
+                          ? state.text : null,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Estado (UF)'),
+                      items: states.map((row) => DropdownMenuItem(
+                        value: textOf(row['code']),
+                        child: Text('${textOf(row['name'])} (${textOf(row['code'])})'),
+                      )).toList(),
+                      onChanged: (value) {
+                        if (value == null || value == state.text) return;
+                        setState(() {
+                          state.text = value;
+                          city.clear();
+                          citiesFuture = app.repository.brazilCities(value);
+                        });
+                      },
+                      validator: (value) =>
+                          value == null ? 'Select a Brazilian state.' : null,
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                FutureBuilder<List<String>>(
+                  future: citiesFuture,
+                  builder: (context, snapshot) {
+                    final rows = snapshot.data ?? const <String>[];
+                    if (rows.isEmpty) return const SizedBox.shrink();
+                    return Wrap(
+                      spacing: 5, runSpacing: 0,
+                      children: [
+                        for (final name in rows.take(5))
+                          ActionChip(label: Text(name),
+                            onPressed: () => setState(() => city.text = name)),
+                      ],
+                    );
+                  },
+                ),
                 TextFormField(
-                  controller: state,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(labelText: 'Estado (UF)'),
-                  maxLength: 2,
-                  validator: (v) =>
-                      (v ?? '').trim().length != 2 ? 'Use a state code.' : null,
+                  controller: district,
+                  decoration: InputDecoration(labelText: app.t(
+                      'Bairro (opcional)', 'Neighborhood (optional)')),
                 ),
                 const SizedBox(height: 12),
                 SectionHeading(
