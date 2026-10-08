@@ -8,13 +8,16 @@ import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
 
-const _categories = <(String, String, IconData)>[
-  ('electronics', 'Eletrônicos', Icons.devices_rounded),
-  ('vehicles', 'Veículos', Icons.directions_car_rounded),
-  ('properties', 'Imóveis', Icons.apartment_rounded),
-  ('fashion', 'Moda', Icons.checkroom_rounded),
-  ('home', 'Casa', Icons.chair_outlined),
-];
+IconData _categoryIcon(String id) => switch (id) {
+  'electronics' => Icons.devices_rounded,
+  'vehicles' => Icons.directions_car_rounded,
+  'properties' => Icons.apartment_rounded,
+  'fashion' => Icons.checkroom_rounded,
+  'home' => Icons.chair_outlined,
+  'jobs' => Icons.work_outline_rounded,
+  'services' => Icons.handyman_outlined,
+  _ => Icons.category_outlined,
+};
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -25,11 +28,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Future<List<MarketListing>>? _recent;
   Future<List<MarketListing>>? _featured;
+  Future<List<Map<String, dynamic>>>? _categoriesFuture;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _recent ??= context.read<MarketliftState>().repository.recent();
     _featured ??= context.read<MarketliftState>().repository.featured();
+    _categoriesFuture ??= context.read<MarketliftState>().repository.categories();
   }
 
   Future<void> refresh() async {
@@ -37,8 +42,9 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _recent = repo.recent();
       _featured = repo.featured();
+      _categoriesFuture = repo.categories();
     });
-    await Future.wait([_recent!, _featured!]);
+    await Future.wait([_recent!, _featured!, _categoriesFuture!]);
   }
 
   @override
@@ -108,33 +114,66 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 24),
           SectionHeading(app.t('Categorias', 'Categories')),
-          SizedBox(
-            height: 94,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: _categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (context, index) {
-                final (key, label, icon) = _categories[index];
-                return SizedBox(width: 88, child: InkWell(
-                  borderRadius: BorderRadius.circular(13),
-                  onTap: () => context.go('/search?category=${Uri.encodeQueryComponent(key)}'),
-                  child: Column(children: [
-                    Container(
-                      width: 58, height: 58,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8F0FF),
-                        borderRadius: BorderRadius.circular(14)),
-                      child: Icon(icon, color: electric, size: 26),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(key.isEmpty ? '' : label,
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                  ]),
-                ));
-              },
-            ),
+          AsyncPanel<List<Map<String, dynamic>>>(
+            future: _categoriesFuture!,
+            builder: (context, categories) {
+              final available = categories
+                  .where((item) => item['active'] != false)
+                  .toList();
+              if (available.isEmpty) return const SizedBox.shrink();
+              return SizedBox(
+                height: 110,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: available.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final item = available[index];
+                    final key = textOf(item['id']);
+                    final label = textOf(item['name']);
+                    return SizedBox(
+                      width: 92,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: () => context.go(
+                          '/search?category=${Uri.encodeQueryComponent(key)}',
+                        ),
+                        child: Semantics(
+                          button: true,
+                          label: label,
+                          child: Column(children: [
+                            Container(
+                              width: 58,
+                              height: 58,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8F0FF),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Icon(
+                                _categoryIcon(key),
+                                color: electric,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              label,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
           ),
           const SizedBox(height: 22),
           SectionHeading(app.t('Em destaque', 'Featured'),
