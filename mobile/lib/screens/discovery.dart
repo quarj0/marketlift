@@ -264,6 +264,7 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   Future<List<Map<String, dynamic>>>? _statesFuture;
   final _query = TextEditingController();
+  final _city = TextEditingController();
   final _scroll = ScrollController();
   Timer? _debounce;
   final _items = <MarketListing>[];
@@ -328,6 +329,7 @@ class _SearchScreenState extends State<SearchScreen> {
         q: _query.text,
         category: _category,
         state: _state,
+        city: _city.text,
         sort: _sort,
         cursor: requestedCursor,
       );
@@ -356,6 +358,7 @@ class _SearchScreenState extends State<SearchScreen> {
   void dispose() {
     _debounce?.cancel();
     _query.dispose();
+    _city.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -459,7 +462,10 @@ class _SearchScreenState extends State<SearchScreen> {
                           )),
                         ],
                         onChanged: snapshot.hasData ? (value) {
-                          setState(() => _state = value ?? '');
+                          setState(() {
+                            _state = value ?? '';
+                            _city.clear();
+                          });
                           load(reset: true);
                         } : null,
                       );
@@ -489,6 +495,20 @@ class _SearchScreenState extends State<SearchScreen> {
                     },
                   ),
                 ],
+              ),
+              TextField(
+                controller: _city,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: app.t('Cidade (opcional)', 'City (optional)'),
+                  prefixIcon: const Icon(Icons.location_city_outlined),
+                ),
+                onSubmitted: (_) => load(reset: true),
+                onChanged: (_) {
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 450),
+                    () => load(reset: true));
+                },
               ),
             ],
           ),
