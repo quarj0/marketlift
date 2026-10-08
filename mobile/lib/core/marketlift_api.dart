@@ -71,7 +71,7 @@ class MarketliftApi {
 
   Future<void> _capture(Response<dynamic> response) async {
     var changed = false;
-    for (final cookie in response.headers[Headers.setCookieHeader] ??
+    for (final cookie in response.headers['set-cookie'] ??
         const <String>[]) {
       final first = cookie.split(';').first;
       final equals = first.indexOf('=');
