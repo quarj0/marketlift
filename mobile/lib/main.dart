@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'core/marketlift_state.dart';
+import 'design/marketlift_ui.dart';
+import 'screens/discovery.dart';
+import 'screens/listing_detail.dart';
+import 'screens/auth_account.dart';
+import 'screens/messaging.dart';
+import 'screens/selling.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    systemNavigationBarColor: Colors.transparent,
+    statusBarColor: Colors.transparent,
+  ));
+  final state = MarketliftState();
+  await state.initialize();
+  runApp(ChangeNotifierProvider.value(value: state,
+    child: const MarketliftApp()));
+}
+
+class MarketliftApp extends StatefulWidget {
+  const MarketliftApp({super.key});
+  @override
+  State<MarketliftApp> createState() => _MarketliftAppState();
+}
+
+class _MarketliftAppState extends State<MarketliftApp> {
+  late final GoRouter router = GoRouter(
+    initialLocation: '/',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, route, navigationShell) =>
+          MobileShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/search', builder: (_, __) => const SearchScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/sell', builder: (_, __) => const SellerDashboardScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/messages', builder: (_, __) => const InboxScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/account', builder: (_, __) => const AccountScreen()),
+          ]),
+        ],
+      ),
+      GoRoute(path: '/listing/:slug',
+        builder: (_, state) => ListingDetailScreen(
+          slug: Uri.decodeComponent(state.pathParameters['slug'] ?? ''))),
+      GoRoute(path: '/conversation/:id',
+        builder: (_, state) => ConversationScreen(
+          id: state.pathParameters['id'] ?? '')),
+      GoRoute(path: '/sign-in', builder: (_, __) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(path: '/verify/:id', builder: (_, state) =>
+        VerifyScreen(id: state.pathParameters['id'] ?? '')),
+      GoRoute(path: '/forgot-password', builder: (_, __) =>
+        const PasswordResetScreen()),
+      GoRoute(path: '/saved', builder: (_, __) => const SavedScreen()),
+      GoRoute(path: '/notifications', builder: (_, __) =>
+        const NotificationScreen()),
+      GoRoute(path: '/settings', builder: (_, __) => const PreferencesScreen()),
+      GoRoute(path: '/sell/create', builder: (_, __) =>
+        const CreateListingScreen()),
+    ],
+    errorBuilder: (_, state) => Scaffold(
+      appBar: AppBar(title: const Text('Marketlift')),
+      body: Center(child: Text('Page unavailable: ' + state.error.toString())),
+    ),
+  );
+
+  @override
+  void dispose() {
+    router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<MarketliftState>();
+    return MaterialApp.router(
+      title: 'Marketlift',
+      debugShowCheckedModeBanner: false,
+      theme: marketliftTheme(Brightness.light),
+      darkTheme: marketliftTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
+      locale: Locale(state.language, state.language == 'pt' ? 'BR' : 'US'),
+      routerConfig: router,
+    );
+  }
+}
+
+class MobileShell extends StatelessWidget {
+  const MobileShell({required this.navigationShell, super.key});
+  final StatefulNavigationShell navigationShell;
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<MarketliftState>();
+    final index = navigationShell.currentIndex;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Brand(),
+        actions: [
+          IconButton(
+            tooltip: state.t('Notificações', 'Notifications'),
+            icon: const Icon(Icons.notifications_none_rounded),
+            onPressed: () => context.push('/notifications'),
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
+      body: SafeArea(top: false, child: navigationShell),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index,
+        onDestinationSelected: (target) => navigationShell.goBranch(
+          target, initialLocation: target == index,
+        ),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: state.t('Início', 'Home')),
+          NavigationDestination(
+            icon: const Icon(Icons.search_rounded),
+            label: state.t('Buscar', 'Search')),
+          NavigationDestination(
+            icon: const Icon(Icons.add_circle_outline_rounded),
+            selectedIcon: const Icon(Icons.add_circle_rounded, color: accent),
+            label: state.t('Vender', 'Sell')),
+          NavigationDestination(
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            label: state.t('Mensagens', 'Messages')),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline_rounded),
+            label: state.t('Conta', 'Account')),
+        ],
+      ),
+    );
+  }
+}
