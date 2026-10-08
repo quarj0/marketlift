@@ -250,8 +250,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       if (mounted) {
         setState(() {
           categories = result.where((item) => item['active'] != false).toList();
-          if (categories.isNotEmpty)
+          if (categories.isNotEmpty) {
             category ??= textOf(categories.first['id']);
+          }
         });
       }
     } catch (error) {
