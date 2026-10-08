@@ -15,10 +15,15 @@ class SellerDashboardScreen extends StatefulWidget {
 
 class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   Future<List<MarketListing>>? future;
+  String? _loadedForAccount;
   bool activating = false;
 
   @override Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
+    if (_loadedForAccount != app.account?.id) {
+      _loadedForAccount = app.account?.id;
+      future = null;
+    }
     if (!app.signedIn) return Center(child: Column(
       mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.storefront_outlined, size: 58, color: electric),
