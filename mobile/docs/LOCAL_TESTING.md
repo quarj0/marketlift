@@ -47,7 +47,7 @@ On macOS, after `bash scripts/configure_native.sh`, run `flutter run -d <iOS-sim
 | A02 | `flutter test` | Every test passes, including BRL/model/accessibility and native WebSocket URL/Origin tests. |
 | A03 | `flutter build apk --debug` via script | Nonempty `build/app/outputs/flutter-apk/app-debug.apk`. |
 | A04 | `adb install -r ...` and open Marketlift | Installs and launches without fatal exception or endless loading. |
-| A05 | `curl -fsS <API>/api/v1/health/` | Public backend health responds successfully; not a guarantee that GraphQL, mail, or realtime works. |
+| A05 | `curl -i <API>/api/v1/health/` | HTTP 200 is healthy. If deployed API returns 404, preflight warns and continues compiling; actual API flows stay **BLOCKED** until investigated. |
 
 ## 4. Manual QA matrix
 
@@ -59,7 +59,7 @@ Mark each as PASS / FAIL / BLOCKED, note phone/OS/API, screenshot (with private 
 | M02 | P0 | Home: tap a category tile, then clear category | Search is filtered to that **live** category and resets correctly. |
 | M03 | P0 | Search `Samsung`, rapidly change text/category/state before previous request returns | Results reflect *last* query/filter, not stale responses; no duplicates. |
 | M04 | P1 | Scroll down multiple pages of results | More items load without duplicates, flashing or an infinite spinner. |
-| M05 | P1 | Sort by newest/price; choose SP, RJ and MG | Results and order change appropriately; empty results display clearly. |
+| M05 | P1 | Sort by newest/price; choose multiple UFs across all Brazilian regions; enter a city | Results and order change appropriately, including city-level filtering; empty results display clearly. |
 | M06 | P0 | Open a listing; swipe photos, inspect location/price/seller | Real images and details load, and navigation/back work. |
 | M07 | P1 | Rotate screen, use large font, inspect long title/empty image | No clipped critical text, overflow or broken controls. |
 | M08 | P0 | As guest tap Save, Sell, Messages | Login prompt is shown; private data is never exposed. |
@@ -74,7 +74,7 @@ Mark each as PASS / FAIL / BLOCKED, note phone/OS/API, screenshot (with private 
 | M17 | P1 | Send message with slow/flaky network and tap Send twice | No silent duplicate from rapid taps; error is actionable. |
 | M18 | P0 | Seller B activates seller profile | Seller dashboard becomes available or explains server-side requirement. |
 | M19 | P0 | Seller B creates draft/test listing with 2 photos, then 3 valid photos | Under-limit publication blocked; valid images upload if staging settings permit. |
-| M20 | P0 | Change category; select required condition; publish test listing | Condition matches chosen category and backend validation is displayed clearly. |
+| M20 | P0 | Change between a top-level category and subcategory; fill dynamic required text/number/select/boolean fields and dependent brand/model selections | Server category rules appear correctly, invalid values are rejected before upload, valid attributes persist on listing detail. |
 | M21 | P1 | Pause/publish/mark sold on own staging listing | Status changes server-side and persists after refresh. |
 | M22 | P1 | Open notifications and read one | Its unread status updates on refresh; no unrelated notification changes. |
 | M23 | P0 | Toggle one email preference at a time, refresh/restart | Only selected setting changes; other toggles retain values. |
@@ -86,12 +86,18 @@ Mark each as PASS / FAIL / BLOCKED, note phone/OS/API, screenshot (with private 
 | M29 | P1 | Background app during login/chat/uploads and resume; rotate during network call | No unexpected logout, lost navigation, crash or duplicate uploads. |
 | M30 | P0 | Inspect Android logcat while repeating a failed login or malformed response | No passwords, session cookies, CSRF tokens, full API secrets, or identification documents logged. |
 
-**Safety/production:** M19–M21 and M25–M26 need seeded staging data. If only production is available, mark them BLOCKED instead of publishing junk listings or making payments. Do not use a real credit card to test checkout.
+| M31 | P0 | On emulator, use Extended Controls → Location to simulate a location, select Near me, accept foreground permission and adjust 5–100km radius | Nearby listing search sends precise coordinates only after consent; radius changes results; removing chip stops location use. |
+| M32 | P0 | Open Seller verification for a staging seller, submit invalid CPF then a permitted staging identity | Invalid CPF blocked locally; backend status updates or clear feature-disabled response. Never use a stranger's CPF. |
+| M33 | P0 | With an eligible **staging** commerce listing, select pickup/ship, inspect quote and confirm Pix/card | Quote comes from server; nonpickup requires complete address; Stripe hosted HTTPS checkout opens without card fields in app; order status remains server-authoritative. **Do not conduct a real transaction on production.** |
+| M34 | P0 | Rapidly tap checkout, induce network timeout, retry with same details | Same idempotency key is reused for that attempt; no duplicate charges/orders; external link accepts Stripe HTTPS only. |
+
+**Safety/production:** M19–M21, M25–M26, M32–M34 need seeded staging data. If only production is available, mark them BLOCKED instead of publishing junk listings or making payments. Do not use a real credit card to test checkout.
 
 ## 5. Known limits — explicitly **not** passing / not implemented
 
 - Native background pushes (FCM/APNs, token registration/backend sending) are **not available**; in-app/realtime notifications are not a substitute. Mark native push tests BLOCKED.
-- Mobile checkout, Stripe/Pix payment flow, seller KYC verification, full dynamic category attributes, all Brazilian location filters/nearby GPS and complete account settings need implementation/integration. Do not mark full mobile feature parity as PASS.
+- Checkout/Pix/card handoff, CPF submission/status, schema-driven category attributes, all-UF/city filtering and foreground GPS are **implemented but not yet integration-tested**. Backend verification can be disabled by feature flag, and hosted payments require activated Stripe Connect accounts/keys. Mark unavailable tests BLOCKED, not PASS.
+- Category option search for very large lazy catalogs, complete profile/account management, device-native deep-link attribution and some long-tail desktop-web features still need verification or further implementation.
 - Production Android/iOS bundle IDs, release signing, APNs entitlements, universal/app links, iOS CI/build validation, screen reader QA and store policies are outside this Android debug handoff.
 - API and CI passing does not prove a user can complete all end-to-end journeys.
 
