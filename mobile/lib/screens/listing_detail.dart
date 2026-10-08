@@ -18,9 +18,10 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
 
   @override void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= context.read<MarketliftState>().repository.listing(widget.slug)
+    final repository = context.read<MarketliftState>().repository;
+    _future ??= repository.listing(widget.slug)
       ..then((item) {
-        if (item != null) context.read<MarketliftState>().repository.recordView(item.id);
+        if (item != null) repository.recordView(item.id);
       });
   }
 
