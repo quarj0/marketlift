@@ -54,7 +54,7 @@ class MarketliftState extends ChangeNotifier {
     try {
       final socket = IOWebSocketChannel.connect(
         api.socketUrl,
-        headers: {'Cookie': api.cookieHeader},
+        headers: api.socketHeaders,
         pingInterval: const Duration(seconds: 30),
       );
       _socket = socket;
@@ -142,10 +142,14 @@ class MarketliftState extends ChangeNotifier {
 
   Future<void> signOut() async {
     _disconnect();
-    await repository.signOut();
-    account = null;
-    savedIds.clear();
-    notifyListeners();
+    try {
+      await repository.signOut();
+    } finally {
+      // Logout must clear local identity even when the server is unreachable.
+      account = null;
+      savedIds.clear();
+      notifyListeners();
+    }
   }
 
   Future<void> toggleSave(MarketListing listing) async {
