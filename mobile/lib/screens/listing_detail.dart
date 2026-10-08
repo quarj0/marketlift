@@ -14,6 +14,7 @@ class ListingDetailScreen extends StatefulWidget {
 
 class _ListingDetailScreenState extends State<ListingDetailScreen> {
   Future<MarketListing?>? _future;
+  Future<Map<String, dynamic>>? _commerce;
   final _price = TextEditingController();
   int photo = 0;
   bool sending = false;
@@ -257,6 +258,28 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                         icon: const Icon(Icons.chat_outlined),
                         label: Text(app.t('Enviar mensagem', 'Message seller')),
                       ),
+                    ),
+                    FutureBuilder<Map<String, dynamic>>(
+                      future: _commerce ??= app.repository.listingCommerce(item.id),
+                      builder: (context, snapshot) {
+                        if (snapshot.data?['checkoutEnabled'] != true) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => app.signedIn
+                                  ? context.push('/checkout/${item.id}')
+                                  : context.push('/sign-in'),
+                              icon: const Icon(Icons.shopping_bag_outlined),
+                              label: Text(app.t('Comprar com proteção',
+                                  'Buy with protection')),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     if (item.negotiable && item.price > 0) ...[
                       const SizedBox(height: 24),
