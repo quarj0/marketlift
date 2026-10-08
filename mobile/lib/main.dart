@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -31,6 +33,25 @@ class MarketliftApp extends StatefulWidget {
 }
 
 class _MarketliftAppState extends State<MarketliftApp> {
+  final GlobalKey<ScaffoldMessengerState> _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<Map<String, dynamic>>? _events;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _events ??= context.read<MarketliftState>().events.listen((event) {
+      if (event['type'] != 'notification.created') return;
+      final data = event['data'];
+      if (data is! Map) return;
+      final notice = data['notification'];
+      if (notice is! Map) return;
+      final text = (notice['title'] ?? 'New Marketlift notification').toString();
+      _messengerKey.currentState?.showSnackBar(SnackBar(
+        content: Text(text), behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(label: 'View', onPressed: () => router.push('/notifications')),
+      ));
+    });
+  }
   late final GoRouter router = GoRouter(
     initialLocation: '/',
     routes: [
@@ -84,6 +105,7 @@ class _MarketliftAppState extends State<MarketliftApp> {
 
   @override
   void dispose() {
+    _events?.cancel();
     router.dispose();
     super.dispose();
   }
@@ -93,6 +115,7 @@ class _MarketliftAppState extends State<MarketliftApp> {
     final state = context.watch<MarketliftState>();
     return MaterialApp.router(
       title: 'Marketlift',
+      scaffoldMessengerKey: _messengerKey,
       debugShowCheckedModeBanner: false,
       theme: marketliftTheme(Brightness.light),
       darkTheme: marketliftTheme(Brightness.dark),
@@ -116,7 +139,10 @@ class MobileShell extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: state.t('Notificações', 'Notifications'),
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: state.unreadNotifications > 0
+              ? Badge.count(count: state.unreadNotifications,
+                  child: const Icon(Icons.notifications_none_rounded))
+              : const Icon(Icons.notifications_none_rounded),
             onPressed: () => context.push('/notifications'),
           ),
           const SizedBox(width: 6),
