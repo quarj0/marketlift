@@ -303,6 +303,152 @@ class MarketliftRepository {
     return listOfObjects(data['categories']);
   }
 
+
+  /// Individual category schemas include subcategory fields, pricing and
+  /// dependent option metadata. The root categories query is only a summary.
+  Future<Map<String, dynamic>> categoryDetails(String id) async {
+    final data = await api.graphql(
+      r'query MobileCategory($id: String!) { category(id: $id) { '
+      'id name active schemaVersion pricing { mode label placeholder } '
+      'condition { enabled required options } '
+      'fields { id label type required allowCustomValue dependsOn '
+      'lazyOptions placeholder helpText uiGroup unit min max step '
+      'options { value label } } '
+      '} }',
+      {'id': id},
+    );
+    final value = objectOf(data['category']);
+    if (value.isEmpty) {
+      throw MarketliftFailure('This category is no longer available.');
+    }
+    return value;
+  }
+
+  Future<List<Map<String, dynamic>>> categoryFieldOptions({
+    required String category,
+    required String field,
+    String? parentValue,
+    String search = '',
+  }) async {
+    final data = await api.graphql(
+      r'query MobileCategoryOptions($category: String!, $field: String!, '
+      r'$parent: String, $search: String) { '
+      r'categoryFieldOptions(categoryId: $category, fieldId: $field, '
+      r'parentValue: $parent, search: $search, limit: 100) { value label } }',
+      {
+        'category': category,
+        'field': field,
+        'parent': parentValue,
+        'search': search,
+      },
+    );
+    return listOfObjects(data['categoryFieldOptions']);
+  }
+
+  Future<List<Map<String, dynamic>>> brazilStates() async {
+    final data = await api.get(
+      '/api/v1/locations/states/',
+      query: {'countryCode': 'BR'},
+    );
+    return listOfObjects(data['states']);
+  }
+
+  Future<List<String>> brazilCities(String state, {String query = ''}) async {
+    if (state.isEmpty) return const [];
+    final data = await api.get('/api/v1/locations/cities/', query: {
+      'countryCode': 'BR',
+      'state': state,
+      'q': query.trim(),
+      'limit': 100,
+    });
+    return (data['cities'] as List<dynamic>? ?? const [])
+        .map((city) => city is String
+            ? city
+            : textOf(objectOf(city)['name']))
+        .where((name) => name.isNotEmpty)
+        .toList();
+  }
+
+  Future<Map<String, dynamic>?> sellerVerification() async {
+    final data = await api.graphql(
+      'query MobileVerification { mySellerVerification { '
+      'id status cpfMasked legalName submittedAt decisionNote } }',
+    );
+    if (data['mySellerVerification'] == null) return null;
+    return objectOf(data['mySellerVerification']);
+  }
+
+  Future<Map<String, dynamic>> submitSellerVerification({
+    required String name,
+    required String cpf,
+    required String birthDate,
+  }) async {
+    final data = await api.graphql(
+      r'mutation MobileVerifySeller($input: VerificationSubmissionInput!) { '
+      r'submitSellerVerification(input: $input) { '
+      'id status cpfMasked submittedAt } }',
+      {
+        'input': {
+          'legalName': name.trim(),
+          'cpf': cpf.replaceAll(RegExp(r'\D'), ''),
+          'birthDate': birthDate,
+          'countryCode': 'BR',
+        },
+      },
+    );
+    return objectOf(data['submitSellerVerification']);
+  }
+
+  Future<Map<String, dynamic>> listingCommerce(String listingId) async {
+    final data = await api.graphql(
+      r'query MobileListingCommerce($id: String!) { '
+      r'listingCommerce(listingId: $id) { '
+      'checkoutEnabled fulfillmentMethods stockQuantity reasons } }',
+      {'id': listingId},
+    );
+    return objectOf(data['listingCommerce']);
+  }
+
+  Future<Map<String, dynamic>> checkoutQuote(
+    String listingId, String fulfillmentMethod,
+  ) async {
+    final data = await api.graphql(
+      r'query MobileCheckoutQuote($id: String!, $method: String!) { '
+      r'commerceCheckoutQuote(listingId: $id, fulfillmentMethod: $method) { '
+      'quantity totalCents subtotalCents shippingAmountCents currency } }',
+      {'id': listingId, 'method': fulfillmentMethod},
+    );
+    return objectOf(data['commerceCheckoutQuote']);
+  }
+
+  /// Creates an order but never collects raw card information in the app.
+  /// A provider-hosted checkout URL handles card/Pix payment externally.
+  Future<Map<String, dynamic>> createCheckout({
+    required String listingId,
+    required String fulfillment,
+    required String paymentMethod,
+    required String idempotencyKey,
+    Map<String, dynamic> shippingAddress = const {},
+  }) async {
+    final data = await api.graphql(
+      r'mutation MobileCheckout($id: ID!, $fulfillment: String!, '
+      r'$payment: String!, $key: String!, $address: JSON!) { '
+      r'createCommerceCheckout(listingId: $id, fulfillmentMethod: $fulfillment, '
+      r'paymentMethod: $payment, customerDocument: "", customerPhone: "", '
+      r'idempotencyKey: $key, shippingAddress: $address) { '
+      'order { id reference status } '
+      'payment { id status checkoutData } } }',
+      {
+        'id': listingId,
+        'fulfillment': fulfillment,
+        'payment': paymentMethod,
+        'key': idempotencyKey,
+        'address': shippingAddress,
+      },
+    );
+    return objectOf(data['createCommerceCheckout']);
+  }
+
   Future<String> upload(XFile file, String purpose) async {
     final bytes = await file.readAsBytes();
     final name = file.name.toLowerCase();
@@ -358,12 +504,18 @@ class MarketliftRepository {
     required List<XFile> photos,
     bool negotiable = false,
     String condition = '',
+    Map<String, dynamic> attributes = const {},
+    String district = '',
+    bool priceOptional = false,
   }) async {
     final limit = category == 'vehicles'
         ? 10
         : category == 'properties'
         ? 7
         : 6;
+    if (!priceOptional && price <= 0) {
+      throw MarketliftFailure('This category requires a valid price.');
+    }
     if (photos.length < 3 || photos.length > limit) {
       throw MarketliftFailure('Choose 3 to $limit photos.');
     }
@@ -384,11 +536,12 @@ class MarketliftRepository {
             'state': state.trim(),
             'stateCode': state.trim(),
             'city': city.trim(),
-            'price': price,
+            'price': priceOptional && price <= 0 ? null : price,
             'negotiable': negotiable,
             'condition': condition,
+            'district': district.trim(),
             'imageUploadIds': ids,
-            'attributes': <String, dynamic>{},
+            'attributes': attributes,
           },
         },
       );
