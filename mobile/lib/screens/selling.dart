@@ -302,7 +302,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     void visit(List<Map<String, dynamic>> nodes, int depth) {
       for (final node in nodes) {
         if (node['active'] == false) continue;
-        values.add({...node, 'displayName': '${'  ' * depth}${textOf(node['name'])}'});
+        values.add({...node, 'displayName': '${List.filled(depth, '  ').join()}${textOf(node['name'])}'});
         visit(listOfObjects(node['subcategories']), depth + 1);
       }
     }
