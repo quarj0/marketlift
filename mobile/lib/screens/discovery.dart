@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
 import '../core/marketlift_state.dart';
@@ -272,6 +273,10 @@ class _SearchScreenState extends State<SearchScreen> {
   String _category = '';
   String _state = '';
   String _sort = 'newest';
+  double? _latitude;
+  double? _longitude;
+  double _radiusKm = 25;
+  bool _locating = false;
   String? _cursor;
   String? _error;
   bool _loading = false;
@@ -310,6 +315,43 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
+  Future<void> useCurrentLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('Turn on location services and try again.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw Exception('Location permission was not granted. '
+          'You can continue searching by state and city.');
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+        _state = '';
+        _city.clear();
+      });
+      await load(reset: true);
+    } catch (error) {
+      if (mounted) showError(context, error);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
   Future<void> load({bool reset = false}) async {
     // New searches supersede in-flight requests. Pagination, however, must
     // never issue two requests for the same cursor.
@@ -330,6 +372,9 @@ class _SearchScreenState extends State<SearchScreen> {
         category: _category,
         state: _state,
         city: _city.text,
+        latitude: _latitude,
+        longitude: _longitude,
+        radiusKm: _radiusKm,
         sort: _sort,
         cursor: requestedCursor,
       );
@@ -465,6 +510,8 @@ class _SearchScreenState extends State<SearchScreen> {
                           setState(() {
                             _state = value ?? '';
                             _city.clear();
+                            _latitude = null;
+                            _longitude = null;
                           });
                           load(reset: true);
                         } : null,
@@ -505,11 +552,46 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
                 onSubmitted: (_) => load(reset: true),
                 onChanged: (_) {
+                  _latitude = null;
+                  _longitude = null;
                   _debounce?.cancel();
                   _debounce = Timer(const Duration(milliseconds: 450),
                     () => load(reset: true));
                 },
               ),
+              const SizedBox(height: 6),
+              Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _locating ? null : useCurrentLocation,
+                    icon: _locating
+                      ? const SizedBox(width: 17, height: 17,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location),
+                    label: Text(app.t('Perto de mim', 'Near me')),
+                  ),
+                  if (_latitude != null)
+                    InputChip(
+                      label: Text(app.t('Localização ativa', 'Location active')),
+                      onDeleted: () {
+                        setState(() { _latitude = null; _longitude = null; });
+                        load(reset: true);
+                      },
+                    ),
+                ],
+              ),
+              if (_latitude != null) Column(children: [
+                Text(app.t('Raio: ${_radiusKm.round()} km',
+                  'Radius: ${_radiusKm.round()} km')),
+                Slider(
+                  value: _radiusKm,
+                  min: 5, max: 100, divisions: 19,
+                  label: '${_radiusKm.round()} km',
+                  onChanged: (value) => setState(() => _radiusKm = value),
+                  onChangeEnd: (_) => load(reset: true),
+                ),
+              ]),
+
             ],
           ),
         ),
