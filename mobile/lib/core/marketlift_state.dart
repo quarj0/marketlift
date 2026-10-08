@@ -38,8 +38,13 @@ class MarketliftState extends ChangeNotifier {
       await api.initialize();
       account = await repository.session();
       if (signedIn) {
-        await refreshSaved();
+        // Realtime and notification delivery must not depend on favorites.
         connectRealtime();
+        try {
+          await refreshSaved();
+        } catch (_) {
+          // A temporary saved-listing failure must not block sign-in/realtime.
+        }
       }
     } catch (_) {
       // Guests can still browse when the network is unavailable.
