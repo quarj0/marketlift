@@ -16,14 +16,16 @@ class InboxScreen extends StatefulWidget {
 }
 class _InboxScreenState extends State<InboxScreen> {
   Future<List<MarketConversation>>? future;
-  @override void didChangeDependencies() {
-    super.didChangeDependencies();
-    future ??= context.read<MarketliftState>().signedIn
-      ? context.read<MarketliftState>().repository.conversations()
-      : Future.value(<MarketConversation>[]);
-  }
+  String? _loadedForAccount;
+
   @override Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
+    if (_loadedForAccount != app.account?.id) {
+      _loadedForAccount = app.account?.id;
+      future = app.signedIn
+          ? app.repository.conversations()
+          : Future.value(<MarketConversation>[]);
+    }
     if (!app.signedIn) return Center(child: FilledButton(
       onPressed: () => context.push('/sign-in'),
       child: Text(app.t('Entre para ver suas mensagens', 'Sign in to see messages')),
