@@ -420,12 +420,16 @@ class NotificationScreen extends StatefulWidget {
 }
 class _NotificationScreenState extends State<NotificationScreen> {
   Future<List<MarketNotification>>? future;
-  @override void didChangeDependencies() {
-    super.didChangeDependencies();
-    future ??= context.read<MarketliftState>().repository.notifications();
-  }
+  String? _loadedForAccount;
+
   @override Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
+    if (_loadedForAccount != app.account?.id) {
+      _loadedForAccount = app.account?.id;
+      future = app.signedIn
+          ? app.repository.notifications()
+          : Future.value(<MarketNotification>[]);
+    }
     return Scaffold(
       appBar: AppBar(title: Text(app.t('Notificações','Notifications'))),
       body: !app.signedIn
