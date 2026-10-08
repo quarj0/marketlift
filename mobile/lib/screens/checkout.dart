@@ -66,6 +66,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _placeOrder() async {
     if (_fulfillment == null || _busy) return;
     if (_fulfillment != 'pickup' && !_form.currentState!.validate()) return;
+    try {
+      final quote = _quote;
+      if (quote == null) throw MarketliftFailure('Choose a delivery method.');
+      await quote; // Never open a payment order without a valid server quote.
+    } catch (error) {
+      if (mounted) showError(context, error);
+      return;
+    }
+    if (!mounted) return;
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
