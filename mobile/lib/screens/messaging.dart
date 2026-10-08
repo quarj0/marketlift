@@ -151,7 +151,7 @@ class _ConversationScreenState extends State<ConversationScreen>
     try {
       final channel = IOWebSocketChannel.connect(
         api.socketUrl,
-        headers: {'Cookie': api.cookieHeader},
+        headers: api.socketHeaders,
         pingInterval: const Duration(seconds: 30),
       );
       socket = channel;
