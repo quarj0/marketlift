@@ -25,7 +25,16 @@ class DynamicCategoryFields extends StatefulWidget {
 
 class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
   final Map<String, dynamic> _values = {};
+  final Map<String, TextEditingController> _customControllers = {};
   final Map<String, Future<List<Map<String, dynamic>>>> _loadingOptions = {};
+
+  @override
+  void dispose() {
+    for (final controller in _customControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
 
   void _set(String id, dynamic value) {
     setState(() {
@@ -45,7 +54,9 @@ class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
         }
       }
       clearDependents(id);
-      _loadingOptions.clear();
+      if (widget.fields.any((field) => textOf(field['dependsOn']) == id)) {
+        _loadingOptions.clear();
+      }
     });
     widget.onChanged(Map<String, dynamic>.of(_values));
   }
@@ -141,6 +152,8 @@ class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               TextFormField(
                 key: ValueKey('attribute-$id-${widget.categoryId}'),
+                controller: _customControllers.putIfAbsent(
+                  id, () => TextEditingController()),
                 decoration: InputDecoration(
                   labelText: label + suffix,
                   helperText: help.isEmpty ? null : help,
@@ -156,7 +169,11 @@ class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
                   children: choices.take(8).map((option) =>
                     ActionChip(
                       label: Text(textOf(option['label'])),
-                      onPressed: () => _set(id, textOf(option['value'])),
+                      onPressed: () {
+                        final value = textOf(option['value']);
+                        _customControllers[id]?.text = value;
+                        _set(id, value);
+                      },
                     ),
                   ).toList(),
                 ),
