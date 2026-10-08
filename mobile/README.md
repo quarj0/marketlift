@@ -14,12 +14,22 @@ cd mobile
 bash scripts/configure_native.sh
 flutter analyze
 flutter test
-flutter run --dart-define=MARKETLIFT_API_URL=https://api.marketlift.com.br
+flutter run --dart-define=MARKETLIFT_API_URL=https://api.marketlift.com.br --dart-define=MARKETLIFT_WEBSOCKET_ORIGIN=https://marketlift.com.br
 ```
 
 Use `flutter build appbundle --release` for a Play Store build after configuring
 Android signing, and `flutter build ipa --release` **on macOS** after configuring
 the Apple Developer team and iOS provisioning.
+
+The mobile WebSocket client supplies an `Origin` header because Django Channels
+validates it even for native clients. Set `MARKETLIFT_WEBSOCKET_ORIGIN` to an
+**exact origin permitted by the backend's**
+`MARKETLIFT_WEBSOCKET_ALLOWED_ORIGINS` (typically the marketplace frontend
+origin). The session cookie still provides authentication; `Origin` alone
+does not authenticate a client.
+
+Discovery and search category selections are loaded from the live backend
+category catalog rather than shipping a fixed mobile catalog.
 
 ### What is implemented
 
