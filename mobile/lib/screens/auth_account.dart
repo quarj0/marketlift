@@ -484,6 +484,13 @@ class AccountScreen extends StatelessWidget {
           app.t('Minhas vendas', 'My selling'),
           '/sell',
         ),
+        if (app.account?.sellerId != null)
+          _accountItem(
+            context,
+            Icons.verified_user_outlined,
+            app.t('Verificação do vendedor', 'Seller verification'),
+            '/seller-verification',
+          ),
         const SizedBox(height: 20),
         OutlinedButton.icon(
           onPressed: () async {
