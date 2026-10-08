@@ -363,13 +363,17 @@ class SavedScreen extends StatefulWidget {
 
 class _SavedScreenState extends State<SavedScreen> {
   Future<List<MarketListing>>? _future;
+  String? _loadedForAccount;
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
-    _future ??= app.signedIn
-      ? app.repository.saved()
-      : Future.value(<MarketListing>[]);
+    if (_loadedForAccount != app.account?.id) {
+      _loadedForAccount = app.account?.id;
+      _future = app.signedIn
+          ? app.repository.saved()
+          : Future.value(<MarketListing>[]);
+    }
     return Scaffold(
       appBar: AppBar(title: Text(app.t('Anúncios salvos', 'Saved listings'))),
       body: !app.signedIn
