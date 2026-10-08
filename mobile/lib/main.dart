@@ -128,7 +128,11 @@ class _MarketliftAppState extends State<MarketliftApp> {
       themeMode: ThemeMode.system,
       locale: Locale(state.language, state.language == 'pt' ? 'BR' : 'US'),
       supportedLocales: const [Locale('pt', 'BR'), Locale('en', 'US')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       routerConfig: router,
     );
   }
