@@ -150,6 +150,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   List<XFile> photos = [];
   List<Map<String, dynamic>> categories = [];
   String? category;
+  String condition = '';
   bool negotiable = false;
   bool loading = false;
   bool publishing = false;
@@ -207,6 +208,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         title: title.text, description: description.text,
         price: amount, category: category!, city: city.text,
         state: state.text, photos: photos, negotiable: negotiable,
+        condition: condition,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -228,6 +230,18 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   @override Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
     final limit = category == 'vehicles' ? 10 : category == 'properties' ? 7 : 6;
+    final selected = categories.where((item) => textOf(item['id']) == category);
+    final rules = selected.isEmpty
+        ? <String, dynamic>{}
+        : objectOf(selected.first['condition']);
+    final conditionEnabled = rules['enabled'] == true;
+    final conditionRequired = rules['required'] == true;
+    final conditionOptions = rules['options'] is List
+        ? (rules['options'] as List)
+            .map((item) => textOf(item))
+            .where((value) => value.isNotEmpty)
+            .toList()
+        : <String>[];
     return Scaffold(
       appBar: AppBar(title: Text(app.t('Novo anúncio','New listing'))),
       body: Center(child: ConstrainedBox(
@@ -253,6 +267,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               )).toList(),
               onChanged: (value) => setState(() {
                 category = value;
+                condition = '';
                 if (photos.length > (value == 'vehicles' ? 10 :
                     value == 'properties' ? 7 : 6)) {
                   photos = [];
@@ -260,6 +275,41 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               }),
             ),
             const SizedBox(height: 14),
+            if (conditionEnabled) ...[
+              if (conditionOptions.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  key: ValueKey('condition-$category'),
+                  initialValue: condition.isEmpty ? null : condition,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: app.t('Estado do produto', 'Item condition'),
+                  ),
+                  items: conditionOptions.map((value) => DropdownMenuItem(
+                    value: value,
+                    child: Text(value),
+                  )).toList(),
+                  onChanged: (value) => setState(() => condition = value ?? ''),
+                  validator: (value) => conditionRequired &&
+                          (value == null || value.isEmpty)
+                      ? app.t('Selecione o estado do produto.',
+                          'Choose an item condition.')
+                      : null,
+                )
+              else
+                TextFormField(
+                  key: ValueKey('condition-$category'),
+                  decoration: InputDecoration(
+                    labelText: app.t('Estado do produto', 'Item condition'),
+                  ),
+                  onChanged: (value) => condition = value,
+                  validator: (value) => conditionRequired &&
+                          (value == null || value.trim().isEmpty)
+                      ? app.t('Informe o estado do produto.',
+                          'Enter an item condition.')
+                      : null,
+                ),
+              const SizedBox(height: 14),
+            ],
             TextFormField(controller: description, maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(labelText: app.t('Descrição','Description')),
