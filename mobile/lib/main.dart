@@ -14,6 +14,8 @@ import 'screens/auth_account.dart';
 import 'screens/messaging.dart';
 import 'screens/selling.dart';
 import 'screens/orders.dart';
+import 'screens/checkout.dart';
+import 'screens/seller_verification.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -138,6 +140,16 @@ class _MarketliftAppState extends State<MarketliftApp> {
       GoRoute(
         path: '/seller-orders',
         builder: (_, _) => const OrdersScreen(seller: true),
+      ),
+      GoRoute(
+        path: '/seller-verification',
+        builder: (_, _) => const SellerVerificationScreen(),
+      ),
+      GoRoute(
+        path: '/checkout/:id',
+        builder: (_, state) => CheckoutScreen(
+          listingId: state.pathParameters['id'] ?? '',
+        ),
       ),
       GoRoute(
         path: '/notifications',
