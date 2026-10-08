@@ -491,11 +491,12 @@ class _SearchScreenState extends State<SearchScreen> {
                     color: Colors.blueGrey,
                   ),
                   const SizedBox(width: 6),
-                  FutureBuilder<List<Map<String, dynamic>>>(
+                  Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
                     future: _statesFuture,
                     builder: (context, snapshot) {
                       final options = snapshot.data ?? const <Map<String, dynamic>>[];
                       return DropdownButton<String>(
+                        isExpanded: true,
                         value: _state,
                         underline: const SizedBox.shrink(),
                         hint: Text(app.t('Estados', 'States')),
@@ -503,7 +504,8 @@ class _SearchScreenState extends State<SearchScreen> {
                           const DropdownMenuItem(value: '', child: Text('Brasil')),
                           ...options.map((row) => DropdownMenuItem(
                             value: textOf(row['code']),
-                            child: Text(textOf(row['name'])),
+                            child: Text(textOf(row['name']),
+                              overflow: TextOverflow.ellipsis, maxLines: 1),
                           )),
                         ],
                         onChanged: snapshot.hasData ? (value) {
@@ -517,9 +519,11 @@ class _SearchScreenState extends State<SearchScreen> {
                         } : null,
                       );
                     },
-                  ),
-                  const Spacer(),
+                  ),),
+                  const SizedBox(width: 8),
+                  Expanded(child: 
                   DropdownButton<String>(
+                    isExpanded: true,
                     value: _sort,
                     underline: const SizedBox.shrink(),
                     items: const [
@@ -540,7 +544,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       setState(() => _sort = value ?? 'newest');
                       load(reset: true);
                     },
-                  ),
+                  ),),
                 ],
               ),
               TextField(
