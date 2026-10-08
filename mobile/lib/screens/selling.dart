@@ -77,6 +77,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             icon: const Icon(Icons.add),
             label: Text(app.t('Publicar anúncio','Post a listing')),
           ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/seller-orders'),
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: Text(app.t('Pedidos dos compradores','Buyer orders')),
+          ),
           const SizedBox(height: 16),
           AsyncPanel<List<MarketListing>>(
             future: future!,
