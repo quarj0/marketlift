@@ -298,6 +298,7 @@ class AccountScreen extends StatelessWidget {
       const SizedBox(height: 20),
       _accountItem(context, Icons.favorite_outline, app.t('Anúncios salvos','Saved listings'),'/saved'),
       _accountItem(context, Icons.notifications_none, app.t('Notificações','Notifications'),'/notifications'),
+      _accountItem(context, Icons.receipt_long_outlined, app.t('Meus pedidos','My orders'),'/orders'),
       _accountItem(context, Icons.tune, app.t('Preferências','Preferences'),'/settings'),
       _accountItem(context, Icons.storefront_outlined, app.t('Minhas vendas','My selling'),'/sell'),
       const SizedBox(height: 20),
