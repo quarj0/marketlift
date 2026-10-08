@@ -35,7 +35,7 @@ class MarketliftApi {
   Future<void>? _csrfLoading;
 
   String get cookieHeader =>
-      _cookies.entries.map((entry) => entry.key + '=' + entry.value).join('; ');
+      _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; ');
 
   Uri get socketUrl {
     final uri = Uri.parse(baseUrl);

@@ -12,13 +12,16 @@ import '../models/market_models.dart';
 
 class InboxScreen extends StatefulWidget {
   const InboxScreen({super.key});
-  @override State<InboxScreen> createState() => _InboxScreenState();
+  @override
+  State<InboxScreen> createState() => _InboxScreenState();
 }
+
 class _InboxScreenState extends State<InboxScreen> {
   Future<List<MarketConversation>>? future;
   String? _loadedForAccount;
 
-  @override Widget build(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
     if (_loadedForAccount != app.account?.id) {
       _loadedForAccount = app.account?.id;
@@ -26,10 +29,16 @@ class _InboxScreenState extends State<InboxScreen> {
           ? app.repository.conversations()
           : Future.value(<MarketConversation>[]);
     }
-    if (!app.signedIn) return Center(child: FilledButton(
-      onPressed: () => context.push('/sign-in'),
-      child: Text(app.t('Entre para ver suas mensagens', 'Sign in to see messages')),
-    ));
+    if (!app.signedIn) {
+      return Center(
+        child: FilledButton(
+          onPressed: () => context.push('/sign-in'),
+          child: Text(
+            app.t('Entre para ver suas mensagens', 'Sign in to see messages'),
+          ),
+        ),
+      );
+    }
     return RefreshIndicator(
       onRefresh: () async {
         setState(() => future = app.repository.conversations());
@@ -38,40 +47,56 @@ class _InboxScreenState extends State<InboxScreen> {
       child: AsyncPanel<List<MarketConversation>>(
         future: future!,
         builder: (context, conversations) => conversations.isEmpty
-          ? emptyState(context, Icons.chat_bubble_outline,
-              app.t('Nenhuma conversa ainda','No conversations yet'),
-              app.t('Converse com vendedores dos anúncios que gostar.',
-                'Message sellers from listings you like.'))
-          : ListView.separated(
-              itemCount: conversations.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final item = conversations[index];
-                return ListTile(
-                  minTileHeight: 82,
-                  leading: CircleAvatar(
-                    child: item.listingImage.isEmpty
-                      ? const Icon(Icons.person_outline)
-                      : ClipOval(child: ListingPhoto(item.listingImage, radius: 0)),
-                  ),
-                  title: Text(item.participant,
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.listingTitle, maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                      if (item.lastMessage.isNotEmpty)
-                        Text(item.lastMessage, maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
-                  trailing: item.unread > 0 ? Badge(
-                    label: Text(item.unread.toString())) : const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/conversation/' + item.id),
-                );
-              },
-            ),
+            ? emptyState(
+                context,
+                Icons.chat_bubble_outline,
+                app.t('Nenhuma conversa ainda', 'No conversations yet'),
+                app.t(
+                  'Converse com vendedores dos anúncios que gostar.',
+                  'Message sellers from listings you like.',
+                ),
+              )
+            : ListView.separated(
+                itemCount: conversations.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final item = conversations[index];
+                  return ListTile(
+                    minTileHeight: 82,
+                    leading: CircleAvatar(
+                      child: item.listingImage.isEmpty
+                          ? const Icon(Icons.person_outline)
+                          : ClipOval(
+                              child: ListingPhoto(item.listingImage, radius: 0),
+                            ),
+                    ),
+                    title: Text(
+                      item.participant,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.listingTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (item.lastMessage.isNotEmpty)
+                          Text(
+                            item.lastMessage,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
+                    ),
+                    trailing: item.unread > 0
+                        ? Badge(label: Text(item.unread.toString()))
+                        : const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/conversation/${item.id}'),
+                  );
+                },
+              ),
       ),
     );
   }
@@ -80,8 +105,10 @@ class _InboxScreenState extends State<InboxScreen> {
 class ConversationScreen extends StatefulWidget {
   const ConversationScreen({required this.id, super.key});
   final String id;
-  @override State<ConversationScreen> createState() => _ConversationScreenState();
+  @override
+  State<ConversationScreen> createState() => _ConversationScreenState();
 }
+
 class _ConversationScreenState extends State<ConversationScreen>
     with WidgetsBindingObserver {
   final input = TextEditingController();
@@ -97,7 +124,8 @@ class _ConversationScreenState extends State<ConversationScreen>
   bool connected = false;
   String? error;
 
-  @override void initState() {
+  @override
+  void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -124,10 +152,12 @@ class _ConversationScreenState extends State<ConversationScreen>
       await repository.markRead(widget.id);
       if (mounted) scrollToBottom();
     } catch (failure) {
-      if (mounted) setState(() {
-        error = failure.toString();
-        loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          error = failure.toString();
+          loading = false;
+        });
+      }
     }
   }
 
@@ -143,7 +173,9 @@ class _ConversationScreenState extends State<ConversationScreen>
       });
       await repo.markRead(widget.id);
       scrollToBottom();
-    } catch (_) { /* REST retry remains available */ }
+    } catch (_) {
+      /* REST retry remains available */
+    }
   }
 
   void connect() {
@@ -157,23 +189,27 @@ class _ConversationScreenState extends State<ConversationScreen>
         pingInterval: const Duration(seconds: 30),
       );
       socket = channel;
-      subscription = channel.stream.listen((raw) {
-        try {
-          final event = jsonDecode(raw.toString());
-          if (event is! Map) return;
-          final eventType = event['type'];
-          if (eventType == 'realtime.ready') {
-            if (mounted) setState(() => connected = true);
-          }
-          if (eventType == 'message.created') {
-            final data = objectOf(event['data']);
-            final message = objectOf(data['message']);
-            if (textOf(message['conversationId']) == widget.id) {
-              reloadMessages();
+      subscription = channel.stream.listen(
+        (raw) {
+          try {
+            final event = jsonDecode(raw.toString());
+            if (event is! Map) return;
+            final eventType = event['type'];
+            if (eventType == 'realtime.ready') {
+              if (mounted) setState(() => connected = true);
             }
-          }
-        } catch (_) {}
-      }, onError: (_) => offline(), onDone: offline);
+            if (eventType == 'message.created') {
+              final data = objectOf(event['data']);
+              final message = objectOf(data['message']);
+              if (textOf(message['conversationId']) == widget.id) {
+                reloadMessages();
+              }
+            }
+          } catch (_) {}
+        },
+        onError: (_) => offline(),
+        onDone: offline,
+      );
     } catch (_) {
       offline();
     }
@@ -192,7 +228,8 @@ class _ConversationScreenState extends State<ConversationScreen>
     });
   }
 
-  @override void didChangeAppLifecycleState(AppLifecycleState state) {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       reloadMessages();
       connect();
@@ -216,8 +253,10 @@ class _ConversationScreenState extends State<ConversationScreen>
     if (body.isEmpty || sending) return;
     setState(() => sending = true);
     try {
-      final message = await context.read<MarketliftState>()
-        .repository.sendMessage(widget.id, body);
+      final message = await context
+          .read<MarketliftState>()
+          .repository
+          .sendMessage(widget.id, body);
       if (!mounted) return;
       input.clear();
       setState(() {
@@ -233,7 +272,8 @@ class _ConversationScreenState extends State<ConversationScreen>
     }
   }
 
-  @override void dispose() {
+  @override
+  void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     reconnect?.cancel();
     heartbeat?.cancel();
@@ -244,115 +284,173 @@ class _ConversationScreenState extends State<ConversationScreen>
     super.dispose();
   }
 
-  @override Widget build(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
     return Scaffold(
       appBar: AppBar(
         title: FutureBuilder<MarketConversation>(
           future: thread,
           builder: (context, snapshot) => Text(
-            snapshot.data?.participant ?? app.t('Conversa','Conversation'),
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            snapshot.data?.participant ?? app.t('Conversa', 'Conversation'),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
         ),
         actions: [
           IconButton(
-            tooltip: app.t('Atualizar mensagens','Refresh messages'),
+            tooltip: app.t('Atualizar mensagens', 'Refresh messages'),
             onPressed: reloadMessages,
-            icon: Icon(connected ? Icons.sync_rounded : Icons.sync_problem_rounded)),
+            icon: Icon(
+              connected ? Icons.sync_rounded : Icons.sync_problem_rounded,
+            ),
+          ),
         ],
       ),
-      body: SafeArea(child: Column(children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          color: const Color(0xFFFFF5DB),
-          child: Text(
-            app.t('Por segurança, não envie dinheiro antes de verificar o produto.',
-              'For safety, do not send money before inspecting the item.'),
-            style: const TextStyle(fontSize: 11, color: Color(0xFF624113)),
-          ),
-        ),
-        Expanded(child: loading
-          ? const Center(child: CircularProgressIndicator.adaptive())
-          : error != null
-            ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(error!),
-                TextButton(onPressed: load, child: const Text('Retry')),
-              ]))
-            : messages.isEmpty
-              ? emptyState(context, Icons.forum_outlined,
-                  app.t('Inicie a conversa','Start the conversation'),
-                  app.t('Envie uma mensagem ao vendedor.','Send a message to the seller.'))
-              : ListView.builder(
-                  controller: scroll,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
-                  itemCount: messages.length,
-                  itemBuilder: (context, index) {
-                    final item = messages[index];
-                    final mine = item.senderId == app.account?.id;
-                    return Align(
-                      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.sizeOf(context).width * 0.80),
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 9),
-                          padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
-                          decoration: BoxDecoration(
-                            color: mine
-                              ? (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFF214F89)
-                                  : const Color(0xFFDFEBFF))
-                              : Theme.of(context).colorScheme.surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(15),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              color: const Color(0xFFFFF5DB),
+              child: Text(
+                app.t(
+                  'Por segurança, não envie dinheiro antes de verificar o produto.',
+                  'For safety, do not send money before inspecting the item.',
+                ),
+                style: const TextStyle(fontSize: 11, color: Color(0xFF624113)),
+              ),
+            ),
+            Expanded(
+              child: loading
+                  ? const Center(child: CircularProgressIndicator.adaptive())
+                  : error != null
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(error!),
+                          TextButton(
+                            onPressed: load,
+                            child: const Text('Retry'),
                           ),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(item.text, style: TextStyle(
-                                fontSize: 14,
+                        ],
+                      ),
+                    )
+                  : messages.isEmpty
+                  ? emptyState(
+                      context,
+                      Icons.forum_outlined,
+                      app.t('Inicie a conversa', 'Start the conversation'),
+                      app.t(
+                        'Envie uma mensagem ao vendedor.',
+                        'Send a message to the seller.',
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: scroll,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 18,
+                      ),
+                      itemCount: messages.length,
+                      itemBuilder: (context, index) {
+                        final item = messages[index];
+                        final mine = item.senderId == app.account?.id;
+                        return Align(
+                          alignment: mine
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width * 0.80,
+                            ),
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 9),
+                              padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
+                              decoration: BoxDecoration(
                                 color: mine
-                                    ? (Theme.of(context).brightness == Brightness.dark
-                                        ? Colors.white
-                                        : ink)
-                                    : Theme.of(context).colorScheme.onSurface,
-                                height: 1.4,
-                              )),
-                              const SizedBox(height: 4),
-                              Text(TimeOfDay.fromDateTime(item.createdAt)
-                                .format(context),
-                                style: const TextStyle(fontSize: 10,
-                                  color: Colors.blueGrey)),
-                            ],
+                                    ? (Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? const Color(0xFF214F89)
+                                          : const Color(0xFFDFEBFF))
+                                    : Theme.of(
+                                        context,
+                                      ).colorScheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    item.text,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: mine
+                                          ? (Theme.of(context).brightness ==
+                                                    Brightness.dark
+                                                ? Colors.white
+                                                : ink)
+                                          : Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    TimeOfDay.fromDateTime(
+                                      item.createdAt,
+                                    ).format(context),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.blueGrey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
+                        );
+                      },
+                    ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(10, 9, 10, 12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                border: const Border(top: BorderSide(color: Color(0xFFDAE2EB))),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: input,
+                      textCapitalization: TextCapitalization.sentences,
+                      minLines: 1,
+                      maxLines: 5,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => send(),
+                      decoration: InputDecoration(
+                        hintText: app.t(
+                          'Escreva sua mensagem',
+                          'Write a message',
                         ),
                       ),
-                    );
-                  },
-                ),
-        ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(10, 9, 10, 12),
-          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface,
-            border: const Border(top: BorderSide(color: Color(0xFFDAE2EB)))),
-          child: Row(children: [
-            Expanded(child: TextField(
-              controller: input,
-              textCapitalization: TextCapitalization.sentences,
-              minLines: 1, maxLines: 5,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => send(),
-              decoration: InputDecoration(
-                hintText: app.t('Escreva sua mensagem','Write a message')),
-            )),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              tooltip: app.t('Enviar mensagem','Send message'),
-              onPressed: sending ? null : send,
-              icon: const Icon(Icons.send_rounded),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: app.t('Enviar mensagem', 'Send message'),
+                    onPressed: sending ? null : send,
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
             ),
-          ]),
+          ],
         ),
-      ])),
+      ),
     );
   }
 }

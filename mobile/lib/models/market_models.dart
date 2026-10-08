@@ -14,8 +14,7 @@ double numberOf(Object? raw) =>
 
 bool boolOf(Object? raw) => raw == true;
 
-final NumberFormat _brl =
-    NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
+final NumberFormat _brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 String money(Object? value) => _brl.format(numberOf(value));
 
 class MarketUser {
@@ -92,9 +91,9 @@ class MarketListing {
     final seller = objectOf(raw['seller']);
     final pictures = raw['images'] is List
         ? (raw['images'] as List)
-            .where((item) => item != null && '$item'.isNotEmpty)
-            .map((item) => '$item')
-            .toList()
+              .where((item) => item != null && '$item'.isNotEmpty)
+              .map((item) => '$item')
+              .toList()
         : <String>[];
     final parts = [
       textOf(area['city']),
@@ -176,7 +175,8 @@ class MarketMessage {
       id: textOf(raw['id']),
       senderId: textOf(raw['senderId']),
       text: textOf(raw['text']),
-      createdAt: DateTime.tryParse(textOf(raw['createdAt']))?.toLocal() ??
+      createdAt:
+          DateTime.tryParse(textOf(raw['createdAt']))?.toLocal() ??
           DateTime.now(),
       attachmentUrl: attachment['url'] == null
           ? null

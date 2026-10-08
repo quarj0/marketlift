@@ -17,14 +17,17 @@ import 'screens/orders.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    systemNavigationBarColor: Colors.transparent,
-    statusBarColor: Colors.transparent,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      systemNavigationBarColor: Colors.transparent,
+      statusBarColor: Colors.transparent,
+    ),
+  );
   final state = MarketliftState();
   await state.initialize();
-  runApp(ChangeNotifierProvider.value(value: state,
-    child: const MarketliftApp()));
+  runApp(
+    ChangeNotifierProvider.value(value: state, child: const MarketliftApp()),
+  );
 }
 
 class MarketliftApp extends StatefulWidget {
@@ -34,7 +37,8 @@ class MarketliftApp extends StatefulWidget {
 }
 
 class _MarketliftAppState extends State<MarketliftApp> {
-  final GlobalKey<ScaffoldMessengerState> _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
   StreamSubscription<Map<String, dynamic>>? _events;
 
   @override
@@ -46,66 +50,108 @@ class _MarketliftAppState extends State<MarketliftApp> {
       if (data is! Map) return;
       final notice = data['notification'];
       if (notice is! Map) return;
-      final text = (notice['title'] ?? 'New Marketlift notification').toString();
-      _messengerKey.currentState?.showSnackBar(SnackBar(
-        content: Text(text), behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(label: 'View', onPressed: () => router.push('/notifications')),
-      ));
+      final text = (notice['title'] ?? 'New Marketlift notification')
+          .toString();
+      _messengerKey.currentState?.showSnackBar(
+        SnackBar(
+          content: Text(text),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'View',
+            onPressed: () => router.push('/notifications'),
+          ),
+        ),
+      );
     });
   }
+
   late final GoRouter router = GoRouter(
     initialLocation: '/',
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, route, navigationShell) =>
-          MobileShell(navigationShell: navigationShell),
+            MobileShell(navigationShell: navigationShell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/search',
-              builder: (_, route) => SearchScreen(
-                initialCategory: route.uri.queryParameters['category'] ?? '',
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/search',
+                builder: (_, route) => SearchScreen(
+                  initialCategory: route.uri.queryParameters['category'] ?? '',
+                ),
               ),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/sell', builder: (_, __) => const SellerDashboardScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/messages', builder: (_, __) => const InboxScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/account', builder: (_, __) => const AccountScreen()),
-          ]),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/sell',
+                builder: (_, _) => const SellerDashboardScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/messages',
+                builder: (_, _) => const InboxScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/account',
+                builder: (_, _) => const AccountScreen(),
+              ),
+            ],
+          ),
         ],
       ),
-      GoRoute(path: '/listing/:slug',
+      GoRoute(
+        path: '/listing/:slug',
         builder: (_, state) => ListingDetailScreen(
-          slug: Uri.decodeComponent(state.pathParameters['slug'] ?? ''))),
-      GoRoute(path: '/conversation/:id',
-        builder: (_, state) => ConversationScreen(
-          id: state.pathParameters['id'] ?? '')),
-      GoRoute(path: '/sign-in', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
-      GoRoute(path: '/verify/:id', builder: (_, state) =>
-        VerifyScreen(id: state.pathParameters['id'] ?? '')),
-      GoRoute(path: '/forgot-password', builder: (_, __) =>
-        const PasswordResetScreen()),
-      GoRoute(path: '/saved', builder: (_, __) => const SavedScreen()),
-      GoRoute(path: '/orders', builder: (_, __) => const OrdersScreen()),
-      GoRoute(path: '/seller-orders', builder: (_, __) => const OrdersScreen(seller: true)),
-      GoRoute(path: '/notifications', builder: (_, __) =>
-        const NotificationScreen()),
-      GoRoute(path: '/settings', builder: (_, __) => const PreferencesScreen()),
-      GoRoute(path: '/sell/create', builder: (_, __) =>
-        const CreateListingScreen()),
+          slug: Uri.decodeComponent(state.pathParameters['slug'] ?? ''),
+        ),
+      ),
+      GoRoute(
+        path: '/conversation/:id',
+        builder: (_, state) =>
+            ConversationScreen(id: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(path: '/sign-in', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(
+        path: '/verify/:id',
+        builder: (_, state) =>
+            VerifyScreen(id: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (_, _) => const PasswordResetScreen(),
+      ),
+      GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
+      GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),
+      GoRoute(
+        path: '/seller-orders',
+        builder: (_, _) => const OrdersScreen(seller: true),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => const NotificationScreen(),
+      ),
+      GoRoute(path: '/settings', builder: (_, _) => const PreferencesScreen()),
+      GoRoute(
+        path: '/sell/create',
+        builder: (_, _) => const CreateListingScreen(),
+      ),
     ],
     errorBuilder: (_, state) => Scaffold(
       appBar: AppBar(title: const Text('Marketlift')),
-      body: Center(child: Text('Page unavailable: ' + state.error.toString())),
+      body: Center(child: Text('Page unavailable: ${state.error}')),
     ),
   );
 
@@ -152,9 +198,11 @@ class MobileShell extends StatelessWidget {
           IconButton(
             tooltip: state.t('Notificações', 'Notifications'),
             icon: state.unreadNotifications > 0
-              ? Badge.count(count: state.unreadNotifications,
-                  child: const Icon(Icons.notifications_none_rounded))
-              : const Icon(Icons.notifications_none_rounded),
+                ? Badge.count(
+                    count: state.unreadNotifications,
+                    child: const Icon(Icons.notifications_none_rounded),
+                  )
+                : const Icon(Icons.notifications_none_rounded),
             onPressed: () => context.push('/notifications'),
           ),
           const SizedBox(width: 6),
@@ -163,27 +211,31 @@ class MobileShell extends StatelessWidget {
       body: SafeArea(top: false, child: navigationShell),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (target) => navigationShell.goBranch(
-          target, initialLocation: target == index,
-        ),
+        onDestinationSelected: (target) =>
+            navigationShell.goBranch(target, initialLocation: target == index),
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
             selectedIcon: const Icon(Icons.home_rounded),
-            label: state.t('Início', 'Home')),
+            label: state.t('Início', 'Home'),
+          ),
           NavigationDestination(
             icon: const Icon(Icons.search_rounded),
-            label: state.t('Buscar', 'Search')),
+            label: state.t('Buscar', 'Search'),
+          ),
           NavigationDestination(
             icon: const Icon(Icons.add_circle_outline_rounded),
             selectedIcon: const Icon(Icons.add_circle_rounded, color: accent),
-            label: state.t('Vender', 'Sell')),
+            label: state.t('Vender', 'Sell'),
+          ),
           NavigationDestination(
             icon: const Icon(Icons.chat_bubble_outline_rounded),
-            label: state.t('Mensagens', 'Messages')),
+            label: state.t('Mensagens', 'Messages'),
+          ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline_rounded),
-            label: state.t('Conta', 'Account')),
+            label: state.t('Conta', 'Account'),
+          ),
         ],
       ),
     );

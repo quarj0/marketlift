@@ -34,7 +34,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.didChangeDependencies();
     _recent ??= context.read<MarketliftState>().repository.recent();
     _featured ??= context.read<MarketliftState>().repository.featured();
-    _categoriesFuture ??= context.read<MarketliftState>().repository.categories();
+    _categoriesFuture ??= context
+        .read<MarketliftState>()
+        .repository
+        .categories();
   }
 
   Future<void> refresh() async {
@@ -62,18 +65,31 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: () => context.go('/search'),
               borderRadius: BorderRadius.circular(13),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-                decoration: BoxDecoration(color: Theme.of(context).cardColor,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: const Color(0xFFD8E2EF))),
-                child: Row(children: [
-                  const Icon(Icons.search, color: electric),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(
-                    app.t('O que você está procurando?', 'What are you looking for?'),
-                    style: const TextStyle(color: Colors.blueGrey))),
-                  const Icon(Icons.tune, color: Colors.blueGrey),
-                ]),
+                  border: Border.all(color: const Color(0xFFD8E2EF)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.search, color: electric),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        app.t(
+                          'O que você está procurando?',
+                          'What are you looking for?',
+                        ),
+                        style: const TextStyle(color: Colors.blueGrey),
+                      ),
+                    ),
+                    const Icon(Icons.tune, color: Colors.blueGrey),
+                  ],
+                ),
               ),
             ),
           ),
@@ -81,36 +97,61 @@ class _HomeScreenState extends State<HomeScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: navy, borderRadius: BorderRadius.circular(18),
+              color: navy,
+              borderRadius: BorderRadius.circular(18),
             ),
-            child: Row(children: [
-              Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    app.t('Compre e venda com confiança',
-                      'Buy and sell with confidence'),
-                    style: const TextStyle(color: Colors.white,
-                      fontSize: 21, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 7),
-                  Text(app.t('Encontre ótimos negócios em todo o Brasil.',
-                      'Discover great deals across Brazil.'),
-                    style: const TextStyle(color: Color(0xFFD4DFF2),
-                      fontSize: 12, height: 1.4)),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: () => context.go('/sell'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent, foregroundColor: navy),
-                    icon: const Icon(Icons.add),
-                    label: Text(app.t('Publicar anúncio', 'Post a listing')),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        app.t(
+                          'Compre e venda com confiança',
+                          'Buy and sell with confidence',
+                        ),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        app.t(
+                          'Encontre ótimos negócios em todo o Brasil.',
+                          'Discover great deals across Brazil.',
+                        ),
+                        style: const TextStyle(
+                          color: Color(0xFFD4DFF2),
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () => context.go('/sell'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: navy,
+                        ),
+                        icon: const Icon(Icons.add),
+                        label: Text(
+                          app.t('Publicar anúncio', 'Post a listing'),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              )),
-              const SizedBox(width: 5),
-              const Icon(Icons.shopping_bag_outlined,
-                color: Color(0xFFFFBF6A), size: 72),
-            ]),
+                ),
+                const SizedBox(width: 5),
+                const Icon(
+                  Icons.shopping_bag_outlined,
+                  color: Color(0xFFFFBF6A),
+                  size: 72,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
           SectionHeading(app.t('Categorias', 'Categories')),
@@ -126,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: available.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
                   itemBuilder: (context, index) {
                     final item = available[index];
                     final key = textOf(item['id']);
@@ -141,32 +182,34 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Semantics(
                           button: true,
                           label: label,
-                          child: Column(children: [
-                            Container(
-                              width: 58,
-                              height: 58,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE8F0FF),
-                                borderRadius: BorderRadius.circular(14),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 58,
+                                height: 58,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE8F0FF),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Icon(
+                                  _categoryIcon(key),
+                                  color: electric,
+                                  size: 26,
+                                ),
                               ),
-                              child: Icon(
-                                _categoryIcon(key),
-                                color: electric,
-                                size: 26,
+                              const SizedBox(height: 7),
+                              Text(
+                                label,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 7),
-                            Text(
-                              label,
-                              maxLines: 2,
-                              textAlign: TextAlign.center,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ]),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -176,25 +219,33 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           const SizedBox(height: 22),
-          SectionHeading(app.t('Em destaque', 'Featured'),
+          SectionHeading(
+            app.t('Em destaque', 'Featured'),
             action: app.t('Ver todos', 'See all'),
-            onTap: () => context.go('/search')),
+            onTap: () => context.go('/search'),
+          ),
           AsyncPanel<List<MarketListing>>(
             future: _featured!,
             builder: (context, listings) => listings.isEmpty
-              ? const SizedBox.shrink() : ListingGrid(listings),
+                ? const SizedBox.shrink()
+                : ListingGrid(listings),
           ),
           const SizedBox(height: 25),
-          SectionHeading(app.t('Anúncios recentes', 'Just listed'),
+          SectionHeading(
+            app.t('Anúncios recentes', 'Just listed'),
             action: app.t('Explorar', 'Explore'),
-            onTap: () => context.go('/search')),
+            onTap: () => context.go('/search'),
+          ),
           AsyncPanel<List<MarketListing>>(
             future: _recent!,
             builder: (context, listings) => listings.isEmpty
-              ? emptyState(context, Icons.inventory_2_outlined,
-                  app.t('Nenhum anúncio ainda', 'No listings yet'),
-                  app.t('Volte em breve.', 'Check again soon.'))
-              : ListingGrid(listings),
+                ? emptyState(
+                    context,
+                    Icons.inventory_2_outlined,
+                    app.t('Nenhum anúncio ainda', 'No listings yet'),
+                    app.t('Volte em breve.', 'Check again soon.'),
+                  )
+                : ListingGrid(listings),
           ),
         ],
       ),
@@ -230,8 +281,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _category = widget.initialCategory;
     WidgetsBinding.instance.addPostFrameCallback((_) => load(reset: true));
     _scroll.addListener(() {
-      if (_scroll.position.extentAfter < 320 &&
-          !_loading && _cursor != null) {
+      if (_scroll.position.extentAfter < 320 && !_loading && _cursor != null) {
         load();
       }
     });
@@ -240,7 +290,10 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _categoriesFuture ??= context.read<MarketliftState>().repository.categories();
+    _categoriesFuture ??= context
+        .read<MarketliftState>()
+        .repository
+        .categories();
   }
 
   @override
@@ -278,9 +331,11 @@ class _SearchScreenState extends State<SearchScreen> {
       // Slow, old responses cannot replace newer filter/search results.
       if (!mounted || generation != _searchGeneration) return;
       setState(() {
-        _items.addAll(page.items.where(
-          (item) => !_items.any((entry) => entry.id == item.id),
-        ));
+        _items.addAll(
+          page.items.where(
+            (item) => !_items.any((entry) => entry.id == item.id),
+          ),
+        );
         _cursor = page.cursor;
       });
     } catch (error) {
@@ -305,121 +360,178 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
-    return Column(children: [
-      Container(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-        color: Theme.of(context).scaffoldBackgroundColor,
-        child: Column(children: [
-          TextField(
-            controller: _query,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: app.t('Buscar produtos, marcas...', 'Search products, brands...'),
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: IconButton(
-                tooltip: app.t('Limpar busca', 'Clear search'),
-                icon: const Icon(Icons.close),
-                onPressed: () { _query.clear(); load(reset: true); },
-              ),
-            ),
-            onSubmitted: (_) => load(reset: true),
-            onChanged: (_) {
-              _debounce?.cancel();
-              _debounce = Timer(const Duration(milliseconds: 380),
-                () => load(reset: true));
-            },
-          ),
-          const SizedBox(height: 9),
-          FutureBuilder<List<Map<String, dynamic>>>(
-            future: _categoriesFuture,
-            builder: (context, snapshot) => SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                FilterChip(
-                  label: Text(app.t('Todas as categorias', 'All categories')),
-                  selected: _category.isEmpty,
-                  onSelected: (_) {
-                    setState(() => _category = '');
-                    load(reset: true);
-                  },
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: Column(
+            children: [
+              TextField(
+                controller: _query,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: app.t(
+                    'Buscar produtos, marcas...',
+                    'Search products, brands...',
+                  ),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: IconButton(
+                    tooltip: app.t('Limpar busca', 'Clear search'),
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _query.clear();
+                      load(reset: true);
+                    },
+                  ),
                 ),
-                const SizedBox(width: 7),
-                ...((snapshot.data ?? const <Map<String, dynamic>>[])
-                    .where((item) => item['active'] != false)
-                    .map((item) {
-                  final id = textOf(item['id']);
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 7),
-                    child: FilterChip(
-                      label: Text(textOf(item['name'])),
-                      selected: _category == id,
-                      onSelected: (_) {
-                        setState(() => _category = id);
-                        load(reset: true);
-                      },
-                    ),
+                onSubmitted: (_) => load(reset: true),
+                onChanged: (_) {
+                  _debounce?.cancel();
+                  _debounce = Timer(
+                    const Duration(milliseconds: 380),
+                    () => load(reset: true),
                   );
-                })),
-              ]),
+                },
+              ),
+              const SizedBox(height: 9),
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: _categoriesFuture,
+                builder: (context, snapshot) => SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      FilterChip(
+                        label: Text(
+                          app.t('Todas as categorias', 'All categories'),
+                        ),
+                        selected: _category.isEmpty,
+                        onSelected: (_) {
+                          setState(() => _category = '');
+                          load(reset: true);
+                        },
+                      ),
+                      const SizedBox(width: 7),
+                      ...((snapshot.data ?? const <Map<String, dynamic>>[])
+                          .where((item) => item['active'] != false)
+                          .map((item) {
+                            final id = textOf(item['id']);
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 7),
+                              child: FilterChip(
+                                label: Text(textOf(item['name'])),
+                                selected: _category == id,
+                                onSelected: (_) {
+                                  setState(() => _category = id);
+                                  load(reset: true);
+                                },
+                              ),
+                            );
+                          })),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 17,
+                    color: Colors.blueGrey,
+                  ),
+                  const SizedBox(width: 6),
+                  DropdownButton<String>(
+                    value: _state,
+                    underline: const SizedBox.shrink(),
+                    items: const [
+                      DropdownMenuItem(value: '', child: Text('Brasil')),
+                      DropdownMenuItem(value: 'SP', child: Text('São Paulo')),
+                      DropdownMenuItem(
+                        value: 'RJ',
+                        child: Text('Rio de Janeiro'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'MG',
+                        child: Text('Minas Gerais'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      setState(() => _state = value ?? '');
+                      load(reset: true);
+                    },
+                  ),
+                  const Spacer(),
+                  DropdownButton<String>(
+                    value: _sort,
+                    underline: const SizedBox.shrink(),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'newest',
+                        child: Text('Recentes'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'price_asc',
+                        child: Text('Menor preço'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'price_desc',
+                        child: Text('Maior preço'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      setState(() => _sort = value ?? 'newest');
+                      load(reset: true);
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => load(reset: true),
+            child: ListView(
+              controller: _scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 25),
+              children: [
+                if (_items.isNotEmpty) ListingGrid(_items),
+                if (_loading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                if (_error != null)
+                  Center(
+                    child: Column(
+                      children: [
+                        Text(_error!),
+                        TextButton(
+                          onPressed: () => load(reset: true),
+                          child: Text(app.t('Tentar novamente', 'Try again')),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (!_loading && _items.isEmpty && _error == null)
+                  emptyState(
+                    context,
+                    Icons.search_off_rounded,
+                    app.t('Nenhum resultado', 'No matches'),
+                    app.t(
+                      'Tente mudar sua busca ou filtros.',
+                      'Try a different query or filters.',
+                    ),
+                  ),
+              ],
             ),
           ),
-          Row(children: [
-            const Icon(Icons.location_on_outlined, size: 17, color: Colors.blueGrey),
-            const SizedBox(width: 6),
-            DropdownButton<String>(
-              value: _state,
-              underline: const SizedBox.shrink(),
-              items: const [
-                DropdownMenuItem(value: '', child: Text('Brasil')),
-                DropdownMenuItem(value: 'SP', child: Text('São Paulo')),
-                DropdownMenuItem(value: 'RJ', child: Text('Rio de Janeiro')),
-                DropdownMenuItem(value: 'MG', child: Text('Minas Gerais')),
-              ],
-              onChanged: (value) {
-                setState(() => _state = value ?? '');
-                load(reset: true);
-              },
-            ),
-            const Spacer(),
-            DropdownButton<String>(
-              value: _sort,
-              underline: const SizedBox.shrink(),
-              items: const [
-                DropdownMenuItem(value: 'newest', child: Text('Recentes')),
-                DropdownMenuItem(value: 'price_asc', child: Text('Menor preço')),
-                DropdownMenuItem(value: 'price_desc', child: Text('Maior preço')),
-              ],
-              onChanged: (value) {
-                setState(() => _sort = value ?? 'newest');
-                load(reset: true);
-              },
-            ),
-          ]),
-        ]),
-      ),
-      Expanded(child: RefreshIndicator(
-        onRefresh: () => load(reset: true),
-        child: ListView(controller: _scroll,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 25),
-          children: [
-            if (_items.isNotEmpty) ListingGrid(_items),
-            if (_loading) const Center(child: Padding(
-              padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-            if (_error != null) Center(child: Column(children: [
-              Text(_error!),
-              TextButton(onPressed: () => load(reset: true),
-                child: Text(app.t('Tentar novamente', 'Try again'))),
-            ])),
-            if (!_loading && _items.isEmpty && _error == null)
-              emptyState(context, Icons.search_off_rounded,
-                app.t('Nenhum resultado', 'No matches'),
-                app.t('Tente mudar sua busca ou filtros.',
-                  'Try a different query or filters.')),
-          ],
         ),
-      )),
-    ]);
+      ],
+    );
   }
 }
 
@@ -445,33 +557,50 @@ class _SavedScreenState extends State<SavedScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(app.t('Anúncios salvos', 'Saved listings'))),
       body: !app.signedIn
-        ? Center(child: FilledButton(
-            onPressed: () => context.push('/sign-in'),
-            child: Text(app.t('Entrar para ver seus salvos', 'Sign in to see saved listings'))))
-        : RefreshIndicator(
-            onRefresh: () async {
-              setState(() => _future = app.repository.saved());
-              await _future;
-            },
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                SectionHeading(app.t('Seus favoritos', 'Your favorites')),
-                AsyncPanel<List<MarketListing>>(
-                  future: _future!,
-                  builder: (context, listings) => listings
-                      .where((item) => app.savedIds.contains(item.id))
-                      .isEmpty
-                    ? emptyState(context, Icons.favorite_border,
-                        app.t('Nenhum anúncio salvo', 'No saved listings'),
-                        app.t('Toque no coração para salvar anúncios.',
-                          'Tap the heart to save listings.'))
-                    : ListingGrid(listings.where(
-                        (item) => app.savedIds.contains(item.id)).toList()),
+          ? Center(
+              child: FilledButton(
+                onPressed: () => context.push('/sign-in'),
+                child: Text(
+                  app.t(
+                    'Entrar para ver seus salvos',
+                    'Sign in to see saved listings',
+                  ),
                 ),
-              ],
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: () async {
+                setState(() => _future = app.repository.saved());
+                await _future;
+              },
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  SectionHeading(app.t('Seus favoritos', 'Your favorites')),
+                  AsyncPanel<List<MarketListing>>(
+                    future: _future!,
+                    builder: (context, listings) =>
+                        listings
+                            .where((item) => app.savedIds.contains(item.id))
+                            .isEmpty
+                        ? emptyState(
+                            context,
+                            Icons.favorite_border,
+                            app.t('Nenhum anúncio salvo', 'No saved listings'),
+                            app.t(
+                              'Toque no coração para salvar anúncios.',
+                              'Tap the heart to save listings.',
+                            ),
+                          )
+                        : ListingGrid(
+                            listings
+                                .where((item) => app.savedIds.contains(item.id))
+                                .toList(),
+                          ),
+                  ),
+                ],
+              ),
             ),
-          ),
     );
   }
 }

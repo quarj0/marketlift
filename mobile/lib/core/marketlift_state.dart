@@ -63,26 +63,32 @@ class MarketliftState extends ChangeNotifier {
         pingInterval: const Duration(seconds: 30),
       );
       _socket = socket;
-      _subscription = socket.stream.listen((value) {
-        try {
-          final raw = jsonDecode(value.toString());
-          if (raw is! Map) return;
-          final event = Map<String, dynamic>.from(raw);
-          final data = event['data'];
-          if (data is Map) {
-            final payload = Map<String, dynamic>.from(data);
-            final notifications = payload['unreadNotificationCount'];
-            final messages = payload['unreadMessageCount'];
-            if (notifications is num) {
-              unreadNotifications = notifications.toInt();
+      _subscription = socket.stream.listen(
+        (value) {
+          try {
+            final raw = jsonDecode(value.toString());
+            if (raw is! Map) return;
+            final event = Map<String, dynamic>.from(raw);
+            final data = event['data'];
+            if (data is Map) {
+              final payload = Map<String, dynamic>.from(data);
+              final notifications = payload['unreadNotificationCount'];
+              final messages = payload['unreadMessageCount'];
+              if (notifications is num) {
+                unreadNotifications = notifications.toInt();
+              }
+              if (messages is num) unreadMessages = messages.toInt();
+              notifyListeners();
             }
-            if (messages is num) unreadMessages = messages.toInt();
-            notifyListeners();
-          }
-          if (!_events.isClosed) _events.add(event);
-        } catch (_) {}
-      }, onError: (_) => _reconnect(), onDone: _reconnect);
-    } catch (_) { _reconnect(); }
+            if (!_events.isClosed) _events.add(event);
+          } catch (_) {}
+        },
+        onError: (_) => _reconnect(),
+        onDone: _reconnect,
+      );
+    } catch (_) {
+      _reconnect();
+    }
   }
 
   void _reconnect() {
@@ -184,11 +190,11 @@ class MarketliftState extends ChangeNotifier {
     account = await repository.activateSelling();
     notifyListeners();
   }
+
   @override
   void dispose() {
     _disconnect();
     _events.close();
     super.dispose();
   }
-
 }
