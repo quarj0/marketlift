@@ -118,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 final (key, label, icon) = _categories[index];
                 return SizedBox(width: 88, child: InkWell(
                   borderRadius: BorderRadius.circular(13),
-                  onTap: () => context.go('/search'),
+                  onTap: () => context.go('/search?category=${Uri.encodeQueryComponent(key)}'),
                   child: Column(children: [
                     Container(
                       width: 58, height: 58,
@@ -164,7 +164,9 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({super.key, this.initialCategory = ''});
+  final String initialCategory;
+
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
@@ -185,12 +187,23 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void initState() {
     super.initState();
+    _category = widget.initialCategory;
     WidgetsBinding.instance.addPostFrameCallback((_) => load(reset: true));
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 320 &&
           !_loading && _cursor != null) {
         load();
       }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant SearchScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialCategory == widget.initialCategory) return;
+    _category = widget.initialCategory;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) load(reset: true);
     });
   }
 
