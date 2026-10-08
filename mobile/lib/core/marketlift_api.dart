@@ -42,7 +42,7 @@ class MarketliftApi {
     return uri.replace(
       scheme: uri.scheme == 'https' ? 'wss' : 'ws',
       path: '/ws/realtime/',
-      query: '',
+      query: null,
     );
   }
 
