@@ -16,10 +16,15 @@ if not manifest.exists():
 ET.register_namespace('android', 'http://schemas.android.com/apk/res/android')
 tree = ET.parse(manifest)
 root = tree.getroot()
-permission = 'android.permission.INTERNET'
 a_name = '{http://schemas.android.com/apk/res/android}name'
-if not any(p.get(a_name) == permission for p in root.findall('uses-permission')):
-    root.insert(0, ET.Element('uses-permission', {a_name: permission}))
+# Location is only requested after a user explicitly taps Nearby.
+for permission in (
+    'android.permission.INTERNET',
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_FINE_LOCATION',
+):
+    if not any(p.get(a_name) == permission for p in root.findall('uses-permission')):
+        root.insert(0, ET.Element('uses-permission', {a_name: permission}))
 app = root.find('application')
 if app is not None:
     app.set('{http://schemas.android.com/apk/res/android}label', 'Marketlift')
@@ -37,6 +42,9 @@ values['NSPhotoLibraryUsageDescription'] = (
 )
 values['NSCameraUsageDescription'] = (
     'Allow Marketlift to take photos of items you choose to list for sale.'
+)
+values['NSLocationWhenInUseUsageDescription'] = (
+    'Marketlift uses your location only when you choose Nearby to find listings.'
 )
 with plist.open('wb') as fh:
     plistlib.dump(values, fh)
