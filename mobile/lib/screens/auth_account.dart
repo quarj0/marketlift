@@ -327,13 +327,9 @@ class PreferencesScreen extends StatefulWidget {
 }
 class _PreferencesScreenState extends State<PreferencesScreen> {
   Future<Map<String, dynamic>>? future;
+  String? _loadedForAccount;
   Map<String, dynamic> values = {};
   bool saving = false;
-
-  @override void didChangeDependencies() {
-    super.didChangeDependencies();
-    future ??= context.read<MarketliftState>().repository.settings();
-  }
 
   Future<void> toggle(String key, bool value) async {
     final previous = Map<String, dynamic>.of(values);
@@ -354,6 +350,13 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
 
   @override Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
+    if (_loadedForAccount != app.account?.id) {
+      _loadedForAccount = app.account?.id;
+      values = {};
+      future = app.signedIn
+          ? app.repository.settings()
+          : Future.value(<String, dynamic>{});
+    }
     return Scaffold(
       appBar: AppBar(title: Text(app.t('Preferências','Preferences'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
