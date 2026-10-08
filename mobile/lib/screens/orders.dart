@@ -12,11 +12,7 @@ class OrdersScreen extends StatefulWidget {
 }
 class _OrdersScreenState extends State<OrdersScreen> {
   Future<List<Map<String,dynamic>>>? future;
-  @override void didChangeDependencies() {
-    super.didChangeDependencies();
-    future ??= context.read<MarketliftState>()
-      .repository.orders(seller: widget.seller);
-  }
+  String? _loadedForAccount;
   Future<void> refresh() async {
     final repository = context.read<MarketliftState>().repository;
     setState(() => future = repository.orders(seller: widget.seller));
@@ -24,6 +20,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
   @override Widget build(BuildContext context) {
     final state = context.watch<MarketliftState>();
+    if (_loadedForAccount != state.account?.id) {
+      _loadedForAccount = state.account?.id;
+      future = state.signedIn
+          ? state.repository.orders(seller: widget.seller)
+          : Future.value(<Map<String, dynamic>>[]);
+    }
     return Scaffold(
       appBar: AppBar(title: Text(widget.seller
         ? state.t('Pedidos recebidos','Seller orders')
