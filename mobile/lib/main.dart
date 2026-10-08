@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -126,6 +127,8 @@ class _MarketliftAppState extends State<MarketliftApp> {
       darkTheme: marketliftTheme(Brightness.dark),
       themeMode: ThemeMode.system,
       locale: Locale(state.language, state.language == 'pt' ? 'BR' : 'US'),
+      supportedLocales: const [Locale('pt', 'BR'), Locale('en', 'US')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: router,
     );
   }
