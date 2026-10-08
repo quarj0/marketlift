@@ -126,6 +126,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             icon: const Icon(Icons.receipt_long_outlined),
             label: Text(app.t('Pedidos dos compradores', 'Buyer orders')),
           ),
+          const SizedBox(height: 9),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/seller-verification'),
+            icon: const Icon(Icons.verified_user_outlined),
+            label: Text(app.t('Verificação de identidade', 'Identity verification')),
+          ),
           const SizedBox(height: 16),
           AsyncPanel<List<MarketListing>>(
             future: future!,
