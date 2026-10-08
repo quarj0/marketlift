@@ -299,14 +299,24 @@ class _ConversationScreenState extends State<ConversationScreen>
                           margin: const EdgeInsets.only(bottom: 9),
                           padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
                           decoration: BoxDecoration(
-                            color: mine ? const Color(0xFFDFEBFF)
-                              : Theme.of(context).colorScheme.surface,
+                            color: mine
+                              ? (Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFF214F89)
+                                  : const Color(0xFFDFEBFF))
+                              : Theme.of(context).colorScheme.surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(15),
                           ),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text(item.text, style: const TextStyle(fontSize: 14,
-                                color: ink, height: 1.4)),
+                              Text(item.text, style: TextStyle(
+                                fontSize: 14,
+                                color: mine
+                                    ? (Theme.of(context).brightness == Brightness.dark
+                                        ? Colors.white
+                                        : ink)
+                                    : Theme.of(context).colorScheme.onSurface,
+                                height: 1.4,
+                              )),
                               const SizedBox(height: 4),
                               Text(TimeOfDay.fromDateTime(item.createdAt)
                                 .format(context),
