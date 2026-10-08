@@ -24,8 +24,19 @@ flutter devices
 
 if [[ "${SKIP_API_CHECK:-0}" != "1" ]] && command -v curl >/dev/null 2>&1; then
   printf '\n== Public backend health (no credentials sent) ==\n'
-  curl --fail --silent --show-error --max-time 15 "$API_URL/api/v1/health/"
-  printf '\n'
+  # The deployed API can lag behind the backend source. A missing health
+  # endpoint must not prevent *offline* analysis/build, but always warn.
+  if status=$(curl --silent --show-error --max-time 15 \
+    --output /dev/null --write-out '%{http_code}' \
+    "$API_URL/api/v1/health/"); then
+    if [[ "$status" == "200" ]]; then
+      printf 'Health endpoint: HTTP 200\n'
+    else
+      printf 'WARNING: backend health returned HTTP %s. Build continues, but live API flows remain unverified.\n' "$status" >&2
+    fi
+  else
+    printf 'WARNING: backend not reachable. Build continues; check network before device testing.\n' >&2
+  fi
 fi
 
 printf '\n== Generate/configure native runners and dependencies ==\n'
