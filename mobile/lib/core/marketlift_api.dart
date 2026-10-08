@@ -46,6 +46,18 @@ class MarketliftApi {
     );
   }
 
+  /// Django Channels validates websocket Origin even for non-browser clients.
+  /// The origin must also be configured in the backend allowed origins.
+  static const websocketOrigin = String.fromEnvironment(
+    'MARKETLIFT_WEBSOCKET_ORIGIN',
+    defaultValue: 'https://marketlift.com.br',
+  );
+
+  Map<String, String> get socketHeaders => {
+    'Origin': websocketOrigin,
+    if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
+  };
+
   Future<void> initialize() async {
     try {
       final value = await _storage.read(key: 'marketlift.native.cookies');
