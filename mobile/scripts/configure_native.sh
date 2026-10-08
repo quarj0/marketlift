@@ -42,6 +42,7 @@ with plist.open('wb') as fh:
     plistlib.dump(values, fh)
 PY
 
+rm -f test/widget_test.dart
 flutter pub get
 dart run flutter_launcher_icons
 echo "Native Android/iOS platforms configured with permissions and brand icons."
