@@ -157,8 +157,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                             ],
                                           ),
                                         );
-                                        if (yes != true || !context.mounted)
+                                        if (yes != true || !context.mounted) {
                                           return;
+                                        }
                                         try {
                                           await state.repository
                                               .confirmReceived(
@@ -166,8 +167,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                               );
                                           if (context.mounted) refresh();
                                         } catch (error) {
-                                          if (context.mounted)
+                                          if (context.mounted) {
                                             showError(context, error);
+                                          }
                                         }
                                       },
                                       icon: const Icon(
