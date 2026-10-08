@@ -262,6 +262,7 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
+  Future<List<Map<String, dynamic>>>? _statesFuture;
   final _query = TextEditingController();
   final _scroll = ScrollController();
   Timer? _debounce;
@@ -294,8 +295,10 @@ class _SearchScreenState extends State<SearchScreen> {
         .read<MarketliftState>()
         .repository
         .categories();
+    _statesFuture ??= context.read<MarketliftState>().repository.brazilStates();
   }
 
+  // Brazil's complete 27-UF catalog comes from the API.
   @override
   void didUpdateWidget(covariant SearchScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -440,24 +443,26 @@ class _SearchScreenState extends State<SearchScreen> {
                     color: Colors.blueGrey,
                   ),
                   const SizedBox(width: 6),
-                  DropdownButton<String>(
-                    value: _state,
-                    underline: const SizedBox.shrink(),
-                    items: const [
-                      DropdownMenuItem(value: '', child: Text('Brasil')),
-                      DropdownMenuItem(value: 'SP', child: Text('São Paulo')),
-                      DropdownMenuItem(
-                        value: 'RJ',
-                        child: Text('Rio de Janeiro'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'MG',
-                        child: Text('Minas Gerais'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      setState(() => _state = value ?? '');
-                      load(reset: true);
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _statesFuture,
+                    builder: (context, snapshot) {
+                      final options = snapshot.data ?? const <Map<String, dynamic>>[];
+                      return DropdownButton<String>(
+                        value: _state,
+                        underline: const SizedBox.shrink(),
+                        hint: Text(app.t('Estados', 'States')),
+                        items: [
+                          const DropdownMenuItem(value: '', child: Text('Brasil')),
+                          ...options.map((row) => DropdownMenuItem(
+                            value: textOf(row['code']),
+                            child: Text(textOf(row['name'])),
+                          )),
+                        ],
+                        onChanged: snapshot.hasData ? (value) {
+                          setState(() => _state = value ?? '');
+                          load(reset: true);
+                        } : null,
+                      );
                     },
                   ),
                   const Spacer(),
