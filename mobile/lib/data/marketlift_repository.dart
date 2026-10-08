@@ -192,6 +192,25 @@ class MarketliftRepository {
     return objectOf(data['updateMyAccountSettings']);
   }
 
+  Future<List<Map<String, dynamic>>> orders({bool seller = false}) async {
+    final field = seller ? 'mySellerOrders' : 'myOrders';
+    final data = await api.graphql(
+      'query MobileOrders { $field(offset: 0, limit: 50) { '
+      'id reference status fulfillmentMethod totalCents currency '
+      'createdAt listingSnapshot shipment { status trackingCode carrier } '
+      '} }',
+    );
+    return listOfObjects(data[field]);
+  }
+
+  Future<void> confirmReceived(String orderId) async {
+    await api.graphql(
+      r'mutation MobileReceived($id: ID!) { '
+      r'confirmCommerceOrderReceived(orderId: $id) { id status } }',
+      {'id': orderId},
+    );
+  }
+
   Future<MarketUser> activateSelling() async {
     await api.graphql('mutation MobileActivateSelling { '
       'activateSelling { id name verified sellerType activeListings memberSince } }');
