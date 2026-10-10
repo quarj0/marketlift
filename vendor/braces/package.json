@@ -1,0 +1,14 @@
+{
+  "name": "@marketlift/braces-guarded",
+  "version": "0.1.0",
+  "description": "Local, reviewed MIT braces compatibility backport with depth bounds",
+  "private": true,
+  "license": "MIT",
+  "main": "index.js",
+  "dependencies": {
+    "fill-range": "^7.1.1"
+  },
+  "engines": {
+    "node": ">=8"
+  }
+}

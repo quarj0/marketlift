@@ -16,6 +16,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run test:dependency-security
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm exec next build --webpack

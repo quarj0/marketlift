@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",
+    // Audited CommonJS compatibility backport and Node security tests have their
+    // own dedicated regression suite; do not apply application ESLint rules.
+    "vendor/**",
+    "security/**",
   ]),
 ]);
 
