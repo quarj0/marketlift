@@ -38,6 +38,35 @@ Use `flutter build appbundle --release` for a Play Store build after configuring
 Android signing, and `flutter build ipa --release` **on macOS** after configuring
 the Apple Developer team and iOS provisioning.
 
+### Android manifest and build warnings
+
+The generated `android/app/src/main/AndroidManifest.xml` is created by
+`bash scripts/configure_native.sh`. This script declares
+`android.permission.INTERNET`, `ACCESS_COARSE_LOCATION`,
+`ACCESS_FINE_LOCATION` (foreground-only Nearby search) and
+`POST_NOTIFICATIONS` (Android 13+). **After pulling changes, rerun the
+script before rebuilding**; a previously generated local `android/` directory
+will not update its manifest automatically.
+
+These manifest declarations do not grant runtime permission. Geolocator requests
+foreground location only when the user chooses Nearby. Native background push
+delivery is **not** implemented yet; `POST_NOTIFICATIONS` alone does not prompt
+users, create a notification channel, configure Firebase/APNs or register/send
+tokens. Do not claim Android notifications are active until those flows exist.
+
+To inspect generated manifest declarations:
+
+```bash
+grep -o 'android.permission.[A-Z_]*' android/app/src/main/AndroidManifest.xml | sort -u
+```
+
+The Java `System.load` native-access warning from Gradle and Flutter's
+`package_info_plus` Kotlin Gradle Plugin deprecation warning are not build
+errors by themselves. Do not change `android.builtInKotlin` or remove plugin
+code simply to hide the warnings. Before a future AGP/Flutter upgrade, update
+any plugins that still apply KGP to releases supporting built-in Kotlin:
+[Flutter's migration guide](https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin).
+
 The mobile WebSocket client supplies an `Origin` header because Django Channels
 validates it even for native clients. Set `MARKETLIFT_WEBSOCKET_ORIGIN` to an
 **exact origin permitted by the backend's**
