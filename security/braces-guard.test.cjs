@@ -36,7 +36,8 @@ test('guards recursive walkers for direct AST arguments', () => {
 });
 
 test('Next ESLint fast-glob actually resolves the guarded braces implementation', () => {
-  const plugin = require.resolve('@next/eslint-plugin-next');
+  const config = require.resolve('eslint-config-next/core-web-vitals');
+  const plugin = require.resolve('@next/eslint-plugin-next', { paths: [path.dirname(config)] });
   const fastGlob = require.resolve('fast-glob', { paths: [path.dirname(plugin)] });
   const micromatch = require.resolve('micromatch', { paths: [path.dirname(fastGlob)] });
   const effectiveBraces = require.resolve('braces', { paths: [path.dirname(micromatch)] });
