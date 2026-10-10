@@ -23,10 +23,25 @@ test('rejects maliciously deep brace and parenthesis patterns', () => {
 
 test('guards recursive walkers for direct AST arguments', () => {
   let ast = { type: 'text', value: 'x' };
-  for (let i = 0; i < 120; i++) ast = { type: 'brace', nodes: [ast] };
-  assert.throws(() => braces.compile(ast), /maximum nesting depth/);
-  assert.throws(() => braces.stringify(ast), /maximum nesting depth/);
-  assert.throws(() => braces.expand(ast), /maximum nesting depth/);
+  for (let i = 0; i < 120; i++) {
+    const wrapper = { type: 'brace', nodes: [ast], commas: 1, ranges: 0, open: true, close: true };
+    ast.parent = wrapper;
+    ast = wrapper;
+  }
+  const root = { type: 'root', nodes: [ast] };
+  ast.parent = root;
+  assert.throws(() => braces.compile(root), /maximum nesting depth/);
+  assert.throws(() => braces.stringify(root), /maximum nesting depth/);
+  assert.throws(() => braces.expand(root), /maximum nesting depth/);
+});
+
+test('Next ESLint fast-glob actually resolves the guarded braces implementation', () => {
+  const plugin = require.resolve('@next/eslint-plugin-next');
+  const fastGlob = require.resolve('fast-glob', { paths: [path.dirname(plugin)] });
+  const micromatch = require.resolve('micromatch', { paths: [path.dirname(fastGlob)] });
+  const effectiveBraces = require.resolve('braces', { paths: [path.dirname(micromatch)] });
+  const real = fs.realpathSync(effectiveBraces);
+  assert.match(real, /vendor[/\\]braces[/\\]index\.js$/);
 });
 
 test('lockfile cannot reinstall registry braces 3.0.3', () => {
