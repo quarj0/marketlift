@@ -1,7 +1,7 @@
 {
-  "name": "braces",
-  "version": "3.0.3-marketlift.1",
-  "description": "Locally patched MIT braces 3.0.3 with bounded nesting for GHSA-vfj7-8cjw-p6xm",
+  "name": "@marketlift/braces-guarded",
+  "version": "0.1.0",
+  "description": "Local, reviewed MIT braces compatibility backport with depth bounds",
   "private": true,
   "license": "MIT",
   "main": "index.js",
