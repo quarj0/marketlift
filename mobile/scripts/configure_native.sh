@@ -10,6 +10,18 @@ from pathlib import Path
 import plistlib
 import xml.etree.ElementTree as ET
 
+# Flutter's AGP 9 compatibility defaults to legacy KGP. package_info_plus 9.x
+# can skip KGP entirely under AGP 9, leaving PackageInfoPlugin uncompiled.
+# Target that plugin only: don't change its cached pub package or patch the
+# generated Java registrant. The hook is idempotent across flutter create runs.
+root_gradle = Path('android/build.gradle.kts')
+if root_gradle.exists():
+    marker = '// Marketlift: AGP9 legacy-KGP compatibility for package_info_plus'
+    source = root_gradle.read_text()
+    if marker not in source:
+        root_gradle.write_text(source + '''\n\n''' + marker + '''\nsubprojects {\n    if (name == "package_info_plus") {\n        pluginManager.withPlugin("com.android.library") {\n            if (providers.gradleProperty("android.builtInKotlin").orNull != "true" &&\n                !pluginManager.hasPlugin("org.jetbrains.kotlin.android") &&\n                !pluginManager.hasPlugin("kotlin-android")) {\n                pluginManager.apply("org.jetbrains.kotlin.android")\n            }\n        }\n    }\n}\n''')
+
+
 manifest = Path('android/app/src/main/AndroidManifest.xml')
 if not manifest.exists():
     raise SystemExit('Flutter Android runner was not generated')
