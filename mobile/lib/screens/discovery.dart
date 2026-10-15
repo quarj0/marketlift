@@ -1,0 +1,717 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:provider/provider.dart';
+
+import '../core/marketlift_state.dart';
+import '../design/marketlift_ui.dart';
+import '../models/market_models.dart';
+
+IconData _categoryIcon(String id) => switch (id) {
+  'electronics' => Icons.devices_rounded,
+  'vehicles' => Icons.directions_car_rounded,
+  'properties' => Icons.apartment_rounded,
+  'fashion' => Icons.checkroom_rounded,
+  'home' => Icons.chair_outlined,
+  'jobs' => Icons.work_outline_rounded,
+  'services' => Icons.handyman_outlined,
+  _ => Icons.category_outlined,
+};
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  Future<List<MarketListing>>? _recent;
+  Future<List<MarketListing>>? _featured;
+  Future<List<Map<String, dynamic>>>? _categoriesFuture;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _recent ??= context.read<MarketliftState>().repository.recent();
+    _featured ??= context.read<MarketliftState>().repository.featured();
+    _categoriesFuture ??= context
+        .read<MarketliftState>()
+        .repository
+        .categories();
+  }
+
+  Future<void> refresh() async {
+    final repo = context.read<MarketliftState>().repository;
+    setState(() {
+      _recent = repo.recent();
+      _featured = repo.featured();
+      _categoriesFuture = repo.categories();
+    });
+    await Future.wait([_recent!, _featured!, _categoriesFuture!]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    return RefreshIndicator(
+      onRefresh: refresh,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+        children: [
+          Semantics(
+            label: app.t('Pesquisar anúncios', 'Search listings'),
+            button: true,
+            child: InkWell(
+              onTap: () => context.go('/search'),
+              borderRadius: BorderRadius.circular(13),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: const Color(0xFFD8E2EF)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.search, color: electric),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        app.t(
+                          'O que você está procurando?',
+                          'What are you looking for?',
+                        ),
+                        style: const TextStyle(color: Colors.blueGrey),
+                      ),
+                    ),
+                    const Icon(Icons.tune, color: Colors.blueGrey),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: navy,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        app.t(
+                          'Compre e venda com confiança',
+                          'Buy and sell with confidence',
+                        ),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        app.t(
+                          'Encontre ótimos negócios em todo o Brasil.',
+                          'Discover great deals across Brazil.',
+                        ),
+                        style: const TextStyle(
+                          color: Color(0xFFD4DFF2),
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () => context.go('/sell'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: navy,
+                        ),
+                        icon: const Icon(Icons.add),
+                        label: Text(
+                          app.t('Publicar anúncio', 'Post a listing'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 5),
+                const Icon(
+                  Icons.shopping_bag_outlined,
+                  color: Color(0xFFFFBF6A),
+                  size: 72,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          SectionHeading(app.t('Categorias', 'Categories')),
+          AsyncPanel<List<Map<String, dynamic>>>(
+            future: _categoriesFuture!,
+            builder: (context, categories) {
+              final available = categories
+                  .where((item) => item['active'] != false)
+                  .toList();
+              if (available.isEmpty) return const SizedBox.shrink();
+              return SizedBox(
+                height: 110,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: available.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final item = available[index];
+                    final key = textOf(item['id']);
+                    final label = textOf(item['name']);
+                    return SizedBox(
+                      width: 92,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: () => context.go(
+                          '/search?category=${Uri.encodeQueryComponent(key)}',
+                        ),
+                        child: Semantics(
+                          button: true,
+                          label: label,
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 58,
+                                height: 58,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE8F0FF),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Icon(
+                                  _categoryIcon(key),
+                                  color: electric,
+                                  size: 26,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                label,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 22),
+          SectionHeading(
+            app.t('Em destaque', 'Featured'),
+            action: app.t('Ver todos', 'See all'),
+            onTap: () => context.go('/search'),
+          ),
+          AsyncPanel<List<MarketListing>>(
+            future: _featured!,
+            builder: (context, listings) => listings.isEmpty
+                ? const SizedBox.shrink()
+                : ListingGrid(listings),
+          ),
+          const SizedBox(height: 25),
+          SectionHeading(
+            app.t('Anúncios recentes', 'Just listed'),
+            action: app.t('Explorar', 'Explore'),
+            onTap: () => context.go('/search'),
+          ),
+          AsyncPanel<List<MarketListing>>(
+            future: _recent!,
+            builder: (context, listings) => listings.isEmpty
+                ? emptyState(
+                    context,
+                    Icons.inventory_2_outlined,
+                    app.t('Nenhum anúncio ainda', 'No listings yet'),
+                    app.t('Volte em breve.', 'Check again soon.'),
+                  )
+                : ListingGrid(listings),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SearchScreen extends StatefulWidget {
+  const SearchScreen({super.key, this.initialCategory = ''});
+  final String initialCategory;
+
+  @override
+  State<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<SearchScreen> {
+  Future<List<Map<String, dynamic>>>? _statesFuture;
+  final _query = TextEditingController();
+  final _city = TextEditingController();
+  final _scroll = ScrollController();
+  Timer? _debounce;
+  final _items = <MarketListing>[];
+  Future<List<Map<String, dynamic>>>? _categoriesFuture;
+  String _category = '';
+  String _state = '';
+  String _sort = 'newest';
+  double? _latitude;
+  double? _longitude;
+  double _radiusKm = 25;
+  bool _locating = false;
+  String? _cursor;
+  String? _error;
+  bool _loading = false;
+  int _searchGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _category = widget.initialCategory;
+    WidgetsBinding.instance.addPostFrameCallback((_) => load(reset: true));
+    _scroll.addListener(() {
+      if (_scroll.position.extentAfter < 320 && !_loading && _cursor != null) {
+        load();
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _categoriesFuture ??= context
+        .read<MarketliftState>()
+        .repository
+        .categories();
+    _statesFuture ??= context.read<MarketliftState>().repository.brazilStates();
+  }
+
+  // Brazil's complete 27-UF catalog comes from the API.
+  @override
+  void didUpdateWidget(covariant SearchScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialCategory == widget.initialCategory) return;
+    _category = widget.initialCategory;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) load(reset: true);
+    });
+  }
+
+  Future<void> useCurrentLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('Turn on location services and try again.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw Exception('Location permission was not granted. '
+          'You can continue searching by state and city.');
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+        _state = '';
+        _city.clear();
+      });
+      await load(reset: true);
+    } catch (error) {
+      if (mounted) showError(context, error);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> load({bool reset = false}) async {
+    // New searches supersede in-flight requests. Pagination, however, must
+    // never issue two requests for the same cursor.
+    if (!mounted || (!reset && _loading)) return;
+    final generation = reset ? ++_searchGeneration : _searchGeneration;
+    final requestedCursor = reset ? null : _cursor;
+    setState(() {
+      _loading = true;
+      _error = null;
+      if (reset) {
+        _items.clear();
+        _cursor = null;
+      }
+    });
+    try {
+      final page = await context.read<MarketliftState>().repository.search(
+        q: _query.text,
+        category: _category,
+        state: _state,
+        city: _city.text,
+        latitude: _latitude,
+        longitude: _longitude,
+        radiusKm: _radiusKm,
+        sort: _sort,
+        cursor: requestedCursor,
+      );
+      // Slow, old responses cannot replace newer filter/search results.
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() {
+        _items.addAll(
+          page.items.where(
+            (item) => !_items.any((entry) => entry.id == item.id),
+          ),
+        );
+        _cursor = page.cursor;
+      });
+    } catch (error) {
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _error = error.toString());
+      }
+    } finally {
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _query.dispose();
+    _city.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: Column(
+            children: [
+              TextField(
+                controller: _query,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: app.t(
+                    'Buscar produtos, marcas...',
+                    'Search products, brands...',
+                  ),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: IconButton(
+                    tooltip: app.t('Limpar busca', 'Clear search'),
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _query.clear();
+                      load(reset: true);
+                    },
+                  ),
+                ),
+                onSubmitted: (_) => load(reset: true),
+                onChanged: (_) {
+                  _debounce?.cancel();
+                  _debounce = Timer(
+                    const Duration(milliseconds: 380),
+                    () => load(reset: true),
+                  );
+                },
+              ),
+              const SizedBox(height: 9),
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: _categoriesFuture,
+                builder: (context, snapshot) => SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      FilterChip(
+                        label: Text(
+                          app.t('Todas as categorias', 'All categories'),
+                        ),
+                        selected: _category.isEmpty,
+                        onSelected: (_) {
+                          setState(() => _category = '');
+                          load(reset: true);
+                        },
+                      ),
+                      const SizedBox(width: 7),
+                      ...((snapshot.data ?? const <Map<String, dynamic>>[])
+                          .where((item) => item['active'] != false)
+                          .map((item) {
+                            final id = textOf(item['id']);
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 7),
+                              child: FilterChip(
+                                label: Text(textOf(item['name'])),
+                                selected: _category == id,
+                                onSelected: (_) {
+                                  setState(() => _category = id);
+                                  load(reset: true);
+                                },
+                              ),
+                            );
+                          })),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 17,
+                    color: Colors.blueGrey,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _statesFuture,
+                    builder: (context, snapshot) {
+                      final options = snapshot.data ?? const <Map<String, dynamic>>[];
+                      return DropdownButton<String>(
+                        isExpanded: true,
+                        value: _state,
+                        underline: const SizedBox.shrink(),
+                        hint: Text(app.t('Estados', 'States')),
+                        items: [
+                          const DropdownMenuItem(value: '', child: Text('Brasil')),
+                          ...options.map((row) => DropdownMenuItem(
+                            value: textOf(row['code']),
+                            child: Text(textOf(row['name']),
+                              overflow: TextOverflow.ellipsis, maxLines: 1),
+                          )),
+                        ],
+                        onChanged: snapshot.hasData ? (value) {
+                          setState(() {
+                            _state = value ?? '';
+                            _city.clear();
+                            _latitude = null;
+                            _longitude = null;
+                          });
+                          load(reset: true);
+                        } : null,
+                      );
+                    },
+                  ),),
+                  const SizedBox(width: 8),
+                  Expanded(child: 
+                  DropdownButton<String>(
+                    isExpanded: true,
+                    value: _sort,
+                    underline: const SizedBox.shrink(),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'newest',
+                        child: Text('Recentes'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'price_asc',
+                        child: Text('Menor preço'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'price_desc',
+                        child: Text('Maior preço'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      setState(() => _sort = value ?? 'newest');
+                      load(reset: true);
+                    },
+                  ),),
+                ],
+              ),
+              TextField(
+                controller: _city,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: app.t('Cidade (opcional)', 'City (optional)'),
+                  prefixIcon: const Icon(Icons.location_city_outlined),
+                ),
+                onSubmitted: (_) => load(reset: true),
+                onChanged: (_) {
+                  _latitude = null;
+                  _longitude = null;
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 450),
+                    () => load(reset: true));
+                },
+              ),
+              const SizedBox(height: 6),
+              Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _locating ? null : useCurrentLocation,
+                    icon: _locating
+                      ? const SizedBox(width: 17, height: 17,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location),
+                    label: Text(app.t('Perto de mim', 'Near me')),
+                  ),
+                  if (_latitude != null)
+                    InputChip(
+                      label: Text(app.t('Localização ativa', 'Location active')),
+                      onDeleted: () {
+                        setState(() { _latitude = null; _longitude = null; });
+                        load(reset: true);
+                      },
+                    ),
+                ],
+              ),
+              if (_latitude != null) Column(children: [
+                Text(app.t('Raio: ${_radiusKm.round()} km',
+                  'Radius: ${_radiusKm.round()} km')),
+                Slider(
+                  value: _radiusKm,
+                  min: 5, max: 100, divisions: 19,
+                  label: '${_radiusKm.round()} km',
+                  onChanged: (value) => setState(() => _radiusKm = value),
+                  onChangeEnd: (_) => load(reset: true),
+                ),
+              ]),
+
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => load(reset: true),
+            child: ListView(
+              controller: _scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 25),
+              children: [
+                if (_items.isNotEmpty) ListingGrid(_items),
+                if (_loading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                if (_error != null)
+                  Center(
+                    child: Column(
+                      children: [
+                        Text(_error!),
+                        TextButton(
+                          onPressed: () => load(reset: true),
+                          child: Text(app.t('Tentar novamente', 'Try again')),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (!_loading && _items.isEmpty && _error == null)
+                  emptyState(
+                    context,
+                    Icons.search_off_rounded,
+                    app.t('Nenhum resultado', 'No matches'),
+                    app.t(
+                      'Tente mudar sua busca ou filtros.',
+                      'Try a different query or filters.',
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class SavedScreen extends StatefulWidget {
+  const SavedScreen({super.key});
+  @override
+  State<SavedScreen> createState() => _SavedScreenState();
+}
+
+class _SavedScreenState extends State<SavedScreen> {
+  Future<List<MarketListing>>? _future;
+  String? _loadedForAccount;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    if (_loadedForAccount != app.account?.id) {
+      _loadedForAccount = app.account?.id;
+      _future = app.signedIn
+          ? app.repository.saved()
+          : Future.value(<MarketListing>[]);
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(app.t('Anúncios salvos', 'Saved listings'))),
+      body: !app.signedIn
+          ? Center(
+              child: FilledButton(
+                onPressed: () => context.push('/sign-in'),
+                child: Text(
+                  app.t(
+                    'Entrar para ver seus salvos',
+                    'Sign in to see saved listings',
+                  ),
+                ),
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: () async {
+                setState(() => _future = app.repository.saved());
+                await _future;
+              },
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  SectionHeading(app.t('Seus favoritos', 'Your favorites')),
+                  AsyncPanel<List<MarketListing>>(
+                    future: _future!,
+                    builder: (context, listings) =>
+                        listings
+                            .where((item) => app.savedIds.contains(item.id))
+                            .isEmpty
+                        ? emptyState(
+                            context,
+                            Icons.favorite_border,
+                            app.t('Nenhum anúncio salvo', 'No saved listings'),
+                            app.t(
+                              'Toque no coração para salvar anúncios.',
+                              'Tap the heart to save listings.',
+                            ),
+                          )
+                        : ListingGrid(
+                            listings
+                                .where((item) => app.savedIds.contains(item.id))
+                                .toList(),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}

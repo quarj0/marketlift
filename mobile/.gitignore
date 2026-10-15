@@ -1,0 +1,18 @@
+# Generated platform project files are created by flutter create on first setup.
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+build/
+coverage/
+*.iml
+.idea/
+android/local.properties
+android/key.properties
+android/*.jks
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Pods/
+ios/Runner.xcworkspace/xcuserdata/
+.DS_Store
