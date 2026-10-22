@@ -303,7 +303,7 @@ export default function NewListingPage() {
     }
   };
 
-  const updateAttribute = (fieldId: string, value: string | number | boolean) => {
+  const updateAttribute = (fieldId: string, value: ListingAttributes[string]) => {
     setAttributes((current) => ({ ...current, [fieldId]: value }));
     setAttributeErrors((current) => {
       if (!current[fieldId]) return current;
