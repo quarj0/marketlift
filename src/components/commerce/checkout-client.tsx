@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { userFacingError } from '@/lib/api-error-messages';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -330,11 +331,9 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
 
           {quoteQuery.isError && (
             <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-              {quoteQuery.error instanceof Error
-                ? quoteQuery.error.message
-                : locale === "pt-BR"
-                  ? "Não foi possível calcular o total."
-                  : "The final total could not be calculated."}
+              {userFacingError(quoteQuery.error, locale, locale === "pt-BR"
+                ? "Não foi possível calcular o total."
+                : "The final total could not be calculated.")}
             </p>
           )}
         </div>
@@ -379,11 +378,9 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
 
           {mutation.isError && (
             <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">
-              {mutation.error instanceof Error
-                ? mutation.error.message
-                : locale === "pt-BR"
-                  ? "Não foi possível iniciar o pagamento."
-                  : "Payment could not be started."}
+              {userFacingError(mutation.error, locale, locale === "pt-BR"
+                ? "Não foi possível iniciar o pagamento."
+                : "Payment could not be started.")}
             </p>
           )}
         </div>
