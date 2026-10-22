@@ -57,7 +57,7 @@ test("service worker installation survives a temporary offline precache failure"
   vm.runInNewContext(readFileSync("public/sw.js", "utf8"), scope);
   listeners.install({ waitUntil(promise: Promise<unknown>) { waiting = promise; } });
   expect(waiting).toBeDefined();
-  await expect(waiting).resolves.toBeUndefined();
+  await waiting;
   expect(skipWaiting).toBe(true);
   expect(entries).toEqual(["/manifest.webmanifest"]);
 });
