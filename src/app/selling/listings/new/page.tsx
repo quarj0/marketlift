@@ -192,7 +192,7 @@ export default function NewListingPage() {
   const { user } = useAuth();
   const { t, tr, locale, categoryName: localizedCategoryName } = useLocale();
   const { market, formatMoney } = useMarket();
-  const steps = [t('selling.new.step.category'), t('selling.new.step.basic'), t('selling.new.step.photos'), t('selling.new.step.location'), t('selling.new.step.details'), t('selling.new.step.review')];
+  const steps = [t('selling.new.step.basic'), t('selling.new.step.photos'), t('selling.new.step.review')];
   const schema = useMemo(() => z.object({
     category: z.string().min(1, t('selling.new.validation.category')),
     title: z.string().min(8, t('selling.new.validation.title')).max(90),
@@ -314,18 +314,17 @@ export default function NewListingPage() {
 
   const next = async () => {
     let fields: (keyof Form)[] = [];
-    if (step === 0) fields = ['category'];
-    if (step === 1) {
-      fields = ['title', 'description'];
+    if (step === 0) {
+      fields = ['category', 'title', 'description'];
       if (categoryConfig?.pricing.mode === 'required') fields.push('price');
       if (categoryConfig?.condition.enabled) fields.push('condition');
     }
-    if (step === 3) fields = ['state', 'city', 'district'];
+    if (step === 1) fields = ['state', 'city', 'district'];
 
     const valid = fields.length ? await form.trigger(fields) : true;
     if (!valid) return;
 
-    if (step === 3 && !form.getValues('locationToken')) {
+    if (step === 1 && !form.getValues('locationToken')) {
       try {
         const resolvedLocation = await locationService.resolveSelection({
           countryCode: market.code,
@@ -375,12 +374,12 @@ export default function NewListingPage() {
       }
     }
 
-    if (step === 1 && categoryConfig?.pricing.mode === 'required' && Number(values.price ?? 0) <= 0) {
+    if (step === 0 && categoryConfig?.pricing.mode === 'required' && Number(values.price ?? 0) <= 0) {
       form.setError('price', { type: 'manual', message: t('selling.new.validation.pricePositive') });
       return;
     }
 
-    if (step === 1 && categoryConfig?.condition.enabled) {
+    if (step === 0 && categoryConfig?.condition.enabled) {
       const allowed = categoryConfig.condition.options;
       const selected = form.getValues('condition');
       if (allowed.length && !allowed.includes(selected)) {
@@ -391,7 +390,7 @@ export default function NewListingPage() {
       }
     }
 
-    if (step === 2 && photos.length < MIN_LISTING_PHOTOS) {
+    if (step === 1 && photos.length < MIN_LISTING_PHOTOS) {
       setPhotoError(
         t('selling.new.validation.minimumPhotos', {
           count: MIN_LISTING_PHOTOS,
@@ -401,14 +400,7 @@ export default function NewListingPage() {
       return;
     }
 
-    if (step === 4) {
-      if (!categoryConfig) return;
-      const errors = validateCategoryAttributes(categoryConfig, attributes, t, tr);
-      setAttributeErrors(errors);
-      if (Object.keys(errors).length) return;
-    }
-
-    setStep((current) => Math.min(5, current + 1));
+    setStep((current) => Math.min(2, current + 1));
   };
 
   const addPhotos = async (files: FileList | null) => {
@@ -568,25 +560,25 @@ export default function NewListingPage() {
           count: MIN_LISTING_PHOTOS,
         }),
       );
-      setStep(2);
+      setStep(1);
       return;
     }
 
     if (photos.length > maxPhotos) {
       setPhotoError(t('selling.new.photoMaximum', { count: maxPhotos }));
-      setStep(2);
+      setStep(1);
       return;
     }
 
     if (!categoryConfig) {
-      setStep(4);
+      setStep(2);
       return;
     }
 
     const errors = validateCategoryAttributes(categoryConfig, attributes, t, tr);
     if (Object.keys(errors).length) {
       setAttributeErrors(errors);
-      setStep(4);
+      setStep(2);
       return;
     }
 
@@ -689,7 +681,7 @@ export default function NewListingPage() {
                 </section>
               )}
 
-              {step === 1 && (
+              {step === 0 && (
                 <section>
                   <h2 className="text-xl font-black">{t('selling.new.basic')}</h2>
                   <div className="mt-5 space-y-4">
@@ -756,7 +748,7 @@ export default function NewListingPage() {
                 </section>
               )}
 
-              {step === 2 && (
+              {step === 1 && (
                 <section>
                   <h2 className="text-xl font-black">{t('selling.new.step.photos')}</h2>
                   <p className="mt-1 text-sm text-slate-500">{t('selling.new.photosBody')}</p>
@@ -828,7 +820,7 @@ export default function NewListingPage() {
                 </section>
               )}
 
-              {step === 3 && (
+              {step === 1 && (
                 <section>
                   <h2 className="text-xl font-black">{t('selling.new.step.location')}</h2>
                   <p className="mt-1 text-sm text-slate-500">{t('selling.new.locationBody')}</p>
@@ -875,7 +867,7 @@ export default function NewListingPage() {
                 </section>
               )}
 
-              {step === 4 && (
+              {step === 2 && (
                 <section>
                   <h2 className="text-xl font-black">{t('selling.new.detailsTitle', { category: categoryName })}</h2>
                   {categoryQuery.isLoading ? (
@@ -902,7 +894,7 @@ export default function NewListingPage() {
                 </section>
               )}
 
-              {step === 5 && (
+              {step === 2 && (
                 <section>
                   <h2 className="text-xl font-black">{t('selling.new.reviewTitle')}</h2>
                   <div className="mt-5 overflow-hidden rounded-2xl border">
@@ -969,8 +961,8 @@ export default function NewListingPage() {
                 <Button type="button" variant="outline" disabled={step === 0 || mutation.isPending} onClick={() => setStep((current) => Math.max(0, current - 1))}>
                   <ArrowLeft className="size-4" /> {t('common.back')}
                 </Button>
-                {step < 5 && (
-                  <Button type="button" disabled={mutation.isPending || (step === 4 && categoryQuery.isLoading)} onClick={next}>
+                {step < 2 && (
+                  <Button type="button" disabled={mutation.isPending || (step === 0 && categoryQuery.isLoading)} onClick={next}>
                     {t('common.continue')} <ArrowRight className="size-4" />
                   </Button>
                 )}
