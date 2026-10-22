@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { availableSellerBillingMethods, securePaymentUrl, SellerPaymentInstructions } from '@/components/payments/seller-payment-instructions';
 import { CheckCircle2, Rocket, X } from 'lucide-react';
 
@@ -46,6 +46,7 @@ export function PromotionModal({
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
+  const paymentAttemptKey = useRef<string | null>(null);
   const methods = availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods);
   const method = selectedMethod && methods.includes(selectedMethod) ? selectedMethod : methods[0];
 
@@ -54,10 +55,12 @@ export function PromotionModal({
     setError('');
     setPaying(true);
     try {
+      paymentAttemptKey.current ||= crypto.randomUUID();
       const created = await paymentService.createPromotionPayment({
         listingId,
         promotionId: selected.id,
         method,
+        idempotencyKey: paymentAttemptKey.current,
       });
       setPayment(created);
       if (created.status === 'paid') {
@@ -162,7 +165,7 @@ export function PromotionModal({
                   key={promotion.id}
                   aria-pressed={selected?.id === promotion.id}
                   disabled={Boolean(payment?.status === 'pending') || paying}
-                  onClick={() => { setSelected(promotion); setPayment(null); setError(''); }}
+                  onClick={() => { setSelected(promotion); setPayment(null); setError(''); paymentAttemptKey.current = null; }}
                   className={`min-h-28 rounded-2xl border p-4 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-brand-500 ${
                     selected?.id === promotion.id
                       ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-100'
