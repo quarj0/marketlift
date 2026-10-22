@@ -54,7 +54,7 @@ function LoginForm() {
       await login(data);
       router.replace(safeReturnTo(params.get('returnTo')));
     } catch (reason) {
-      setError(userFacingError(reason, locale, t('auth.login.failed'));
+      setError(userFacingError(reason, locale, t('auth.login.failed')));
     }
   }
 
