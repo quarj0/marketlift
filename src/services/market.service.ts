@@ -15,12 +15,17 @@ export type MarketProfile = {
   identityKey: string;
   locationMode: "catalog" | "geocoder";
   paymentsEnabled: boolean;
+  commerceEnabled?: boolean;
   identityVerificationEnabled: boolean;
 };
 
 export type MarketCapabilities = {
   active: MarketProfile;
   enabledMarkets: MarketProfile[];
+  commerce?: {
+    enabled: boolean;
+    provider: string;
+  };
   payments: {
     enabled: boolean;
     provider: string;
