@@ -571,7 +571,7 @@ export default function SellingProfilePage() {
 
                   {saved && (
                     <p
-                      className="mt-4 rounded-xl bg-brand-50 p-3 text-sm font-semibold text-brand-800"
+                      className="mt-4 text-sm font-medium text-slate-700"
                       role="status"
                       aria-live="polite"
                     >
