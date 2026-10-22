@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { userFacingError } from '@/lib/api-error-messages';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -163,13 +164,6 @@ const defaultValues: Form = {
   district: '',
   locationToken: '',
 };
-
-function publishErrorMessage(error: unknown, fallback: string) {
-  if (error instanceof Error && error.message.trim()) {
-    return error.message;
-  }
-  return fallback;
-}
 
 function Field({
   label,
@@ -935,10 +929,7 @@ export default function NewListingPage() {
                     >
                       <p className="font-bold">{t('selling.new.publishFailureTitle')}</p>
                       <p className="mt-1 font-medium">
-                        {publishErrorMessage(
-                          mutation.error,
-                          t('selling.new.publishError'),
-                        )}
+                        {userFacingError(mutation.error, locale, t('selling.new.publishError'))}
                       </p>
                     </div>
                   )}
