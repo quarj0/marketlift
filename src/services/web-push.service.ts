@@ -190,19 +190,22 @@ async function enable() {
   if (!supported()) throw new Error("This browser does not support Web Push.");
   const version = lifecycleVersion;
 
-  // Confirm server-side Web Push is configured before asking the user for
-  // browser permission. A permission prompt should only appear when Marketlift
-  // can actually register and deliver to the resulting subscription.
-  const publicKeyValue = await publicKey();
-  assertLifecycle(version);
-
+  // Safari on iOS requires permission to be requested directly from the user
+  // gesture. Do not await a network request before requestPermission().
+  // Start the key preflight alongside the prompt, then verify configuration
+  // before attempting to create a subscription.
+  const keyRequest = publicKey();
   let permission = Notification.permission;
   if (permission === "default") {
     permission = await Notification.requestPermission();
   }
   if (permission !== "granted") {
+    // A concurrent network rejection must not become an unhandled rejection.
+    void keyRequest.catch(() => undefined);
     throw new Error("Notification permission was not granted.");
   }
+  assertLifecycle(version);
+  const publicKeyValue = await keyRequest;
   assertLifecycle(version);
   return ensureSubscription(version, publicKeyValue);
 }
