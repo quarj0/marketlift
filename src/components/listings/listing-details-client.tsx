@@ -672,7 +672,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
 
             <ListingAvailabilityReport listingId={listing.id} />
 
-            <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
+            <div className="mt-3 text-xs leading-5 text-slate-600">
               <div className="flex gap-2">
                 <ShieldAlert className="mt-0.5 size-5 shrink-0" />
                 <p>
