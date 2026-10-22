@@ -24,7 +24,7 @@ export function ListingCard({
   variant?: "grid" | "list";
 }) {
   const list = variant === "list";
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { t, locale } = useLocale();
   const { formatMoney } = useMarket();
   const [authOpen, setAuthOpen] = useState(false);
@@ -37,6 +37,7 @@ export function ListingCard({
     staleTime: 60_000,
   });
 
+  const isOwnListing = Boolean(user?.sellerProfile?.sellerId && user.sellerProfile.sellerId === listing.sellerId);
   const saved = savedQuery.data?.includes(listing.id) ?? false;
   const sellerVerified = seller?.verified ?? Boolean(listing.sellerVerified);
 
@@ -49,6 +50,7 @@ export function ListingCard({
   });
 
   function toggleSaved() {
+    if (isOwnListing) return;
     if (!isAuthenticated) {
       setAuthOpen(true);
       return;
@@ -82,7 +84,7 @@ export function ListingCard({
             />
           </Link>
 
-          <button
+          {!isOwnListing && <button
             type="button"
             onClick={toggleSaved}
             disabled={saveMutation.isPending}
@@ -101,7 +103,7 @@ export function ListingCard({
                 className={`size-5 ${saved ? "fill-rose-500 text-rose-500" : ""}`}
               />
             )}
-          </button>
+          </button>}
 
           <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
             {listing.featured && (
