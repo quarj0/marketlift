@@ -36,6 +36,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Add preinstalled toolchain to Actions PATH
+        shell: bash
+        run: |
+          echo "/home/marketlift-ci/.local/node22/bin" >> "$GITHUB_PATH"
+          echo "/home/marketlift-ci/.local/bin" >> "$GITHUB_PATH"
+
       - name: Verify preinstalled toolchain
         shell: bash
         run: |
