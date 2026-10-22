@@ -157,12 +157,12 @@ export function PromotionModal({
               ))}
             </div>
 
-            <div className="mt-6 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+            <div className="mt-6 text-xs leading-5 text-slate-600">
               {t('payments.promotion.notice')}
             </div>
 
             {pendingReference && (
-              <div className="mt-3 rounded-xl bg-brand-50 p-3 text-sm font-semibold text-brand-800">
+              <div className="mt-3 text-sm font-medium text-slate-700">
                 {t('payments.promotion.pending', { reference: pendingReference })}
               </div>
             )}
