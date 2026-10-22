@@ -7,8 +7,19 @@ const UNREGISTER_MUTATION = `mutation UnregisterWebPushSubscription($endpoint:St
 let lifecycleVersion = 0;
 let persistedEndpoint: string | null = null;
 
+function iosNeedsInstallation() {
+  if (typeof window === "undefined") return false;
+  const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!isIOS) return false;
+  const standalone = window.matchMedia("(display-mode: standalone)").matches
+    || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  return !standalone;
+}
+
 function supported() {
   return typeof window !== "undefined"
+    && !iosNeedsInstallation()
     && "serviceWorker" in navigator
     && "PushManager" in window
     && "Notification" in window;
@@ -187,22 +198,26 @@ async function getStatus() {
 }
 
 async function enable() {
+  if (iosNeedsInstallation()) {
+    throw new Error("On iPhone or iPad, first add Marketlift to your Home Screen and open it as a web app.");
+  }
   if (!supported()) throw new Error("This browser does not support Web Push.");
   const version = lifecycleVersion;
 
-  // Confirm server-side Web Push is configured before asking the user for
-  // browser permission. A permission prompt should only appear when Marketlift
-  // can actually register and deliver to the resulting subscription.
-  const publicKeyValue = await publicKey();
-  assertLifecycle(version);
-
-  let permission = Notification.permission;
-  if (permission === "default") {
-    permission = await Notification.requestPermission();
-  }
+  // iOS Safari requires Notification.requestPermission to be invoked directly
+  // from the button's user gesture. Awaiting the VAPID-key fetch first loses
+  // transient user activation and silently breaks notifications on iOS.
+  const permission = Notification.permission === "default"
+    ? await Notification.requestPermission()
+    : Notification.permission;
   if (permission !== "granted") {
     throw new Error("Notification permission was not granted.");
   }
+  assertLifecycle(version);
+
+  // Fetch the key only after the gesture-bound permission request. An
+  // unavailable backend fails registration cleanly without a fake subscription.
+  const publicKeyValue = await publicKey();
   assertLifecycle(version);
   return ensureSubscription(version, publicKeyValue);
 }
@@ -222,6 +237,7 @@ async function reconcile(enabled: boolean) {
 
 export const webPushService = {
   supported,
+  iosNeedsInstallation,
   enable,
   ensureSubscription,
   removeSubscription,
