@@ -13,7 +13,6 @@ import {
   ArrowRight,
   Check,
   GripVertical,
-  ImagePlus,
   Plus,
   ChevronDown,
   RefreshCw,
