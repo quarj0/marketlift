@@ -1,17 +1,31 @@
 import { apiResponseErrorMessage, requestFailureMessage } from "./api-error-messages";
 
 async function requestFetch(input: RequestInfo | URL, init: RequestInit = {}) {
-  const deadline = AbortSignal.timeout(15_000);
-  const signal = init.signal
-    ? AbortSignal.any([init.signal, deadline])
-    : deadline;
+  // AbortSignal.any() is unavailable on Safari/iOS before 17.4. Compose
+  // external cancellation and our deadline using the older AbortController API.
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  let timedOut = false;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal?.aborted) {
+    onExternalAbort();
+  } else {
+    externalSignal?.addEventListener("abort", onExternalAbort, { once: true });
+  }
+  const deadline = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 15_000);
   try {
-    return await fetch(input, { ...init, signal });
+    return await fetch(input, { ...init, signal: controller.signal });
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError" && init.signal?.aborted) throw error;
+    if (externalSignal?.aborted && error instanceof Error && error.name === "AbortError") throw error;
     throw new MarketliftApiError(requestFailureMessage(error), {
-      code: error instanceof Error && error.name === "TimeoutError" ? "TIMEOUT_ERROR" : "NETWORK_ERROR",
+      code: timedOut ? "TIMEOUT_ERROR" : "NETWORK_ERROR",
     });
+  } finally {
+    clearTimeout(deadline);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
   }
 }
 
