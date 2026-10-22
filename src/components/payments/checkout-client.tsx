@@ -31,9 +31,11 @@ export function CheckoutClient() {
   const sellerCountry = user?.countryCode || market.code;
   const sellerMarket = enabledMarkets.find((item) => item.code === sellerCountry) || market;
   const allowedMethods = useMemo(
-    () => availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods)
-      .filter((item): item is PaymentMethod => item in METHOD_META),
-    [sellerMarket.paymentProvider, sellerMarket.paymentMethods],
+    () => sellerMarket.paymentsEnabled
+      ? availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods)
+        .filter((item): item is PaymentMethod => item in METHOD_META)
+      : [],
+    [sellerMarket.paymentsEnabled, sellerMarket.paymentProvider, sellerMarket.paymentMethods],
   );
   const plans = useQuery({
     queryKey: ['seller-plans', sellerCountry],
