@@ -791,7 +791,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
             <Phone className="size-4" />
             {t("listing.contact")}
           </Button>
-        )
+        )}
         <Button
           loading={messageMutation.isPending}
           loadingText={locale === "pt-BR" ? "Abrindo..." : "Opening..."}
