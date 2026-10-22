@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
-  ContactRound,
   Clock3,
   Eye,
   Heart,
@@ -26,7 +25,8 @@ import { sellerService } from "@/services/seller.service";
 import { messagingService } from "@/services/messaging.service";
 import { socialService } from "@/services/social.service";
 import { formatReadableDate, formatRelativeDate } from "@/lib/utils";
-import { phoneDialHref, sellerContactVCard } from "@/lib/seller-contact";
+import { phoneDialHref } from "@/lib/seller-contact";
+import { userFacingError } from "@/lib/api-error-messages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -165,7 +165,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
       <main className="mx-auto max-w-3xl px-4 py-12">
         <InlineError
           title={t("listing.loadError")}
-          description={t("listing.loadErrorBody")}
+          description={userFacingError(listingQuery.error, locale, t("listing.loadErrorBody"))}
           onRetry={() => listingQuery.refetch()}
         />
       </main>
@@ -184,16 +184,11 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
 
   const seller = sellerQuery.data;
   const dialHref = seller?.phone ? phoneDialHref(seller.phone) : null;
-  const contactVCard = seller?.phone ? sellerContactVCard(seller.name, seller.phone) : null;
-  const offerErrorText = offerMutation.error instanceof Error
-    ? offerMutation.error.message.toLowerCase().includes("vacation mode")
-      ? locale === "pt-BR"
-        ? "Este vendedor está ausente temporariamente e não está aceitando novas conversas ou ofertas."
-        : "This seller is temporarily away and isn't accepting new conversations or offers."
-      : offerMutation.error.message
-    : locale === "pt-BR"
-      ? "Não foi possível enviar a oferta. Tente novamente."
-      : "Unable to send the offer. Please try again.";
+  const offerErrorText = userFacingError(
+    offerMutation.error,
+    locale,
+    locale === "pt-BR" ? "Não foi possível enviar a oferta. Tente novamente." : "Unable to send the offer. Please try again.",
+  );
   const image = listing.images[active] || listing.images[0];
   const isOwnListing = Boolean(user?.sellerProfile?.sellerId && user.sellerProfile.sellerId === listing.sellerId);
   const saved = savedQuery.data?.includes(listing.id) ?? false;
@@ -577,11 +572,9 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                   </Button>
                   {messageMutation.isError && (
                     <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700" role="alert">
-                      {messageMutation.error instanceof Error
-                        ? messageMutation.error.message
-                        : locale === "pt-BR"
-                          ? "Não foi possível abrir a conversa."
-                          : "Unable to open the conversation."}
+                      {userFacingError(messageMutation.error, locale, locale === "pt-BR"
+                        ? "Não foi possível abrir a conversa."
+                        : "Unable to open the conversation.")}
                     </p>
                   )}
                   {seller.phone && (
@@ -596,16 +589,6 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                           </Button>
                         ) : (
                           <p className="text-center text-sm font-semibold text-slate-700">{seller.phone}</p>
-                        )}
-                        {contactVCard && (
-                          <a
-                            href={contactVCard}
-                            download="marketlift-seller.vcf"
-                            className="flex min-h-10 items-center justify-center gap-2 text-sm font-semibold text-slate-700 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
-                          >
-                            <ContactRound className="size-4" aria-hidden="true" />
-                            {locale === "pt-BR" ? "Salvar contato" : "Save contact"}
-                          </a>
                         )}
                       </div>
                     ) : (

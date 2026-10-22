@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { userFacingError } from '@/lib/api-error-messages';
 import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -23,7 +24,7 @@ function safeReturnTo(value: string | null) {
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { login } = useAuth();
   const [error, setError] = useState('');
 
@@ -52,8 +53,8 @@ function LoginForm() {
       setError('');
       await login(data);
       router.replace(safeReturnTo(params.get('returnTo')));
-    } catch {
-      setError(t('auth.login.failed'));
+    } catch (reason) {
+      setError(userFacingError(reason, locale, t('auth.login.failed')));
     }
   }
 

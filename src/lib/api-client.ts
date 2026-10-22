@@ -1,9 +1,18 @@
-function requestFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+import { apiResponseErrorMessage, requestFailureMessage } from "./api-error-messages";
+
+async function requestFetch(input: RequestInfo | URL, init: RequestInit = {}) {
   const deadline = AbortSignal.timeout(15_000);
   const signal = init.signal
     ? AbortSignal.any([init.signal, deadline])
     : deadline;
-  return fetch(input, { ...init, signal });
+  try {
+    return await fetch(input, { ...init, signal });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError" && init.signal?.aborted) throw error;
+    throw new MarketliftApiError(requestFailureMessage(error), {
+      code: error instanceof Error && error.name === "TimeoutError" ? "TIMEOUT_ERROR" : "NETWORK_ERROR",
+    });
+  }
 }
 
 export type GraphQLErrorExtensions = {
@@ -121,15 +130,11 @@ export async function apiRequest<T>(
 
   if (response.status === 204) return undefined as T;
   const contentType = response.headers.get("content-type") || "";
-  const body = contentType.includes("application/json")
-    ? await response.json()
+  const body: unknown = contentType.includes("json")
+    ? await response.json().catch(() => null)
     : await response.text();
   if (!response.ok) {
-    const message =
-      typeof body === "object" && body && "detail" in body
-        ? String((body as { detail?: unknown }).detail || "Request failed.")
-        : `Request failed with status ${response.status}.`;
-    throw new MarketliftApiError(message, {
+    throw new MarketliftApiError(apiResponseErrorMessage(body, response.status), {
       status: response.status,
       details: body,
     });
@@ -146,10 +151,10 @@ export async function graphqlRequest<T>(
   if (typeof document === "undefined" && /^\s*(query\b|\{)/.test(query)) {
     const params = new URLSearchParams({ query, variables: JSON.stringify(variables) });
     const response = await requestFetch(resolveApiUrl(`/graphql/?${params}`), { headers: { Accept: "application/json" }, credentials: "omit", cache: "no-store" });
-    const payload = await response.json() as { data?: T; errors?: GraphQLErrorPayload[] };
-    if (!response.ok) throw new MarketliftApiError("GraphQL request failed.", { status: response.status });
-    if (payload.errors?.length) throw new MarketliftApiError(payload.errors[0].message, payload.errors[0].extensions);
-    if (!payload.data) throw new MarketliftApiError("The API returned no data.");
+    const payload = await response.json().catch(() => null) as { data?: T; errors?: GraphQLErrorPayload[] } | null;
+    if (!response.ok) throw new MarketliftApiError(apiResponseErrorMessage(payload?.errors || payload, response.status), { status: response.status });
+    if (payload?.errors?.length) throw new MarketliftApiError(payload.errors[0].message, payload.errors[0].extensions);
+    if (!payload?.data) throw new MarketliftApiError("The API returned no data.");
     return payload.data;
   }
   let csrf = "";
@@ -219,21 +224,21 @@ export async function graphqlRequest<T>(
     body: JSON.stringify({ query, variables }),
   });
 
-  const payload = (await response.json()) as {
+  const payload = (await response.json().catch(() => null)) as {
     data?: T;
     errors?: GraphQLErrorPayload[];
-  };
+  } | null;
 
   if (!response.ok) {
-    throw new MarketliftApiError("GraphQL request failed.", {
+    throw new MarketliftApiError(apiResponseErrorMessage(payload?.errors || payload, response.status), {
       status: response.status,
       details: payload,
     });
   }
-  if (payload.errors?.length) {
+  if (payload?.errors?.length) {
     const first = payload.errors[0];
     throw new MarketliftApiError(first.message, first.extensions);
   }
-  if (!payload.data) throw new MarketliftApiError("The API returned no data.");
+  if (!payload?.data) throw new MarketliftApiError("The API returned no data.");
   return payload.data;
 }

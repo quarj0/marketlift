@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { userFacingError } from '@/lib/api-error-messages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { MarketplaceShell } from '@/components/layout/marketplace-shell';
@@ -40,7 +41,7 @@ function Row({
 }
 
 function SellerSettingsForm({ initialSettings }: { initialSettings: SellerSettings }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const queryClient = useQueryClient();
   const [state, setState] = useState(initialSettings);
   const [saved, setSaved] = useState(false);
@@ -128,7 +129,7 @@ function SellerSettingsForm({ initialSettings }: { initialSettings: SellerSettin
 
       {mutation.isError && (
         <p className="rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700" role="alert">
-          {mutation.error.message}
+          {userFacingError(mutation.error, locale)}
         </p>
       )}
 
@@ -145,7 +146,7 @@ function SellerSettingsForm({ initialSettings }: { initialSettings: SellerSettin
 }
 
 export default function SellerSettingsPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const settingsQuery = useQuery({
     queryKey: ['seller', 'settings'],
     queryFn: sellerService.getMySettings,
@@ -177,7 +178,7 @@ export default function SellerSettingsPage() {
 
             {settingsQuery.isError && (
               <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6">
-                <p className="text-sm font-semibold text-rose-800">{settingsQuery.error.message}</p>
+                <p className="text-sm font-semibold text-rose-800">{userFacingError(settingsQuery.error, locale)}</p>
                 <Button className="mt-4" variant="outline" onClick={() => settingsQuery.refetch()}>
                   {t('common.tryAgain')}
                 </Button>

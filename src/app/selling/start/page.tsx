@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { userFacingError } from '@/lib/api-error-messages';
 import type { LucideIcon } from "lucide-react";
 import { CheckCircle2, ShieldCheck, Store, TrendingUp } from "lucide-react";
 import { useState } from "react";
@@ -48,7 +49,7 @@ export default function StartSellingPage() {
   const router = useRouter();
   const params = useSearchParams();
   const { canSell, activateSelling } = useAuth();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { formatMoney } = useMarket();
   const [activating, setActivating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,8 +62,8 @@ export default function StartSellingPage() {
       await activateSelling();
       const returnTo = safeSellingReturnTo(params.get("returnTo"));
       if (returnTo) router.replace(returnTo);
-    } catch {
-      setError(t("selling.start.error"));
+    } catch (reason) {
+      setError(userFacingError(reason, locale, t("selling.start.error")));
     } finally {
       setActivating(false);
     }

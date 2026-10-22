@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { userFacingError } from "@/lib/api-error-messages";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgeCheck,
@@ -129,11 +130,7 @@ export function SellerPaymentsClient() {
 
           {activate.isError && (
             <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-              {activate.error instanceof Error
-                ? activate.error.message
-                : locale === "pt-BR"
-                  ? "Não foi possível iniciar a verificação."
-                  : "Verification could not be started."}
+              {userFacingError(activate.error, locale, locale === "pt-BR" ? "Não foi possível iniciar a verificação." : "Verification could not be started.")}
             </p>
           )}
 
@@ -271,11 +268,7 @@ export function SellerPaymentsClient() {
         )}
         {withdraw.isError && (
           <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-            {withdraw.error instanceof Error
-              ? withdraw.error.message
-              : locale === "pt-BR"
-                ? "Não foi possível liberar o saldo."
-                : "Funds could not be released."}
+            {userFacingError(withdraw.error, locale, locale === "pt-BR" ? "Não foi possível liberar o saldo." : "Funds could not be released.")}
           </p>
         )}
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { userFacingError } from '@/lib/api-error-messages';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Banknote, CheckCircle2, CreditCard, FileText, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
@@ -26,7 +27,7 @@ export function CheckoutClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { t, tr } = useLocale();
+  const { t, tr, locale } = useLocale();
   const { user } = useAuth();
   const { market, enabledMarkets, formatMoney } = useMarket();
   const sellerCountry = user?.countryCode || market.code;
@@ -102,7 +103,7 @@ export function CheckoutClient() {
         setStatus('idle');
       }
     } catch (reason) {
-      setFailureReason(reason instanceof Error ? reason.message : '');
+      setFailureReason(userFacingError(reason, locale, t('payments.checkout.failed')));
       setStatus('failed');
     }
   }
@@ -125,7 +126,7 @@ export function CheckoutClient() {
         setStatus('idle');
       }
     } catch (reason) {
-      setFailureReason(reason instanceof Error ? reason.message : '');
+      setFailureReason(userFacingError(reason, locale, t('payments.checkout.failed')));
       setStatus('failed');
     }
   }
