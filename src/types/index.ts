@@ -238,9 +238,7 @@ export interface SellingDashboardData {
 
 export type BillingCycle = "monthly" | "yearly";
 export type PaymentMethod =
-  | "pix"
   | "card"
-  | "boleto"
   | "mobile_money"
   | "bank_transfer"
   | "ussd"
