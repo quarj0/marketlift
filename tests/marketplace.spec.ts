@@ -205,6 +205,25 @@ test("seller draft survives reload without publishing",async({page})=>{
   await expect(page.getByRole("status")).toContainText("Rascunho restaurado");
 });
 
+test("Jiji-style seller posting keeps location compact and confirms clearing drafts", async ({page}) => {
+  await mockApi(page, true);
+  await page.goto("/selling/listings/new");
+  await expect(page.getByRole("button", {name:/Continuar|Continue/})).toBeDisabled();
+  const location = page.getByRole("button", {name:/Selecionar localização|Select location/});
+  await expect(location).toHaveAttribute("aria-expanded", "false");
+  await location.click();
+  await expect(page.locator("#marketlift-post-location-fields")).toBeVisible();
+  await page.locator('input[name="title"]').fill("Samsung smartphone");
+  await page.getByRole("button", {name:/Limpar|Clear/}).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", {name:/Continuar editando|Keep editing/}).click();
+  await expect(page.locator('input[name="title"]')).toHaveValue("Samsung smartphone");
+  await page.getByRole("button", {name:/Limpar|Clear/}).click();
+  await page.getByRole("button", {name:/Sim, limpar|Yes, clear/}).click();
+  await expect(page.locator('input[name="title"]')).toHaveValue("");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+});
+
 test("logout removes account A data before account B signs in", async ({ page }) => {
   await mockApi(page,true);
   let signedIn = true;
