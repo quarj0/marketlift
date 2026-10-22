@@ -68,9 +68,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const query = useQuery({
     queryKey: ["market-capabilities"],
     queryFn: marketService.getCapabilities,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-    refetchOnWindowFocus: true,
+    staleTime: 120_000,
+    refetchInterval: 300_000,
+    refetchOnWindowFocus: false,
   });
   const [selectedCode, setSelectedCode] = useState(readStoredMarketCode);
 
