@@ -28,7 +28,7 @@ const FALLBACK_MARKET: MarketProfile = {
   currency: "BRL",
   currencySymbol: "R$",
   paymentProvider: "disabled",
-  paymentMethods: ["pix", "card", "boleto"],
+  paymentMethods: [],
   identityLabel: "CPF",
   identityKey: "cpf",
   locationMode: "catalog",
