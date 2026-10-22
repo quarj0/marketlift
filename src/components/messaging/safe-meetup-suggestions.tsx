@@ -60,7 +60,7 @@ export function SafeMeetupSuggestions({ location }: { location: Location }) {
   ] as const;
 
   return (
-    <details className="border-b border-emerald-100 bg-emerald-50/70 px-4 py-3 text-sm">
+    <details className="border-b px-4 py-3 text-sm">
       <summary className="flex cursor-pointer list-none items-center gap-2 font-bold text-emerald-950">
         <ShieldCheck className="size-4 shrink-0 text-emerald-700" />
         {copy.title}
@@ -74,7 +74,7 @@ export function SafeMeetupSuggestions({ location }: { location: Location }) {
               href={mapsSearchUrl(query, location)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               <Icon className="size-4" />
               {label}
