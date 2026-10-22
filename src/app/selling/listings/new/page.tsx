@@ -321,6 +321,16 @@ export default function NewListingPage() {
     }
     if (step === 1) fields = ['state', 'city', 'district'];
 
+    if (step === 1 && photos.length < MIN_LISTING_PHOTOS) {
+      setPhotoError(
+        t('selling.new.validation.minimumPhotos', {
+          count: MIN_LISTING_PHOTOS,
+          current: photos.length,
+        }),
+      );
+      return;
+    }
+
     const valid = fields.length ? await form.trigger(fields) : true;
     if (!valid) return;
 
@@ -388,16 +398,6 @@ export default function NewListingPage() {
           shouldValidate: true,
         });
       }
-    }
-
-    if (step === 1 && photos.length < MIN_LISTING_PHOTOS) {
-      setPhotoError(
-        t('selling.new.validation.minimumPhotos', {
-          count: MIN_LISTING_PHOTOS,
-          current: photos.length,
-        }),
-      );
-      return;
     }
 
     setStep((current) => Math.min(2, current + 1));
@@ -682,7 +682,7 @@ export default function NewListingPage() {
               )}
 
               {step === 0 && (
-                <section>
+                <section className="mt-8 border-t pt-8">
                   <h2 className="text-xl font-black">{t('selling.new.basic')}</h2>
                   <div className="mt-5 space-y-4">
                     <Field label={t('selling.new.titleLabel')} error={form.formState.errors.title?.message}>
@@ -821,7 +821,7 @@ export default function NewListingPage() {
               )}
 
               {step === 1 && (
-                <section>
+                <section className="mt-8 border-t pt-8">
                   <h2 className="text-xl font-black">{t('selling.new.step.location')}</h2>
                   <p className="mt-1 text-sm text-slate-500">{t('selling.new.locationBody')}</p>
                   <div className="mt-5">
@@ -895,7 +895,7 @@ export default function NewListingPage() {
               )}
 
               {step === 2 && (
-                <section>
+                <section className="mt-8 border-t pt-8">
                   <h2 className="text-xl font-black">{t('selling.new.reviewTitle')}</h2>
                   <div className="mt-5 overflow-hidden rounded-2xl border">
                     <div className="grid md:grid-cols-[280px_1fr]">
