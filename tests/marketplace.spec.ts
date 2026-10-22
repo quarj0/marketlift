@@ -1,7 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { createRequire } from "node:module";
 import { mockApi, respond, listing } from "./fixtures";
+import { phoneDialHref, sellerContactVCard } from "../src/lib/seller-contact";
 const require = createRequire(`${process.cwd()}/package.json`);
+
+test("seller contact actions use safe call URI and importable vCard", () => {
+  expect(phoneDialHref("+55 (11) 91234-5678")).toBe("tel:+5511912345678");
+  expect(phoneDialHref("javascript:alert(1)")).toBeNull();
+  const card = sellerContactVCard("Seller, Ltd", "+55 (11) 91234-5678");
+  expect(card?.startsWith("data:text/vcard;charset=utf-8,")).toBe(true);
+  expect(decodeURIComponent(card!.split(",").slice(1).join(","))).toContain("TEL;TYPE=CELL:+5511912345678");
+  expect(decodeURIComponent(card!.split(",").slice(1).join(","))).toContain("FN:Seller\\, Ltd");
+});
 
 for (const path of ["/", "/search", "/register"]) {
   test(`320px reflow and accessibility: ${path}`, async ({ page }) => {
