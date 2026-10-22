@@ -1,20 +1,56 @@
 name: Frontend checks
-on: [push, pull_request]
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - ci/contabo-self-hosted-smoke-20261022
+
 permissions:
   contents: read
+
+concurrency:
+  group: marketlift-ci
+  cancel-in-progress: false
+
 jobs:
+  smoke:
+    if: github.ref == 'refs/heads/ci/contabo-self-hosted-smoke-20261022'
+    name: Verify Contabo runner toolchain
+    runs-on: [self-hosted, linux, x64, marketlift-ci]
+    timeout-minutes: 5
+    steps:
+      - name: Verify local tools and Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$HOME"
+          test "$(id -un)" = "marketlift-ci"
+          test ! -r /var/run/docker.sock
+          node --version
+          pnpm --version
+          git --version
+          BROWSER="$HOME/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell"
+          test -x "$BROWSER"
+          timeout 20 "$BROWSER" --headless --disable-gpu --dump-dom \
+            'data:text/html,<html><body><h1>Marketlift CI Ready</h1></body></html>' \
+            > /tmp/marketlift-ci-browser-$$.html
+          grep -q "Marketlift CI Ready" /tmp/marketlift-ci-browser-$$.html
+          rm -f /tmp/marketlift-ci-browser-$$.html
+          echo "Runner smoke test passed"
+
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    if: github.ref == 'refs/heads/master'
+    runs-on: [self-hosted, linux, x64, marketlift-ci]
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      NODE_OPTIONS: "--max-old-space-size=2048"
+      MARKETLIFT_CI_SANDBOX: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
         with:
-          version: 11
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
+          persist-credentials: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:dependency-security
       - run: pnpm lint
@@ -22,7 +58,7 @@ jobs:
       - run: pnpm exec next build --webpack
         env:
           NEXT_PUBLIC_MARKETLIFT_API_URL: http://127.0.0.1:8123
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm test:e2e
         env:
           E2E_PRODUCTION: "1"
@@ -33,4 +69,4 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 7
+          retention-days: 3
