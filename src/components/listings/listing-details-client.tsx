@@ -589,9 +589,31 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                         </a>
                       )}
                       {phoneVisible && (
-                        <p className="text-center text-xs text-slate-500">
-                          {locale === "pt-BR" ? "Toque no número para ligar. Você também pode salvar o contato no seu telefone." : "Tap the number to call. You can also save this number in your phone."}
-                        </p>
+                        <button
+                          type="button"
+                          className="block w-full text-center text-xs font-semibold text-brand-700 underline underline-offset-2"
+                          onClick={() => {
+                            const escaped = (value: string) => value.replace(/\\/g, "\\\\").replace(/\n/g, " ").replace(/,/g, "\\,").replace(/;/g, "\\;");
+                            const vcard = [
+                              "BEGIN:VCARD",
+                              "VERSION:3.0",
+                              `FN:${escaped(seller.name || "Marketlift seller")}`,
+                              `TEL;TYPE=CELL:${seller.phone.replace(/[^+\d]/g, "")}`,
+                              "END:VCARD",
+                              "",
+                            ].join("\r\n");
+                            const url = URL.createObjectURL(new Blob([vcard], { type: "text/vcard;charset=utf-8" }));
+                            const link = document.createElement("a");
+                            link.href = url;
+                            link.download = "marketlift-seller.vcf";
+                            document.body.appendChild(link);
+                            link.click();
+                            link.remove();
+                            window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+                          }}
+                        >
+                          {locale === "pt-BR" ? "Salvar contato" : "Save contact"}
+                        </button>
                       )}
                     </div>
                   )}
