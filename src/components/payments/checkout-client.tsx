@@ -27,7 +27,7 @@ export function CheckoutClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { t, tr } = useLocale();
+  const { t, tr, locale } = useLocale();
   const { user } = useAuth();
   const { market, enabledMarkets, formatMoney } = useMarket();
   const sellerCountry = user?.countryCode || market.code;
