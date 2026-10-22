@@ -6,7 +6,6 @@ on:
   push:
     branches:
       - master
-      - ci/contabo-self-hosted-smoke-20261022 # Temporary validation branch; remove after pilot.
   workflow_dispatch:
 
 permissions:
@@ -18,11 +17,8 @@ concurrency:
 
 jobs:
   verify:
-    # Manual runs are permitted only on the production branch or our CI pilot.
-    if: >-
-      github.event_name == 'push' ||
-      github.ref == 'refs/heads/master' ||
-      github.ref == 'refs/heads/ci/contabo-self-hosted-smoke-20261022'
+    # Never execute arbitrary PR or manual non-master code on production-adjacent hardware.
+    if: github.ref == 'refs/heads/master'
     runs-on: [self-hosted, linux, x64, marketlift-ci]
     timeout-minutes: 45
     env:
