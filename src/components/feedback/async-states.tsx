@@ -58,9 +58,9 @@ export function EmptyState({ title, description, href, action }: { title: string
 
 export function SuccessNotice({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="flex gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950" role="status" aria-live="polite">
-      <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" aria-hidden="true" />
-      <div><p className="font-bold">{title}</p>{description && <p className="mt-1 text-sm leading-6 text-emerald-800">{description}</p>}</div>
+    <div className="flex gap-3 text-slate-700" role="status" aria-live="polite">
+      <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-slate-700" aria-hidden="true" />
+      <div><p className="font-bold">{title}</p>{description && <p className="mt-1 text-sm leading-6 text-slate-600">{description}</p>}</div>
     </div>
   );
 }
