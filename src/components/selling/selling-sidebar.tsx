@@ -50,10 +50,10 @@ function isActive(pathname: string, href: string) {
 
 export function SellingSidebar() {
   const { user } = useAuth();
-  const { paymentsEnabledForMarket, identityVerificationEnabledForMarket } =
+  const { paymentsEnabledForMarket, commerceEnabledForMarket, identityVerificationEnabledForMarket } =
     useMarket();
   const paymentsEnabled = paymentsEnabledForMarket(user?.countryCode);
-  const commerceEnabled = user?.countryCode === "BR" && paymentsEnabled;
+  const commerceEnabled = commerceEnabledForMarket(user?.countryCode);
   const identityVerificationEnabled = identityVerificationEnabledForMarket(
     user?.countryCode,
   );
@@ -91,7 +91,8 @@ export function SellingSidebar() {
   const current = items.find(([href]) => isActive(pathname, href)) ?? items[0];
   const CurrentIcon = current[2];
   const isUpcoming = (href: string) =>
-    (!paymentsEnabled && ["/selling/plan", "/selling/payments"].includes(href)) ||
+    (!paymentsEnabled && href === "/selling/plan") ||
+    (!(paymentsEnabled || commerceEnabled) && href === "/selling/payments") ||
     (!commerceEnabled && ["/selling/online-sales", "/selling/orders"].includes(href)) ||
     (!identityVerificationEnabled && href === "/selling/verification");
 
