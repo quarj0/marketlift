@@ -24,7 +24,7 @@ export function ListingCard({
   variant?: "grid" | "list";
 }) {
   const list = variant === "list";
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, hydrated, user } = useAuth();
   const { t, locale } = useLocale();
   const { formatMoney } = useMarket();
   const [authOpen, setAuthOpen] = useState(false);
@@ -84,7 +84,7 @@ export function ListingCard({
             />
           </Link>
 
-          {!isOwnListing && <button
+          {hydrated && !isOwnListing && <button
             type="button"
             onClick={toggleSaved}
             disabled={saveMutation.isPending}
