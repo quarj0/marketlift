@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: marketlift-frontend-ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref == 'refs/heads/ci/approved-marketlift-fixes-20261022' }}
 
 jobs:
   verify:
