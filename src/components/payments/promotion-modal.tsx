@@ -31,7 +31,7 @@ export function PromotionModal({
   onClose: () => void;
   onSuccess: (promotion: PromotionOption) => void;
 }) {
-  const { t, tr } = useLocale();
+  const { t, tr, locale } = useLocale();
   const { user } = useAuth();
   const { market, enabledMarkets, formatMoney } = useMarket();
   const sellerCountry = user?.countryCode || market.code;
