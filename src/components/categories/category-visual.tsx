@@ -541,14 +541,16 @@ const photoGroups: Array<{ asset: string; ids: string[] }> = [
   { asset: "tickets-events", ids: ["tickets-events"] },
 ];
 
+// Use a photo only for the category it explicitly represents. Previously a
+// shared asset (e.g. apartments-houses) was shown for multiple distinct types.
 const photosById = new Map(
   photoGroups.flatMap(({ asset, ids }) =>
-    ids.map(
-      (id) => [
+    ids
+      .filter((id) => id === asset)
+      .map((id) => [
         id,
         `https://assets.marketlift.com.br/categories/photographic/v1/${asset}.webp`,
-      ] as const,
-    ),
+      ] as const),
   ),
 );
 

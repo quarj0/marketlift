@@ -274,7 +274,7 @@ function DynamicCategoryFilter({
     );
   }
 
-  if (field.type === "select") {
+  if (field.type === "select" || field.type === "multiselect") {
     return (
       <div>
         <label
