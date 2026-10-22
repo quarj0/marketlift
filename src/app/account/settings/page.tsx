@@ -102,6 +102,15 @@ function SettingRow({
   );
 }
 
+function needsIosHomeScreenInstall() {
+  if (typeof window === "undefined") return false;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia("(display-mode: standalone)").matches
+    || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  return ios && !standalone;
+}
+
 function SettingsForm({
   initialSettings,
 }: {
@@ -364,7 +373,11 @@ function SettingsForm({
           <div className="mt-3 flex flex-col gap-2 border-t pt-3 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
             <span>
               {!pushDeviceStatus.supported
-                ? locale === "pt-BR"
+                ? needsIosHomeScreenInstall()
+                  ? locale === "pt-BR"
+                    ? "No iPhone, abra o Marketlift no Safari, toque em Compartilhar → Adicionar à Tela de Início e abra pelo ícone. As notificações push exigem iOS 16.4 ou superior."
+                    : "On iPhone, open Marketlift in Safari, tap Share → Add to Home Screen and launch it from the icon. Push notifications require iOS 16.4 or later."
+                  : locale === "pt-BR"
                   ? "Este navegador não oferece suporte a notificações push."
                   : "This browser does not support push notifications."
                 : pushDeviceStatus.subscribed
