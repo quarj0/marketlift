@@ -224,7 +224,11 @@ function SettingsForm({
       setForm((current) => ({ ...current, [key]: previous }));
       const message = error instanceof Error ? error.message.toLowerCase() : "";
       setNotificationNotice(
-        locale === "pt-BR"
+        webPushService.iosNeedsInstallation()
+          ? locale === "pt-BR"
+            ? "No iPhone ou iPad, abra o Marketlift no Safari, toque em Compartilhar → Adicionar à Tela de Início e abra o aplicativo pela tela inicial para receber notificações."
+            : "On iPhone or iPad, open Marketlift in Safari, tap Share → Add to Home Screen, then open it from your Home Screen to enable notifications."
+          : locale === "pt-BR"
           ? message.includes("permission")
             ? "As notificações estão bloqueadas neste navegador. Permita notificações nas configurações do site e tente novamente."
             : "Não foi possível ativar as notificações neste dispositivo. Tente novamente."
@@ -248,7 +252,11 @@ function SettingsForm({
     } catch (error) {
       const message = error instanceof Error ? error.message.toLowerCase() : "";
       setNotificationNotice(
-        locale === "pt-BR"
+        webPushService.iosNeedsInstallation()
+          ? locale === "pt-BR"
+            ? "No iPhone ou iPad, abra o Marketlift no Safari, toque em Compartilhar → Adicionar à Tela de Início e abra o aplicativo pela tela inicial para receber notificações."
+            : "On iPhone or iPad, open Marketlift in Safari, tap Share → Add to Home Screen, then open it from your Home Screen to enable notifications."
+          : locale === "pt-BR"
           ? message.includes("permission")
             ? "As notificações estão bloqueadas neste navegador. Altere a permissão do site nas configurações do navegador."
             : "Não foi possível registrar este dispositivo para notificações."
@@ -363,7 +371,11 @@ function SettingsForm({
         {pushDeviceStatus && (
           <div className="mt-3 flex flex-col gap-2 border-t pt-3 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
             <span>
-              {!pushDeviceStatus.supported
+              {!pushDeviceStatus.supported && webPushService.iosNeedsInstallation()
+                ? locale === "pt-BR"
+                  ? "Para receber notificações no iPhone ou iPad, adicione o Marketlift à Tela de Início pelo menu Compartilhar do Safari e abra o aplicativo."
+                  : "For notifications on iPhone or iPad, use Safari's Share → Add to Home Screen, then open Marketlift as a web app."
+                : !pushDeviceStatus.supported
                 ? locale === "pt-BR"
                   ? "Este navegador não oferece suporte a notificações push."
                   : "This browser does not support push notifications."
