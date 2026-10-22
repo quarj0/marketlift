@@ -48,7 +48,9 @@ export function PromotionModal({
   const [checking, setChecking] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
   const paymentAttemptKey = useRef<string | null>(null);
-  const methods = availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods);
+  const methods = sellerMarket.paymentsEnabled
+    ? availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods)
+    : [];
   const method = selectedMethod && methods.includes(selectedMethod) ? selectedMethod : methods[0];
 
   async function buy() {
@@ -198,11 +200,7 @@ export function PromotionModal({
 
             {!methods.length && (
               <p className="mt-4 text-sm text-amber-800" role="status">
-                {sellerMarket.paymentProvider === 'mercado_pago'
-                  ? (sellerMarket.paymentMethods.includes('card') || sellerMarket.paymentMethods.includes('boleto')
-                    ? 'Complete Mercado Pago card/boleto integration before enabling those methods. Pix can be used when configured.'
-                    : 'Pix is not configured for this market.')
-                  : 'No supported payment method is configured for seller billing.'}
+                No supported payment method is configured for seller billing in this market.
               </p>
             )}
             {methods.length > 1 && !payment && (
