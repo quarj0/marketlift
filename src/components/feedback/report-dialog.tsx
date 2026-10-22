@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { userFacingError } from '@/lib/api-error-messages';
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, Flag, LoaderCircle, ShieldAlert } from "lucide-react";
 
@@ -49,7 +50,7 @@ export function ReportDialog({
   open,
   onOpenChange,
 }: ReportDialogProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [description, setDescription] = useState("");
@@ -183,7 +184,7 @@ export function ReportDialog({
 
               {submitMutation.isError && (
                 <div role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
-                  {submitMutation.error instanceof Error ? submitMutation.error.message : t("report.submitError")}
+                  {userFacingError(submitMutation.error, locale, t("report.submitError"))}
                 </div>
               )}
 
