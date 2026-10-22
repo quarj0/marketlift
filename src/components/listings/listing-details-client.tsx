@@ -44,7 +44,7 @@ import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
 
 export function ListingDetailsClient({ slug, initialListing }: { slug: string; initialListing?: Awaited<ReturnType<typeof listingService.getListing>> }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, hydrated, user } = useAuth();
   const { t, locale, tr, categoryName } = useLocale();
   const { formatMoney, market, enabledMarkets } = useMarket();
   const router = useRouter();
@@ -397,7 +397,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                     {formatMoney(listing.price)}
                   </p>
                 </div>
-                {!isOwnListing && <Button
+                {hydrated && !isOwnListing && <Button
                   variant="outline"
                   aria-pressed={saved}
                   loading={saveMutation.isPending}
@@ -581,7 +581,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                       {phoneVisible ? seller.phone : t("listing.showContact")}
                     </Button>
                   )}
-                  {!isOwnListing && <Button
+                  {hydrated && !isOwnListing && <Button
                     variant="ghost"
                     className="w-full"
                     aria-pressed={saved}
