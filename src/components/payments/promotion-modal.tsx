@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { availableSellerBillingMethods, securePaymentUrl, SellerPaymentInstructions } from '@/components/payments/seller-payment-instructions';
 import { CheckCircle2, Rocket, X } from 'lucide-react';
 
 import { paymentService } from '@/services/payment.service';
@@ -15,7 +16,7 @@ import {
 import { useLocale } from '@/providers/locale-provider';
 import { useMarket } from '@/providers/market-provider';
 import { useAuth } from '@/providers/auth-provider';
-import type { PaymentMethod } from '@/types';
+import type { Payment, PaymentMethod } from '@/types';
 import type { PromotionOption } from '@/types';
 
 export function PromotionModal({
@@ -41,28 +42,57 @@ export function PromotionModal({
   const [selected, setSelected] = useState<PromotionOption>();
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState(false);
-  const [pendingReference, setPendingReference] = useState('');
+  const [payment, setPayment] = useState<Payment | null>(null);
+  const [error, setError] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
+  const methods = availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods);
+  const method = selectedMethod && methods.includes(selectedMethod) ? selectedMethod : methods[0];
 
   async function buy() {
-    if (!selected) return;
-
+    if (!selected || !method || paying || payment?.status === 'pending') return;
+    setError('');
     setPaying(true);
     try {
-      const payment = await paymentService.createPromotionPayment({
+      const created = await paymentService.createPromotionPayment({
         listingId,
         promotionId: selected.id,
-        method: (sellerMarket.paymentMethods[0] || 'card') as PaymentMethod,
+        method,
       });
-      if (payment.status === 'paid') {
+      setPayment(created);
+      if (created.status === 'paid') {
         setDone(true);
         onSuccess(selected);
+      } else if (created.status === 'pending') {
+        const url = securePaymentUrl(created.checkoutData?.authorization_url);
+        if (url) window.location.assign(url);
       } else {
-        setPendingReference(payment.reference);
-        const authorizationUrl = payment.checkoutData?.authorization_url;
-        if (authorizationUrl) window.location.assign(authorizationUrl);
+        setError(t('payments.checkout.failed'));
       }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('payments.checkout.failed'));
     } finally {
       setPaying(false);
+    }
+  }
+
+  async function checkPayment() {
+    if (!payment || !selected || checking) return;
+    setChecking(true);
+    setError('');
+    try {
+      const refreshed = await paymentService.refreshPayment(payment.id);
+      setPayment(refreshed);
+      if (refreshed.status === 'paid') {
+        setDone(true);
+        onSuccess(selected);
+      } else if (refreshed.status === 'failed' || refreshed.status === 'cancelled') {
+        setError(t('payments.checkout.failed'));
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('payments.checkout.failed'));
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -131,7 +161,8 @@ export function PromotionModal({
                   type="button"
                   key={promotion.id}
                   aria-pressed={selected?.id === promotion.id}
-                  onClick={() => setSelected(promotion)}
+                  disabled={Boolean(payment?.status === 'pending') || paying}
+                  onClick={() => { setSelected(promotion); setPayment(null); setError(''); }}
                   className={`min-h-28 rounded-2xl border p-4 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-brand-500 ${
                     selected?.id === promotion.id
                       ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-100'
@@ -161,27 +192,50 @@ export function PromotionModal({
               {t('payments.promotion.notice')}
             </div>
 
-            {pendingReference && (
-              <div className="mt-3 text-sm font-medium text-slate-700">
-                {t('payments.promotion.pending', { reference: pendingReference })}
+            {!methods.length && (
+              <p className="mt-4 text-sm text-amber-800" role="status">
+                {sellerMarket.paymentProvider === 'mercado_pago'
+                  ? (sellerMarket.paymentMethods.includes('card') || sellerMarket.paymentMethods.includes('boleto')
+                    ? 'Complete Mercado Pago card/boleto integration before enabling those methods. Pix can be used when configured.'
+                    : 'Pix is not configured for this market.')
+                  : 'No supported payment method is configured for seller billing.'}
+              </p>
+            )}
+            {methods.length > 1 && !payment && (
+              <fieldset className="mt-4">
+                <legend className="mb-2 text-sm font-semibold">{t('payments.checkout.title')}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {methods.map((choice) => (
+                    <button type="button" key={choice} aria-pressed={method === choice}
+                      onClick={() => setSelectedMethod(choice)}
+                      className={`rounded-lg border px-4 py-2 text-sm ${method === choice ? 'border-brand-600 font-semibold' : 'border-slate-200'}`}>
+                      {choice.replaceAll('_', ' ')}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {payment?.status === 'pending' && (
+              <div className="mt-4 space-y-3">
+                <SellerPaymentInstructions payment={payment} />
+                <Button className="w-full" variant="outline" onClick={() => void checkPayment()} loading={checking}
+                  loadingText={t('payments.checkout.confirming')}>
+                  {t('payments.checkout.checkStatus')}
+                </Button>
               </div>
             )}
-
-            <Button
-              className="mt-4 w-full"
-              size="lg"
-              disabled={!selected || paying}
-              loading={paying}
-              loadingText={t('payments.promotion.processing')}
-              onClick={buy}
-            >
-              {selected
-                ? t('payments.promotion.buy', {
-                    name: tr(selected.name),
-                    amount: formatMoney(selected.price, selected.currency || sellerMarket.currency),
-                  })
-                : t('payments.promotion.choose')}
-            </Button>
+            {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
+            {!payment && (
+              <Button className="mt-4 w-full" size="lg" disabled={!selected || !method || paying}
+                loading={paying} loadingText={t('payments.promotion.processing')} onClick={() => void buy()}>
+                {selected
+                  ? t('payments.promotion.buy', {
+                      name: tr(selected.name),
+                      amount: formatMoney(selected.price, selected.currency || sellerMarket.currency),
+                    })
+                  : t('payments.promotion.choose')}
+              </Button>
+            )}
           </>
         )}
       </DialogContent>
