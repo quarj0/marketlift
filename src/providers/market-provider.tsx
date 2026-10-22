@@ -33,6 +33,7 @@ const FALLBACK_MARKET: MarketProfile = {
   identityKey: "cpf",
   locationMode: "catalog",
   paymentsEnabled: false,
+  commerceEnabled: false,
   identityVerificationEnabled: false,
 };
 
@@ -42,6 +43,8 @@ type MarketContextValue = {
   enabledMarkets: MarketProfile[];
   capabilities: MarketCapabilities | null;
   paymentsEnabled: boolean;
+  commerceEnabled: boolean;
+  commerceEnabledForMarket: (code?: string | null) => boolean;
   identityVerificationEnabled: boolean;
   paymentsEnabledForMarket: (code?: string | null) => boolean;
   identityVerificationEnabledForMarket: (code?: string | null) => boolean;
@@ -125,6 +128,14 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     [enabledMarkets, market],
   );
 
+  const commerceEnabledForMarket = useCallback(
+    (code?: string | null) => {
+      const target = enabledMarkets.find((item) => item.code === code?.trim().toUpperCase()) || market;
+      return target.countryCode === "BR" && Boolean(target.commerceEnabled);
+    },
+    [enabledMarkets, market],
+  );
+
   const identityVerificationEnabledForMarket = useCallback(
     (code?: string | null) => {
       const target =
@@ -143,8 +154,11 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       enabledMarkets,
       capabilities: query.data || null,
       paymentsEnabled: Boolean(market.paymentsEnabled),
+      commerceEnabled: Boolean(market.commerceEnabled),
+      commerceEnabledForMarket,
       identityVerificationEnabled: Boolean(market.identityVerificationEnabled),
       paymentsEnabledForMarket,
+      commerceEnabledForMarket,
       identityVerificationEnabledForMarket,
       loading: query.isLoading,
       setMarket,
@@ -159,6 +173,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       setMarket,
       formatMoney,
       paymentsEnabledForMarket,
+      commerceEnabledForMarket,
       identityVerificationEnabledForMarket,
     ],
   );
