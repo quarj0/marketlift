@@ -514,6 +514,18 @@ export default function NewListingPage() {
       return;
     }
 
+    if (categoryConfig.pricing.mode === 'required' && Number(data.price) <= 0) {
+      form.setError('price', { type: 'manual', message: t('selling.new.validation.pricePositive') });
+      setStep(1);
+      return;
+    }
+
+    const condition = categoryConfig.condition.enabled
+      ? categoryConfig.condition.options.includes(data.condition)
+        ? data.condition
+        : categoryConfig.condition.options[0] ?? ''
+      : undefined;
+
     const errors = validateCategoryAttributes(categoryConfig, attributes, t, tr);
     if (Object.keys(errors).length) {
       setAttributeErrors(errors);
@@ -526,7 +538,7 @@ export default function NewListingPage() {
       description: data.description,
       price: data.price,
       category: data.category,
-      condition: categoryConfig.condition.enabled ? data.condition : undefined,
+      condition,
       negotiable: data.negotiable,
       images: photos.map((photo) => photo.file),
       video: video ?? undefined,
