@@ -14,6 +14,8 @@ import {
   Check,
   GripVertical,
   ImagePlus,
+  Plus,
+  ChevronDown,
   RefreshCw,
   Trash2,
 } from 'lucide-react';
@@ -27,6 +29,7 @@ import {
   type CategoryFieldErrors,
 } from '@/components/selling/category-fields';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { LocationFields } from '@/components/location/location-fields';
 import { categoryService } from '@/services/category.service';
@@ -214,6 +217,8 @@ export default function NewListingPage() {
   const categories = categoriesQuery.data ?? [];
 
   const [step, setStep] = useState(0);
+  const [clearOpen, setClearOpen] = useState(false);
+  const [locationOpen, setLocationOpen] = useState(false);
   const [photos, setPhotos] = useState<PhotoPreview[]>([]);
   const [cover, setCover] = useState(0);
   const [photoError, setPhotoError] = useState('');
@@ -279,6 +284,8 @@ export default function NewListingPage() {
   const categoryName = selectedCategory ? localizedCategoryName(selectedCategory.id, selectedCategory.name) : t('selling.new.step.details');
   const maxPhotos = maxListingPhotos(categories, values.category || '');
   const minPhotos = minListingPhotos(categories, values.category || '');
+  const locationLabel = values.city && values.state ? [values.district, values.city, values.stateName || values.state].filter(Boolean).join(', ') : locale === 'pt-BR' ? 'Selecionar localização *' : 'Select location *';
+  const canContinue = Boolean(values.title?.trim().length >= 8 && values.category && values.state && values.city && (values.district?.trim().length ?? 0) >= 2 && photos.length >= minPhotos);
 
   const categoryQuery = useQuery({
     queryKey: ['category-configuration', values.category],
@@ -494,6 +501,9 @@ export default function NewListingPage() {
     setAttributes({});
     setAttributeErrors({});
     form.reset(defaultValues);
+    setLocationOpen(false);
+    setClearOpen(false);
+    try { sessionStorage.removeItem(draftKey); } catch { /* Session storage can be unavailable. */ }
   };
 
   const submit = form.handleSubmit((data) => {
@@ -595,7 +605,11 @@ export default function NewListingPage() {
 
         <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
-          <div className="min-w-0 max-w-3xl">
+          <div className="min-w-0 max-w-xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <span className="text-sm font-bold text-slate-900">{locale === 'pt-BR' ? 'Publicar anúncio' : 'Post an ad'}</span>
+              <button type="button" onClick={() => setClearOpen(true)} disabled={mutation.isPending} className="rounded-md px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40">{locale === 'pt-BR' ? 'Limpar' : 'Clear'}</button>
+            </div>
             <div className="mb-5 flex gap-2 overflow-x-auto pb-2" aria-label={t('selling.new.progress')}>
               {steps.map((label, index) => (
                 <div
@@ -618,10 +632,10 @@ export default function NewListingPage() {
             <form onSubmit={submit} className="rounded-3xl border bg-white p-5 shadow-sm sm:p-8">
               {step === 0 && (
                 <section>
-                  <Field label={t('selling.new.titleLabel')} error={form.formState.errors.title?.message}>
+                  <Field label={`${t('selling.new.titleLabel')} *`} error={form.formState.errors.title?.message}>
                     <Input {...form.register('title')} placeholder={t('selling.new.titlePlaceholder')} />
                   </Field>
-                  <h2 className="mt-5 text-sm font-bold">{t('selling.new.chooseCategory')}</h2>
+                  <h2 className="mt-5 text-sm font-bold">{t('selling.new.chooseCategory')} <span aria-hidden="true" className="text-red-600">*</span></h2>
                   <CategoryPicker
                     categories={categories}
                     selectedId={values.category}
@@ -700,9 +714,21 @@ export default function NewListingPage() {
 
               {step === 0 && (
                 <section className="mt-8 border-t pt-8">
-                  <h2 className="text-base font-bold">{t('selling.new.step.location')}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{t('selling.new.locationBody')}</p>
-                  <div className="mt-5">
+                  <h2 className="text-base font-bold">{t('selling.new.step.location')} <span aria-hidden="true" className="text-red-600">*</span></h2>
+                  <button
+                    type="button"
+                    aria-expanded={locationOpen}
+                    aria-controls="marketlift-post-location-fields"
+                    onClick={() => setLocationOpen((open) => !open)}
+                    className="mt-3 flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-left text-sm hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                  >
+                    <span className={values.city && values.state ? 'truncate font-semibold text-slate-900' : 'text-slate-500'}>{locationLabel}</span>
+                    <ChevronDown aria-hidden="true" className={`size-4 shrink-0 transition ${locationOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {(form.formState.errors.state || form.formState.errors.city || form.formState.errors.district) && (
+                    <p role="alert" className="mt-2 text-sm text-red-600">{form.formState.errors.district?.message || form.formState.errors.city?.message || form.formState.errors.state?.message}</p>
+                  )}
+                  {locationOpen && <div id="marketlift-post-location-fields" className="mt-4 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
                     <LocationFields
                       value={{
                         countryCode: market.code,
@@ -722,6 +748,7 @@ export default function NewListingPage() {
                         form.setValue('latitude', location.latitude, { shouldDirty: true });
                         form.setValue('longitude', location.longitude, { shouldDirty: true });
                         form.setValue('locationToken', location.locationToken || '', { shouldDirty: true });
+                        if (location.locationToken && location.stateCode && location.city && location.district) setLocationOpen(false);
                       }}
                       labels={{
                         region: t('search.region'),
@@ -739,9 +766,9 @@ export default function NewListingPage() {
                         district: form.formState.errors.district?.message,
                       }}
                       countryCode={market.code}
-                      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                      className="grid gap-3 sm:grid-cols-2"
                     />
-                  </div>
+                  </div>}
                 </section>
               )}
 
@@ -762,14 +789,24 @@ export default function NewListingPage() {
                       {photoError}
                     </p>
                   )}
-                  <label className="mt-5 grid min-h-44 cursor-pointer place-items-center rounded-2xl border-2 border-dashed p-6 text-center transition hover:border-brand-400 hover:bg-brand-50/40">
-                    <input type="file" accept="image/png,image/jpeg,image/webp" multiple className="hidden" onChange={(event) => void addPhotos(event.target.files)} />
-                    <div>
-                      <ImagePlus className="mx-auto size-9 text-slate-400" />
-                      <p className="mt-2 font-bold">{t('selling.new.choosePhotos')}</p>
-                      <p className="text-xs text-slate-500">{t('selling.new.photoTypes')}</p>
+                  <div className="mt-4 flex flex-wrap items-center gap-4">
+                    <label className="flex size-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-brand-200 bg-brand-50/50 text-center text-brand-700 transition hover:border-brand-500 hover:bg-brand-50 focus-within:ring-2 focus-within:ring-brand-500">
+                      <input
+                        type="file"
+                        aria-label={t('selling.new.choosePhotos')}
+                        accept="image/png,image/jpeg,image/webp"
+                        multiple
+                        className="sr-only"
+                        onChange={(event) => { void addPhotos(event.target.files); event.target.value = ''; }}
+                      />
+                      <Plus className="size-6" aria-hidden="true" />
+                      <span className="text-xs font-semibold">{t('selling.new.choosePhotos')}</span>
+                    </label>
+                    <div className="max-w-xs text-xs leading-5 text-slate-500">
+                      <p>{t('selling.new.photoTypes')}</p>
+                      <p>{locale === 'pt-BR' ? 'A primeira foto será a capa. Você pode escolher outra abaixo.' : 'The first photo is the cover. You can choose another below.'}</p>
                     </div>
-                  </label>
+                  </div>
                   {photos.length > 0 && (
                     <>
                       <p className="mt-4 text-sm font-semibold text-slate-600">
@@ -796,7 +833,9 @@ export default function NewListingPage() {
                     </>
                   )}
 
-                  <div className="mt-6 rounded-2xl border p-4">
+                  <details className="mt-5 rounded-xl border border-slate-200 bg-white p-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-slate-600">{locale === 'pt-BR' ? 'Adicionar vídeo (opcional)' : 'Add a video (optional)'}</summary>
+                    <div className="mt-3">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="font-bold">{locale === 'pt-BR' ? 'Vídeo do anúncio (opcional)' : 'Listing video (optional)'}</p>
@@ -812,7 +851,8 @@ export default function NewListingPage() {
                     )}
                     {videoPreview && <video src={videoPreview} controls preload="metadata" className="mt-3 max-h-72 w-full rounded-xl bg-black" />}
                     {videoError && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{videoError}</p>}
-                  </div>
+                    </div>
+                  </details>
                 </section>
               )}
 
@@ -911,7 +951,7 @@ export default function NewListingPage() {
                   <ArrowLeft className="size-4" /> {t('common.back')}
                 </Button>
                 {step < 1 && (
-                  <Button type="button" disabled={mutation.isPending || (step === 0 && categoryQuery.isLoading)} onClick={next}>
+                  <Button type="button" disabled={mutation.isPending || categoryQuery.isLoading || !canContinue} onClick={next}>
                     {t('common.continue')} <ArrowRight className="size-4" />
                   </Button>
                 )}
@@ -919,6 +959,18 @@ export default function NewListingPage() {
             </form>
           </div>
         </div>
+        <Dialog open={clearOpen} onOpenChange={setClearOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{locale === 'pt-BR' ? 'Limpar este anúncio?' : 'Clear this listing?'}</DialogTitle>
+              <DialogDescription>{locale === 'pt-BR' ? 'Título, categoria, localização, fotos e informações preenchidas serão apagados.' : 'Your title, category, location, photos and entered details will be deleted.'}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setClearOpen(false)}>{locale === 'pt-BR' ? 'Continuar editando' : 'Keep editing'}</Button>
+              <Button type="button" variant="destructive" onClick={resetWizard}>{locale === 'pt-BR' ? 'Sim, limpar' : 'Yes, clear'}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </MarketplaceShell>
   );
