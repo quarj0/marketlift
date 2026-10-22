@@ -146,7 +146,7 @@ function SellerSettingsForm({ initialSettings }: { initialSettings: SellerSettin
 }
 
 export default function SellerSettingsPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const settingsQuery = useQuery({
     queryKey: ['seller', 'settings'],
     queryFn: sellerService.getMySettings,
