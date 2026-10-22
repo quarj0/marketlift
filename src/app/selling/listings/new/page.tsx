@@ -34,6 +34,7 @@ import { sellingService } from '@/services/selling.service';
 import { locationService } from '@/services/location.service';
 import type { ListingAttributes } from '@/types';
 import { MIN_LISTING_PHOTOS, maxListingPhotos } from '@/lib/listing-media';
+import { findCategoryPath } from '@/lib/category-tree';
 import { useLocale } from '@/providers/locale-provider';
 import { useMarket } from '@/providers/market-provider';
 
@@ -274,7 +275,7 @@ export default function NewListingPage() {
     window.addEventListener('beforeunload', warn);
     return () => { window.clearTimeout(timer); save(); window.removeEventListener('beforeunload', warn); };
   }, [draftReady, draftKey, values, attributes, done, form, photos.length]);
-  const selectedCategory = categories.find((category) => category.id === values.category);
+  const selectedCategory = findCategoryPath(categories, values.category || '')?.at(-1);
   const categoryName = selectedCategory ? localizedCategoryName(selectedCategory.id, selectedCategory.name) : t('selling.new.step.details');
   const maxPhotos = maxListingPhotos(categories, values.category || '');
 
@@ -302,7 +303,7 @@ export default function NewListingPage() {
     }
   };
 
-  const updateAttribute = (fieldId: string, value: string | number | boolean) => {
+  const updateAttribute = (fieldId: string, value: ListingAttributes[string]) => {
     setAttributes((current) => ({ ...current, [fieldId]: value }));
     setAttributeErrors((current) => {
       if (!current[fieldId]) return current;

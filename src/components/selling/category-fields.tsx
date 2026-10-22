@@ -27,7 +27,7 @@ function valueFor(values: ListingAttributes, field: CategoryFieldDefinition) {
 }
 
 function empty(value: unknown) {
-  return value === undefined || value === null || value === '';
+  return value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 }
 
 function humanizeCatalogValue(value: string) {
@@ -70,6 +70,19 @@ export function validateCategoryAttributes(
           ? t('categoryFields.valid', { label })
           : `Choose a valid ${label.toLowerCase()}.`;
         continue;
+      }
+    }
+
+    if (field.type === 'multiselect' && !isEmpty) {
+      const selected = Array.isArray(value) ? value : [value];
+      const options = new Set(field.options?.map((option) => option.value) ?? []);
+      if (
+        !selected.length ||
+        selected.some((item) => typeof item !== 'string' || !options.has(item))
+      ) {
+        errors[field.id] = t
+          ? t('categoryFields.valid', { label })
+          : `Choose valid ${label.toLowerCase()} options.`;
       }
     }
 
@@ -125,6 +138,13 @@ export function toListingSpecifications(
     }
 
     if (empty(value)) continue;
+    if (field.type === 'multiselect') {
+      const selected = Array.isArray(value) ? value : [String(value)];
+      result[field.label] = selected
+        .map((item) => field.options?.find((option) => option.value === item)?.label ?? humanizeCatalogValue(item))
+        .join(', ');
+      continue;
+    }
     const optionLabel = field.options?.find(
       (option) => option.value === String(value),
     )?.label;
@@ -503,6 +523,42 @@ export function CategoryFields({
           ]
             .filter(Boolean)
             .join(' ') || undefined;
+
+        if (field.type === 'multiselect') {
+          const raw = values[field.id];
+          const selected = Array.isArray(raw) ? raw : typeof raw === 'string' && raw ? [raw] : [];
+          return (
+            <fieldset
+              key={field.id}
+              className="min-w-0 sm:col-span-2"
+              aria-invalid={Boolean(error)}
+              aria-describedby={describedBy}
+            >
+              <legend className="mb-1.5 text-sm font-bold">
+                {label}
+                {field.required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
+              </legend>
+              <div className="grid gap-2 rounded-xl border p-3 sm:grid-cols-2">
+                {(field.options ?? []).map((option) => {
+                  const checked = selected.includes(option.value);
+                  return (
+                    <label key={option.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-slate-50">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => change(field, checked ? selected.filter((item) => item !== option.value) : [...selected, option.value])}
+                        className="size-4 accent-brand-600"
+                      />
+                      {tr(option.label)}
+                    </label>
+                  );
+                })}
+              </div>
+              {helpText && <p id={`${inputId}-help`} className="mt-1 text-xs text-slate-500">{helpText}</p>}
+              {error && <p id={`${inputId}-error`} className="mt-1 text-sm font-medium text-red-600">{error}</p>}
+            </fieldset>
+          );
+        }
 
         if (field.type === 'boolean') {
           const current = values[field.id];
