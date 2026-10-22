@@ -291,24 +291,30 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
           <section className="min-w-0">
             <div className="overflow-hidden rounded-2xl border bg-white shadow-sm sm:rounded-3xl">
               <div className="relative aspect-4/3 w-full overflow-hidden bg-slate-100 sm:aspect-16/10">
-                <Image
-                  src={image}
-                  alt={`${listing.title}, image ${active + 1}`}
-                  fill
-                  loading="eager"
-                  fetchPriority="high"
-                  className="object-cover"
-                  sizes="(min-width:1024px) 70vw, 100vw"
-                />
+                {image ? (
+                  <Image
+                    src={image}
+                    alt={`${listing.title}, image ${active + 1}`}
+                    fill
+                    loading="eager"
+                    fetchPriority="high"
+                    className="object-cover"
+                    sizes="(min-width:1024px) 70vw, 100vw"
+                  />
+                ) : (
+                  <div className="grid h-full w-full place-items-center text-sm text-slate-500">
+                    {locale === "pt-BR" ? "Este anúncio não possui fotos." : "This listing has no photos."}
+                  </div>
+                )}
 
-                <button
+                {image && <button
                   type="button"
                   onClick={() => setGallery(true)}
                   className="absolute inset-0 z-1 rounded-[inherit] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-brand-400"
                   aria-label={t("listing.galleryOpen")}
                 >
                   <span className="sr-only">{t("listing.galleryOpen")}</span>
-                </button>
+                </button>}
 
                 {listing.images.length > 1 && (
                   <>
@@ -343,9 +349,9 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                   </>
                 )}
 
-                <span className="pointer-events-none absolute bottom-3 right-3 z-20 rounded-full bg-slate-950/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+                {image && <span className="pointer-events-none absolute bottom-3 right-3 z-20 rounded-full bg-slate-950/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
                   {active + 1} / {listing.images.length}
-                </span>
+                </span>}
               </div>
               {listing.images.length > 1 && (
                 <div className="marketlift-scrollbar flex gap-2 overflow-x-auto p-3 sm:p-4">
@@ -774,7 +780,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
         </Button>
       </div>
 
-      <Dialog open={gallery} onOpenChange={setGallery}>
+      <Dialog open={gallery && Boolean(image)} onOpenChange={setGallery}>
         <DialogContent
           showCloseButton={false}
           className="w-[min(94vw,1120px)] max-w-[94vw] gap-0 rounded-2xl bg-white p-2 shadow-2xl ring-1 ring-white/30 sm:max-w-5xl sm:rounded-3xl"
@@ -786,7 +792,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
 
           <div className="relative h-[min(78dvh,760px)] w-full overflow-hidden rounded-xl bg-black sm:rounded-2xl">
             <Image
-              src={image}
+              src={image || "/brand/marketlift-mark.png"}
               alt={`${listing.title}, image ${active + 1}`}
               fill
               className="object-contain"

@@ -389,12 +389,19 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
       <aside className="self-start rounded-3xl border bg-white p-5 shadow-sm lg:sticky lg:top-28">
         <div className="flex gap-3">
           <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-            <Image
-              src={listing.images[0]}
-              alt=""
-              fill
-              className="object-cover"
-            />
+            {listing.images[0] ? (
+              <Image
+                src={listing.images[0]}
+                alt=""
+                fill
+                sizes="80px"
+                className="object-cover"
+              />
+            ) : (
+              <div className="grid h-full w-full place-items-center px-1 text-center text-[10px] text-slate-500">
+                {locale === "pt-BR" ? "Sem foto" : "No photo"}
+              </div>
+            )}
           </div>
           <div className="min-w-0">
             <p className="line-clamp-2 font-black">{listing.title}</p>

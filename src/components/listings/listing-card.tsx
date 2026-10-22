@@ -71,17 +71,25 @@ export function ListingCard({
             className="relative block h-full"
             aria-label={t("listing.view", { title: listing.title })}
           >
-            <Image
-              src={listing.images[0]}
-              alt={listing.title}
-              fill
-              className="object-cover transition duration-300 group-hover:scale-[1.02]"
-              sizes={
-                list
-                  ? "(min-width:640px) 240px, 100vw"
-                  : "(max-width:640px) 50vw, 25vw"
-              }
-            />
+            {listing.images[0] ? (
+              <Image
+                src={listing.images[0]}
+                alt={listing.title}
+                fill
+                loading="lazy"
+                decoding="async"
+                className="object-cover transition duration-300 group-hover:scale-[1.02]"
+                sizes={
+                  list
+                    ? "(min-width:640px) 240px, 100vw"
+                    : "(max-width:640px) 50vw, 25vw"
+                }
+              />
+            ) : (
+              <div className="grid h-full w-full place-items-center bg-slate-50 px-3 text-center text-xs text-slate-500">
+                {locale === "pt-BR" ? "Anúncio sem foto" : "Listing without a photo"}
+              </div>
+            )}
           </Link>
 
           {hydrated && !isOwnListing && <button

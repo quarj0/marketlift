@@ -251,6 +251,9 @@ export function HomepageContent({
       location.longitude ?? null,
     ],
     queryFn: () => listingService.getNearby(location, 4),
+    staleTime: 2 * 60_000,
+    // Reopening a background mobile tab should not repeat a location search.
+    refetchOnWindowFocus: false,
   });
 
   const sectionError =

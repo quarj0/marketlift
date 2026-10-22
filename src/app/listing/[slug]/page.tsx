@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 
 import { T } from "@/components/i18n/t";
@@ -96,7 +96,7 @@ function fallbackMarket(countryCode?: string | null): MarketProfile {
   };
 }
 
-async function listingMarket(countryCode?: string | null) {
+const listingMarket = cache(async function listingMarket(countryCode?: string | null) {
   try {
     const capabilities = await marketService.getCapabilities();
     return (
@@ -106,7 +106,7 @@ async function listingMarket(countryCode?: string | null) {
   } catch {
     return fallbackMarket(countryCode);
   }
-}
+});
 
 function formatPrice(value: number, market: MarketProfile) {
   return new Intl.NumberFormat(market.locale, {

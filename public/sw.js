@@ -1,11 +1,15 @@
-const CACHE = "marketlift-shell-v3";
+const CACHE = "marketlift-shell-v4";
 const FALLBACK = "/offline";
 
 self.addEventListener("install", (event) =>
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll([FALLBACK, "/manifest.webmanifest"])),
+      .then(async (cache) => {
+        // An unavailable manifest must not prevent service-worker installation.
+        await cache.add(FALLBACK);
+        await cache.add("/manifest.webmanifest").catch(() => undefined);
+      }),
   ),
 );
 

@@ -18,3 +18,44 @@ test("offline HTML is used only for document navigation",async()=>{
   listeners.fetch({request:{method:"GET",mode:"navigate",url:"https://example.invalid/search"},respondWith:(value:Promise<Response>)=>{handled=value;}});
   expect(await (await handled)?.text()).toBe("offline page");
 });
+
+test("PWA installation survives a temporarily unavailable manifest", async () => {
+  const listeners: Record<string, (event: unknown) => void> = {};
+  const added: string[] = [];
+  vm.runInNewContext(readFileSync("public/sw.js", "utf8"), {
+    self: {
+      addEventListener: (name: string, callback: (event: unknown) => void) => {
+        listeners[name] = callback;
+      },
+    },
+    caches: {
+      open: async () => ({
+        add: async (url: string) => {
+          added.push(url);
+          if (url === "/manifest.webmanifest") throw new Error("manifest unavailable");
+        },
+      }),
+    },
+  });
+
+  let install: Promise<void> | undefined;
+  listeners.install({
+    waitUntil: (promise: Promise<void>) => { install = promise; },
+  });
+  await expect(install).resolves.toBeUndefined();
+  expect(added).toEqual(["/offline", "/manifest.webmanifest"]);
+});
+
+test("manifest has stable standalone identity and icons for home screen", () => {
+  const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8")) as {
+    id: string;
+    display: string;
+    lang: string;
+    icons: Array<{ sizes: string; src: string }>;
+  };
+  expect(manifest.id).toBe("/");
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.lang).toBe("pt-BR");
+  expect(manifest.icons.some((icon) => icon.sizes === "192x192")).toBeTruthy();
+  expect(manifest.icons.some((icon) => icon.sizes === "512x512")).toBeTruthy();
+});
