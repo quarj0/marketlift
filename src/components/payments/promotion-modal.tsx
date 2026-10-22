@@ -48,7 +48,9 @@ export function PromotionModal({
   const [checking, setChecking] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
   const paymentAttemptKey = useRef<string | null>(null);
-  const methods = availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods);
+  const methods = sellerMarket.paymentsEnabled
+    ? availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods)
+    : [];
   const method = selectedMethod && methods.includes(selectedMethod) ? selectedMethod : methods[0];
 
   async function buy() {
