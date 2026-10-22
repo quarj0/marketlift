@@ -284,7 +284,7 @@ export default function NewListingPage() {
   const maxPhotos = maxListingPhotos(categories, values.category || '');
   const minPhotos = minListingPhotos(categories, values.category || '');
   const locationLabel = values.city && values.state ? [values.district, values.city, values.stateName || values.state].filter(Boolean).join(', ') : locale === 'pt-BR' ? 'Selecionar localização *' : 'Select location *';
-  const canContinue = Boolean(values.title?.trim().length >= 8 && values.category && values.state && values.city && (values.district?.trim().length ?? 0) >= 2 && photos.length >= minPhotos);
+  const canContinue = Boolean((values.title?.trim().length ?? 0) >= 8 && values.category && values.state && values.city && (values.district?.trim().length ?? 0) >= 2 && photos.length >= minPhotos);
 
   const categoryQuery = useQuery({
     queryKey: ['category-configuration', values.category],
