@@ -628,7 +628,7 @@ export const extraEn: Record<string, string> = {
   "selling.settings.moderationBody": "Updates when a listing is published, held under review, removed or needs changes.",
   "selling.settings.weeklyBody": "Receive a weekly summary of views, saves and enquiries.",
   "selling.settings.phoneBody": "Allow buyers to reveal your seller contact number on active listings.",
-  "selling.settings.vacationBody": "Pause new messages and offers while you are away. Your listings remain visible.",
+  "selling.settings.vacationBody": "Pause new conversations and offers while you are away. Your listings remain visible.",
   "selling.settings.renewBody": "Renew listings automatically when your plan and category allow it.",
 
   "selling.settings.moderation": "Listing moderation",
@@ -1532,7 +1532,7 @@ export const extraPtBR: Record<string, string> = {
   "selling.settings.moderationBody": "Receba atualizações quando um anúncio for publicado, colocado em análise, removido ou precisar de alterações.",
   "selling.settings.weeklyBody": "Receba um resumo semanal de visualizações, salvos e contatos.",
   "selling.settings.phoneBody": "Permita que compradores revelem seu telefone de contato em anúncios ativos.",
-  "selling.settings.vacationBody": "Pause novas mensagens e ofertas enquanto estiver ausente. Seus anúncios continuarão visíveis.",
+  "selling.settings.vacationBody": "Pause novas conversas e ofertas enquanto estiver ausente. Seus anúncios continuarão visíveis.",
   "selling.settings.renewBody": "Renove anúncios automaticamente quando seu plano e a categoria permitirem.",
 
   "selling.settings.moderation": "Moderação de anúncios",
