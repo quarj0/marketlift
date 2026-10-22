@@ -22,12 +22,12 @@ import { useLocale } from "@/providers/locale-provider";
 
 export function SellerPaymentsClient() {
   const { user } = useAuth();
-  const { formatMoney, paymentsEnabledForMarket } = useMarket();
+  const { formatMoney, commerceEnabledForMarket } = useMarket();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
   const paymentsEnabled =
     user?.countryCode === "BR" &&
-    paymentsEnabledForMarket(user?.countryCode);
+    commerceEnabledForMarket(user?.countryCode);
 
   const accountQuery = useQuery({
     queryKey: ["seller-payment-account"],
