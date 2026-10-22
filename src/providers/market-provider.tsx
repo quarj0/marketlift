@@ -155,7 +155,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       capabilities: query.data || null,
       paymentsEnabled: Boolean(market.paymentsEnabled),
       commerceEnabled: Boolean(market.commerceEnabled),
-      commerceEnabledForMarket,
       identityVerificationEnabled: Boolean(market.identityVerificationEnabled),
       paymentsEnabledForMarket,
       commerceEnabledForMarket,
