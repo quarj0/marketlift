@@ -251,6 +251,8 @@ export function HomepageContent({
       location.longitude ?? null,
     ],
     queryFn: () => listingService.getNearby(location, 4),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const sectionError =
