@@ -580,7 +580,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                         </Button>
                       ) : (
                         <a
-                          href={`tel:${seller.phone.replace(/[^+\d]/g, "")}`}
+                          href={`tel:${String(seller.phone || "").replace(/[^+\d]/g, "")}`}
                           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-brand-700 hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                           aria-label={locale === "pt-BR" ? `Ligar para ${seller.phone}` : `Call ${seller.phone}`}
                         >
@@ -598,7 +598,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                               "BEGIN:VCARD",
                               "VERSION:3.0",
                               `FN:${escaped(seller.name || "Marketlift seller")}`,
-                              `TEL;TYPE=CELL:${seller.phone.replace(/[^+\d]/g, "")}`,
+                              `TEL;TYPE=CELL:${String(seller.phone || "").replace(/[^+\d]/g, "")}`,
                               "END:VCARD",
                               "",
                             ].join("\r\n");
@@ -781,7 +781,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-[1fr_1.4fr] gap-2 border-t bg-white/98 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(15,23,42,.08)] backdrop-blur lg:hidden">
         {seller.phone && phoneVisible ? (
           <Button asChild variant="outline">
-            <a href={`tel:${seller.phone.replace(/[^+\d]/g, "")}`} aria-label={locale === "pt-BR" ? `Ligar para ${seller.phone}` : `Call ${seller.phone}`}>
+            <a href={`tel:${String(seller.phone || "").replace(/[^+\d]/g, "")}`} aria-label={locale === "pt-BR" ? `Ligar para ${seller.phone}` : `Call ${seller.phone}`}>
               <Phone className="size-4" />
               {t("listing.callSeller")}
             </a>
