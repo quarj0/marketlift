@@ -25,6 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$HOME"
+          export PATH="$HOME/.local/node22/bin:$HOME/.local/bin:$PATH"
           test "$(id -un)" = "marketlift-ci"
           test ! -r /var/run/docker.sock
           node --version
@@ -48,6 +49,8 @@ jobs:
       NODE_OPTIONS: "--max-old-space-size=2048"
       MARKETLIFT_CI_SANDBOX: "1"
     steps:
+      - name: Configure local Node and pnpm PATH
+        run: echo "/home/marketlift-ci/.local/node22/bin:/home/marketlift-ci/.local/bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
