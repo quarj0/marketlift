@@ -34,7 +34,7 @@ export default function Safety() {
             </article>
           ))}
         </div>
-        <div className="mt-8 rounded-2xl bg-amber-50 p-5 text-sm leading-6 text-amber-950">
+        <div className="mt-8 text-sm leading-6 text-slate-600">
           <b><T id="safety.important" /></b>{' '}<T id="safety.importantBody" />
         </div>
       </main>
