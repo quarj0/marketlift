@@ -118,7 +118,7 @@ function SellerSettingsForm({ initialSettings }: { initialSettings: SellerSettin
 
       {saved && (
         <p
-          className="rounded-xl bg-brand-50 p-3 text-sm font-semibold text-brand-800"
+          className="text-sm font-medium text-slate-700"
           role="status"
           aria-live="polite"
         >

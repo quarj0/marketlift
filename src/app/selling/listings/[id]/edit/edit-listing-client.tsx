@@ -487,7 +487,7 @@ export function EditListingClient() {
               </div>
 
               {saved && (
-                <div className="mt-5 flex items-center gap-2 rounded-xl bg-brand-50 p-3 text-sm font-semibold text-brand-800">
+                <div className="mt-5 flex items-center gap-2 text-sm font-medium text-slate-700">
                   <CheckCircle2 className="size-4" /> {t("selling.edit.saved")}
                 </div>
               )}

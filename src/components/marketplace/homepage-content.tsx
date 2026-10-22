@@ -596,7 +596,7 @@ export function HomepageContent({
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="relative overflow-hidden rounded-[2rem] border border-brand-100 bg-linear-to-br from-brand-50 via-white to-lift-50 p-7 sm:p-10 lg:p-12">
+        <div className="relative overflow-hidden rounded-[2rem] border bg-white p-7 sm:p-10 lg:p-12">
           <div
             className="absolute -right-14 -top-16 size-56 rounded-full bg-lift-200/70 blur-3xl"
             aria-hidden="true"

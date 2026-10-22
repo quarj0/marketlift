@@ -120,7 +120,7 @@ export function SellerPaymentsClient() {
           </div>
 
           {account?.status === "restricted" && (
-            <p className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="mt-4 text-sm text-slate-600">
               {locale === "pt-BR"
                 ? "O Stripe precisa de informações adicionais antes de liberar seus recebimentos."
                 : "Stripe needs additional information before payouts can be enabled."}

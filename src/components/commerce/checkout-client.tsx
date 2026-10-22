@@ -241,7 +241,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
               : "Payment is completed securely on Stripe. Marketlift releases seller proceeds only through the delivery and buyer-protection flow."}
           </p>
           {resumeUrl && (
-            <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <div className="mt-4 space-y-2 text-sm">
               <p className="text-sm font-bold text-amber-900">
                 {locale === "pt-BR"
                   ? "Você tem um checkout Stripe recente para este anúncio."
@@ -367,7 +367,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
               {locale === "pt-BR" ? "Cartão" : "Card"}
             </button>
           </div>
-          <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+          <p className="mt-4 text-sm leading-6 text-slate-600">
             {locale === "pt-BR"
               ? method === "pix"
                 ? "Você será direcionado ao Stripe para gerar e pagar o Pix com segurança."

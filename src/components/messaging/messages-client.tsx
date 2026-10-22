@@ -254,7 +254,7 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
               aria-pressed={activeId === conversation.id}
               className={`w-full p-4 text-left transition ${
                 activeId === conversation.id
-                  ? "bg-blue-50"
+                  ? "bg-slate-100/60"
                   : "hover:bg-slate-50"
               }`}
             >
@@ -419,7 +419,7 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
             </header>
 
             {/* Safety banner */}
-            <div className="flex items-start gap-2 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
+            <div className="flex items-start gap-2 px-4 py-3 text-xs leading-5 text-slate-600">
               <TriangleAlert
                 className="mt-0.5 size-4 shrink-0"
                 aria-hidden="true"

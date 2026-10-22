@@ -59,7 +59,7 @@ function LoginForm() {
 
   return (
     <AuthShell title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
-      <div className="mb-5 rounded-2xl border border-brand-100 bg-brand-50 p-4 text-sm leading-6 text-brand-950">
+      <div className="mb-5 text-sm leading-6 text-slate-600">
         <p className="flex items-center gap-2 font-black">
           <CheckCircle2 className="size-4 text-brand-700" />
           {t('auth.login.noSwitch')}

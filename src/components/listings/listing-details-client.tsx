@@ -44,7 +44,7 @@ import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
 
 export function ListingDetailsClient({ slug, initialListing }: { slug: string; initialListing?: Awaited<ReturnType<typeof listingService.getListing>> }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, hydrated, user } = useAuth();
   const { t, locale, tr, categoryName } = useLocale();
   const { formatMoney, market, enabledMarkets } = useMarket();
   const router = useRouter();
@@ -134,7 +134,12 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
     onSuccess: openConversation,
   });
   const saveMutation = useMutation({
-    mutationFn: () => socialService.toggleSaved(listing!.id),
+    mutationFn: () => {
+      if (!listing || (user?.sellerProfile?.sellerId && listing.sellerId === user.sellerProfile.sellerId)) {
+        throw new Error("You cannot save your own listing.");
+      }
+      return socialService.toggleSaved(listing.id);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["saved-listing-ids"] });
       queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
@@ -177,6 +182,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
 
   const seller = sellerQuery.data;
   const image = listing.images[active] || listing.images[0];
+  const isOwnListing = Boolean(user?.sellerProfile?.sellerId && user.sellerProfile.sellerId === listing.sellerId);
   const saved = savedQuery.data?.includes(listing.id) ?? false;
   const listingMarket =
     enabledMarkets.find((item) => item.countryCode === listing.location.countryCode) ||
@@ -391,7 +397,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                     {formatMoney(listing.price)}
                   </p>
                 </div>
-                <Button
+                {hydrated && !isOwnListing && <Button
                   variant="outline"
                   aria-pressed={saved}
                   loading={saveMutation.isPending}
@@ -406,7 +412,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                     className={`size-4 ${saved ? "fill-rose-500 text-rose-500" : ""}`}
                   />
                   {saved ? t("listing.saved") : t("common.save")}
-                </Button>
+                </Button>}
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y py-3 text-xs text-slate-500">
                 <span className="flex items-center gap-1">
@@ -575,7 +581,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                       {phoneVisible ? seller.phone : t("listing.showContact")}
                     </Button>
                   )}
-                  <Button
+                  {hydrated && !isOwnListing && <Button
                     variant="ghost"
                     className="w-full"
                     aria-pressed={saved}
@@ -591,7 +597,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                       className={`size-4 ${saved ? "fill-rose-500 text-rose-500" : ""}`}
                     />
                     {saved ? t("listing.saved") : t("listing.saveListing")}
-                  </Button>
+                  </Button>}
                 </div>
 
                 {listing.negotiable && (
@@ -666,7 +672,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
 
             <ListingAvailabilityReport listingId={listing.id} />
 
-            <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
+            <div className="mt-3 text-xs leading-5 text-slate-600">
               <div className="flex gap-2">
                 <ShieldAlert className="mt-0.5 size-5 shrink-0" />
                 <p>

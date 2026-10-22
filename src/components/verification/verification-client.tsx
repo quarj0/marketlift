@@ -109,7 +109,7 @@ export function VerificationClient() {
         <ul className="mt-4 space-y-4 text-sm text-slate-600">
           {[t('verification.reason1'), t('verification.reason2'), t('verification.reason3')].map((reason) => <li key={reason} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-600" />{reason}</li>)}
         </ul>
-        <div className="mt-5 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">{t('verification.disclaimer')}</div>
+        <div className="mt-5 text-xs leading-5 text-slate-600">{t('verification.disclaimer')}</div>
       </aside>
     </div>
   );

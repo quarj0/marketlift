@@ -54,13 +54,13 @@ function SellerOrderCard({ order }: { order: CommerceOrder }) {
           <p className="mt-2 text-lg font-black text-brand-700">{locale === "pt-BR" ? "Você recebe" : "You receive"} {formatMoney(order.sellerProceedsCents / 100, order.currency)}</p>
         </div>
       </div>
-      <div className="mt-4 grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
         <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Método" : "Method"}</span><strong>{order.fulfillmentMethod.replaceAll("_", " ")}</strong></div>
         <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Pagamento" : "Payment"}</span><strong>{order.payment?.status || "pending"}</strong></div>
         <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Repasse" : "Settlement"}</span><strong>{order.settlement?.status || "pending"}</strong></div>
       </div>
       {destination && order.fulfillmentMethod !== "pickup" && (
-        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-50/40 p-4 text-sm">
+        <div className="mt-4 flex items-start gap-3 text-sm">
           <MapPin className="mt-0.5 size-5 shrink-0 text-brand-700" aria-hidden="true" />
           <div><p className="text-xs font-black uppercase tracking-wide text-brand-800">{locale === "pt-BR" ? "Endereço de entrega" : "Delivery address"}</p><p className="mt-1 leading-6 text-slate-700">{destination}</p></div>
         </div>
@@ -74,7 +74,7 @@ function SellerOrderCard({ order }: { order: CommerceOrder }) {
         </div>
       )}
       {(processing.isError || shipped.isError) && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{(processing.error || shipped.error) instanceof Error ? (processing.error || shipped.error)?.message : (locale === "pt-BR" ? "Não foi possível atualizar o pedido." : "The order could not be updated.")}</p>}
-      {["delivered", "completed"].includes(order.status) && <div className="mt-4 flex items-center gap-2 rounded-2xl bg-emerald-50 p-4 text-sm font-bold text-emerald-800"><CheckCircle2 className="size-5" /> {locale === "pt-BR" ? "Entrega confirmada." : "Delivery confirmed."} {order.settlement?.status === "available" ? (locale === "pt-BR" ? "Valor disponível para saque." : "Funds are available to withdraw.") : (locale === "pt-BR" ? "Valor seguindo o prazo de proteção do comprador." : "Funds remain in the buyer-protection window.")}</div>}
+      {["delivered", "completed"].includes(order.status) && <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-700"><CheckCircle2 className="size-5" /> {locale === "pt-BR" ? "Entrega confirmada." : "Delivery confirmed."} {order.settlement?.status === "available" ? (locale === "pt-BR" ? "Valor disponível para saque." : "Funds are available to withdraw.") : (locale === "pt-BR" ? "Valor seguindo o prazo de proteção do comprador." : "Funds remain in the buyer-protection window.")}</div>}
     </article>
   );
 }

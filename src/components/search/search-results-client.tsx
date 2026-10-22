@@ -1197,15 +1197,15 @@ export function SearchResultsClient({
                 <div key={`${page.geography?.key}-${index}`}>
                   {page.showBoundary && (
                     <div
-                      className="mb-4 rounded-xl border border-brand-200 bg-brand-50 p-4"
+                      className="mb-4 space-y-0.5 text-sm"
                       role="status"
                     >
-                      <h2 className="font-bold text-brand-950">
+                      <h2 className="font-semibold text-slate-700">
                         {portuguese
                           ? `Você viu todos os anúncios em ${index ? sections[index - 1].geography?.label : page.geography?.origin}.`
                           : `That’s all in ${index ? sections[index - 1].geography?.label : page.geography?.origin}.`}
                       </h2>
-                      <p className="mt-1 text-sm text-brand-900">
+                      <p className="text-sm text-slate-500">
                         {page.geography?.level === "unlocated"
                           ? portuguese
                             ? "Mais anúncios no país, sem distância disponível."
@@ -1240,9 +1240,9 @@ export function SearchResultsClient({
               <p className="mt-2 text-slate-500">{t("search.noResultsBody")}</p>
 
               {alertable && (
-                <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-brand-100 bg-brand-50 p-5 text-left">
+                <div className="mx-auto mt-6 max-w-xl space-y-2 text-left text-sm">
                   <div className="flex gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-brand-700 shadow-sm">
+                    <span className="grid size-10 shrink-0 place-items-center text-slate-600">
                       {saveAlert.isSuccess ? (
                         <CheckCircle2 className="size-5" />
                       ) : (
@@ -1250,7 +1250,7 @@ export function SearchResultsClient({
                       )}
                     </span>
                     <div className="min-w-0">
-                      <p className="font-black text-brand-950">
+                      <p className="font-semibold text-slate-800">
                         {saveAlert.isSuccess
                           ? portuguese
                             ? "Alerta salvo"
@@ -1259,7 +1259,7 @@ export function SearchResultsClient({
                             ? "Quer saber quando aparecer?"
                             : "Want to know when it appears?"}
                       </p>
-                      <p className="mt-1 text-xs leading-5 text-brand-900/80">
+                      <p className="mt-1 text-xs leading-5 text-slate-600">
                         {saveAlert.isSuccess
                           ? portuguese
                             ? "Avisaremos quando um novo anúncio corresponder a esta busca."
