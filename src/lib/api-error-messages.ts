@@ -106,6 +106,12 @@ export function userFacingError(error: unknown, locale?: string, fallback?: stri
   if (error instanceof Error) {
     const status = "status" in error && typeof error.status === "number" ? error.status : undefined;
     if (status && status >= 500) return statusErrorMessage(status, locale);
+    const code = "code" in error && typeof error.code === "string" ? error.code : "";
+    if (code === "NETWORK_ERROR" || code === "TIMEOUT_ERROR") {
+      return requestFailureMessage(code === "TIMEOUT_ERROR"
+        ? new DOMException("Timeout", "TimeoutError")
+        : new TypeError("Network error"), locale);
+    }
     if (error.name === "TimeoutError" || error.name === "AbortError" || error instanceof TypeError) {
       return requestFailureMessage(error, locale);
     }
