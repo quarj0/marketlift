@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Banknote, CheckCircle2, CreditCard, FileText, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
@@ -43,6 +43,7 @@ export function CheckoutClient() {
   const plan = plans.data?.find((item) => item.id === (searchParams.get('plan') || 'pro'));
   const cycle = searchParams.get('cycle') === 'yearly' ? 'yearly' : 'monthly';
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
+  const paymentAttemptKey = useRef<string | null>(null);
   const method = selectedMethod && allowedMethods.includes(selectedMethod)
     ? selectedMethod
     : allowedMethods[0];
@@ -82,7 +83,8 @@ export function CheckoutClient() {
     setFailureReason('');
     setStatus('pending');
     try {
-      const created = await paymentService.createSubscriptionPayment({ planId: plan.id, billingCycle: cycle, method });
+      paymentAttemptKey.current ||= crypto.randomUUID();
+      const created = await paymentService.createSubscriptionPayment({ planId: plan.id, billingCycle: cycle, method, idempotencyKey: paymentAttemptKey.current });
       setPayment(created);
       if (created.status === 'pending' && storageKey) sessionStorage.setItem(storageKey, created.id);
       if (created.status === 'paid') {
