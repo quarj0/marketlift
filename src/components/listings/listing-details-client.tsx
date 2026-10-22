@@ -572,14 +572,28 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                     </p>
                   )}
                   {seller.phone && (
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => setPhoneVisible(true)}
-                    >
-                      <Phone className="size-4" />
-                      {phoneVisible ? seller.phone : t("listing.showContact")}
-                    </Button>
+                    <div className="space-y-2">
+                      {!phoneVisible ? (
+                        <Button variant="outline" className="w-full" onClick={() => setPhoneVisible(true)}>
+                          <Phone className="size-4" />
+                          {t("listing.showContact")}
+                        </Button>
+                      ) : (
+                        <a
+                          href={`tel:${seller.phone.replace(/[^+\\d]/g, "")}`}
+                          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-brand-700 hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                          aria-label={locale === "pt-BR" ? `Ligar para ${seller.phone}` : `Call ${seller.phone}`}
+                        >
+                          <Phone className="size-4" />
+                          {seller.phone}
+                        </a>
+                      )}
+                      {phoneVisible && (
+                        <p className="text-center text-xs text-slate-500">
+                          {locale === "pt-BR" ? "Toque no número para ligar. Você também pode salvar o contato no seu telefone." : "Tap the number to call. You can also save this number in your phone."}
+                        </p>
+                      )}
+                    </div>
                   )}
                   {hydrated && !isOwnListing && <Button
                     variant="ghost"
@@ -654,10 +668,17 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                       </p>
                     )}
                     {offerMutation.isError && (
-                      <p className="mt-2 text-xs font-semibold text-rose-700">
-                        {locale === "pt-BR"
-                          ? "Não foi possível enviar a oferta. Tente novamente."
-                          : "Unable to send the offer. Please try again."}
+                      <p role="alert" className="mt-2 text-xs font-semibold text-rose-700">
+                        {offerMutation.error instanceof Error &&
+                        /vacation mode/i.test(offerMutation.error.message)
+                          ? (locale === "pt-BR"
+                            ? "Este vendedor está em modo de férias e não aceita novas conversas ou ofertas no momento."
+                            : "This seller is in vacation mode and cannot accept new conversations or offers right now.")
+                          : offerMutation.error instanceof Error
+                            ? offerMutation.error.message
+                            : locale === "pt-BR"
+                              ? "Não foi possível enviar a oferta. Tente novamente."
+                              : "Unable to send the offer. Please try again."}
                       </p>
                     )}
                   </div>
@@ -736,10 +757,19 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-[1fr_1.4fr] gap-2 border-t bg-white/98 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(15,23,42,.08)] backdrop-blur lg:hidden">
-        <Button variant="outline" onClick={() => setPhoneVisible(true)}>
-          <Phone className="size-4" />
-          {phoneVisible ? t("listing.callSeller") : t("listing.contact")}
-        </Button>
+        {seller.phone && phoneVisible ? (
+          <Button asChild variant="outline">
+            <a href={`tel:${seller.phone.replace(/[^+\\d]/g, "")}`} aria-label={locale === "pt-BR" ? `Ligar para ${seller.phone}` : `Call ${seller.phone}`}>
+              <Phone className="size-4" />
+              {t("listing.callSeller")}
+            </a>
+          </Button>
+        ) : (
+          <Button variant="outline" disabled={!seller.phone} onClick={() => setPhoneVisible(true)}>
+            <Phone className="size-4" />
+            {t("listing.contact")}
+          </Button>
+        )
         <Button
           loading={messageMutation.isPending}
           loadingText={locale === "pt-BR" ? "Abrindo..." : "Opening..."}
