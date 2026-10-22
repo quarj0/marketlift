@@ -188,8 +188,8 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
   const offerErrorText = offerMutation.error instanceof Error
     ? offerMutation.error.message.toLowerCase().includes("vacation mode")
       ? locale === "pt-BR"
-        ? "Este vendedor está ausente temporariamente e não está recebendo novas mensagens ou ofertas."
-        : "This seller is temporarily away and isn't accepting new messages or offers."
+        ? "Este vendedor está ausente temporariamente e não está aceitando novas conversas ou ofertas."
+        : "This seller is temporarily away and isn't accepting new conversations or offers."
       : offerMutation.error.message
     : locale === "pt-BR"
       ? "Não foi possível enviar a oferta. Tente novamente."
