@@ -14,9 +14,11 @@ import {
   marketService,
   type MarketCapabilities,
   type MarketProfile,
+  type ListingMediaPolicy,
 } from "@/services/market.service";
 
 const STORAGE_KEY = "__m";
+const DEFAULT_LISTING_MEDIA: ListingMediaPolicy = { minListingImages: 3, maxListingImages: 6 };
 
 const FALLBACK_MARKET: MarketProfile = {
   code: "BR",
@@ -42,6 +44,7 @@ type MarketContextValue = {
   defaultMarket: MarketProfile;
   enabledMarkets: MarketProfile[];
   capabilities: MarketCapabilities | null;
+  listingMediaPolicy: ListingMediaPolicy;
   paymentsEnabled: boolean;
   commerceEnabled: boolean;
   commerceEnabledForMarket: (code?: string | null) => boolean;
@@ -153,6 +156,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       defaultMarket,
       enabledMarkets,
       capabilities: query.data || null,
+      listingMediaPolicy: query.data?.listingMedia || DEFAULT_LISTING_MEDIA,
       paymentsEnabled: Boolean(market.paymentsEnabled),
       commerceEnabled: Boolean(market.commerceEnabled),
       identityVerificationEnabled: Boolean(market.identityVerificationEnabled),
