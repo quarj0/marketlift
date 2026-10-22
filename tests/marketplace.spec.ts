@@ -195,8 +195,9 @@ test("seller draft survives reload without publishing",async({page})=>{
   await mockApi(page,true);
   await page.goto("/selling/listings/new");
   await page.getByRole("button",{name:/Celulares/}).click();
-  await page.getByRole("button",{name:/Próximo|Continuar/}).click();
+  // Category and basic details now share the first of three steps.
   const title=page.locator('input[name="title"]');
+  await expect(title).toBeVisible();
   await title.fill("Samsung draft phone");
   await expect.poll(()=>page.evaluate(()=>Object.keys(sessionStorage).some(key=>key.includes("listing-draft") && sessionStorage.getItem(key)?.includes("Samsung draft phone")))).toBe(true);
   await page.reload();
