@@ -7,6 +7,7 @@ on:
     branches:
       - master
       - ci/contabo-self-hosted-smoke-20261022 # Temporary validation branch; remove after pilot.
+      - ci/approved-marketlift-fixes-20261022 # Reviewed integration tests; remove before release.
   workflow_dispatch:
 
 permissions:
@@ -22,7 +23,8 @@ jobs:
     if: >-
       github.event_name == 'push' ||
       github.ref == 'refs/heads/master' ||
-      github.ref == 'refs/heads/ci/contabo-self-hosted-smoke-20261022'
+      github.ref == 'refs/heads/ci/contabo-self-hosted-smoke-20261022' ||
+      github.ref == 'refs/heads/ci/approved-marketlift-fixes-20261022'
     runs-on: [self-hosted, linux, x64, marketlift-ci]
     timeout-minutes: 45
     env:
