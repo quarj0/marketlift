@@ -1,36 +1,80 @@
 name: Frontend checks
-on: [push, pull_request]
+
+# Only reviewed/trusted commits may execute on the production-adjacent runner.
+# Never run pull_request code on this persistent, shared production VPS.
+on:
+  push:
+    branches:
+      - master
+      - chore/contabo-frontend-ci-20261022 # Temporary validation branch; remove after pilot.
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: marketlift-frontend-ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Manual runs are permitted only on the production branch or our CI pilot.
+    if: >-
+      github.event_name == 'push' ||
+      github.ref == 'refs/heads/master' ||
+      github.ref == 'refs/heads/chore/contabo-frontend-ci-20261022'
+    runs-on: [self-hosted, linux, x64, marketlift-ci]
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      NODE_OPTIONS: "--max-old-space-size=2048"
+      MARKETLIFT_CI_SANDBOX: "1"
+      PLAYWRIGHT_BROWSERS_PATH: /home/marketlift-ci/.cache/ms-playwright
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - name: Checkout without persistent GitHub credentials
+        uses: actions/checkout@v4
         with:
-          version: 11
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run test:dependency-security
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm exec next build --webpack
+          persist-credentials: false
+
+      - name: Verify preinstalled toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version | cut -d. -f1)" = "v22"
+          test "$(pnpm --version | cut -d. -f1)" = "11"
+          git --version
+          node --version
+          pnpm --version
+          test ! -r /var/run/docker.sock
+
+      - name: Verify sandboxed Chromium works
+        shell: bash
+        run: |
+          set -euo pipefail
+          BROWSER="$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell"
+          test -x "$BROWSER"
+          timeout 20 "$BROWSER" --headless --disable-gpu --dump-dom \
+            'data:text/html,<html><body>Marketlift CI Ready</body></html>' \
+            | grep -F 'Marketlift CI Ready'
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Verify dependency security guard
+        run: pnpm run test:dependency-security
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Production build
+        run: pnpm exec next build --webpack
         env:
           NEXT_PUBLIC_MARKETLIFT_API_URL: http://127.0.0.1:8123
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+
+      - name: Browser tests with Chromium sandbox
+        run: pnpm test:e2e
         env:
           E2E_PRODUCTION: "1"
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: browser-regressions
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
