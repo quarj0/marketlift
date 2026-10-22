@@ -13,13 +13,13 @@ import type { Payment, PaymentMethod } from "@/types";
  */
 export function availableSellerBillingMethods(
   provider: string | undefined,
-  methods: PaymentMethod[],
+  methods: string[],
 ): PaymentMethod[] {
   switch (provider) {
     case "mercado_pago":
-      return methods.filter((method) => method === "pix");
+      return methods.filter((method): method is PaymentMethod => method === "pix");
     case "paystack":
-      return methods.filter((method) =>
+      return methods.filter((method): method is PaymentMethod =>
         ["card", "mobile_money", "bank_transfer", "ussd", "eft"].includes(method),
       );
     default:
