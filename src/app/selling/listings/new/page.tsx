@@ -345,6 +345,7 @@ export default function NewListingPage() {
         form.setValue('longitude', resolved.longitude, { shouldDirty: true });
         form.setValue('locationToken', resolved.locationToken, { shouldDirty: true });
       } catch {
+        setLocationOpen(true);
         form.setError('district', { type: 'manual', message: t('selling.new.validation.locationSuggestion') });
         return;
       }
@@ -506,6 +507,7 @@ export default function NewListingPage() {
   };
 
   const submit = form.handleSubmit((data) => {
+    if (step !== 1) return;
     if (photos.length < minPhotos) {
       setPhotoError(t('selling.new.validation.minimumPhotosPublish', { count: minPhotos }));
       setStep(0);
@@ -955,6 +957,13 @@ export default function NewListingPage() {
                   </Button>
                 )}
               </div>
+              {step === 0 && !canContinue && (
+                <p className="mt-2 text-right text-xs text-slate-500">
+                  {locale === 'pt-BR'
+                    ? 'Preencha o título, a categoria, a localização e as fotos exigidas para continuar.'
+                    : 'Complete the title, category, location, and required photos to continue.'}
+                </p>
+              )}
             </form>
           </div>
         </div>
