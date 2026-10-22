@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { userFacingError } from '@/lib/api-error-messages';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Banknote, CheckCircle2, CreditCard, FileText, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
+import { Banknote, CheckCircle2, CreditCard, ShieldCheck, Smartphone } from 'lucide-react';
 import { paymentService } from '@/services/payment.service';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/providers/locale-provider';
