@@ -585,7 +585,7 @@ export default function NewListingPage() {
   return (
     <MarketplaceShell>
       <main className="mx-auto max-w-7xl px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
-        {draftNotice && <div role="status" className="mb-5 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-950">{draftNotice}</div>}
+        {draftNotice && <div role="status" className="mb-5 text-sm text-slate-600">{draftNotice}</div>}
         {draftReady && <p className="mb-4 text-xs text-slate-600">{locale === 'pt-BR' ? 'O texto é salvo nesta aba por até 7 dias. Fotos precisam ser selecionadas novamente após recarregar.' : 'Text is saved in this tab for up to 7 days. Select photos again after reloading.'}</p>}
         <div className="mb-5 sm:mb-7">
           <p className="text-sm font-bold uppercase tracking-wider text-brand-700">{t('selling.new.title')}</p>
@@ -883,7 +883,7 @@ export default function NewListingPage() {
                     </div>
                   )}
 
-                  <div className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                  <div className="mt-4 text-sm text-slate-600">
                     {t('selling.new.notice')}
                   </div>
 
