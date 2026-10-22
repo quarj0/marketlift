@@ -50,6 +50,7 @@ export const paymentService = {
     planId: string;
     billingCycle: BillingCycle;
     method: PaymentMethod;
+    idempotencyKey?: string;
   }) {
     const data = await graphqlRequest<{ createSubscriptionPayment: ApiPayment }>(`
       mutation CreateSubscriptionPayment(
@@ -65,7 +66,7 @@ export const paymentService = {
           idempotencyKey: $idempotencyKey
         ) { ${PAYMENT_FIELDS} }
       }
-    `, { ...input, idempotencyKey: crypto.randomUUID() });
+    `, { ...input, idempotencyKey: input.idempotencyKey || crypto.randomUUID() });
     return mapPayment(data.createSubscriptionPayment);
   },
 
@@ -73,6 +74,7 @@ export const paymentService = {
     listingId: string;
     promotionId: string;
     method: PaymentMethod;
+    idempotencyKey?: string;
   }) {
     const data = await graphqlRequest<{ createPromotionPayment: ApiPayment }>(`
       mutation CreatePromotionPayment(
@@ -88,7 +90,7 @@ export const paymentService = {
           idempotencyKey: $idempotencyKey
         ) { ${PAYMENT_FIELDS} }
       }
-    `, { ...input, idempotencyKey: crypto.randomUUID() });
+    `, { ...input, idempotencyKey: input.idempotencyKey || crypto.randomUUID() });
     return mapPayment(data.createPromotionPayment);
   },
 
