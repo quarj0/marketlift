@@ -688,6 +688,53 @@ export default function NewListingPage() {
 
               {step === 0 && (
                 <section className="mt-8 border-t pt-8">
+                  <h2 className="text-base font-bold">{t('selling.new.step.location')}</h2>
+                  <p className="mt-1 text-sm text-slate-500">{t('selling.new.locationBody')}</p>
+                  <div className="mt-5">
+                    <LocationFields
+                      value={{
+                        countryCode: market.code,
+                        state: values.stateName ?? '',
+                        stateCode: values.state ?? '',
+                        city: values.city ?? '',
+                        district: values.district ?? '',
+                        latitude: values.latitude,
+                        longitude: values.longitude,
+                        locationToken: values.locationToken,
+                      }}
+                      onChange={(location) => {
+                        form.setValue('state', location.stateCode, { shouldDirty: true, shouldValidate: true });
+                        form.setValue('stateName', location.state || location.stateCode, { shouldDirty: true });
+                        form.setValue('city', location.city, { shouldDirty: true, shouldValidate: true });
+                        form.setValue('district', location.district, { shouldDirty: true, shouldValidate: true });
+                        form.setValue('latitude', location.latitude, { shouldDirty: true });
+                        form.setValue('longitude', location.longitude, { shouldDirty: true });
+                        form.setValue('locationToken', location.locationToken || '', { shouldDirty: true });
+                      }}
+                      labels={{
+                        region: t('search.region'),
+                        state: t('selling.new.state'),
+                        city: t('selling.new.city'),
+                        district: t('selling.new.district'),
+                      }}
+                      placeholders={{
+                        city: t('selling.new.city'),
+                        district: t('selling.new.districtPlaceholder'),
+                      }}
+                      errors={{
+                        stateCode: form.formState.errors.state?.message,
+                        city: form.formState.errors.city?.message,
+                        district: form.formState.errors.district?.message,
+                      }}
+                      countryCode={market.code}
+                      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                    />
+                  </div>
+                </section>
+              )}
+
+              {step === 0 && (
+                <section className="mt-8 border-t pt-8">
                   <h2 className="text-base font-bold">{t('selling.new.step.photos')}</h2>
                   <p className="mt-1 text-sm text-slate-500">{t('selling.new.photosBody')}</p>
                   <p className="mt-2 text-xs font-semibold text-slate-500">
@@ -753,53 +800,6 @@ export default function NewListingPage() {
                     )}
                     {videoPreview && <video src={videoPreview} controls preload="metadata" className="mt-3 max-h-72 w-full rounded-xl bg-black" />}
                     {videoError && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{videoError}</p>}
-                  </div>
-                </section>
-              )}
-
-              {step === 0 && (
-                <section className="mt-8 border-t pt-8">
-                  <h2 className="text-base font-bold">{t('selling.new.step.location')}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{t('selling.new.locationBody')}</p>
-                  <div className="mt-5">
-                    <LocationFields
-                      value={{
-                        countryCode: market.code,
-                        state: values.stateName ?? '',
-                        stateCode: values.state ?? '',
-                        city: values.city ?? '',
-                        district: values.district ?? '',
-                        latitude: values.latitude,
-                        longitude: values.longitude,
-                        locationToken: values.locationToken,
-                      }}
-                      onChange={(location) => {
-                        form.setValue('state', location.stateCode, { shouldDirty: true, shouldValidate: true });
-                        form.setValue('stateName', location.state || location.stateCode, { shouldDirty: true });
-                        form.setValue('city', location.city, { shouldDirty: true, shouldValidate: true });
-                        form.setValue('district', location.district, { shouldDirty: true, shouldValidate: true });
-                        form.setValue('latitude', location.latitude, { shouldDirty: true });
-                        form.setValue('longitude', location.longitude, { shouldDirty: true });
-                        form.setValue('locationToken', location.locationToken || '', { shouldDirty: true });
-                      }}
-                      labels={{
-                        region: t('search.region'),
-                        state: t('selling.new.state'),
-                        city: t('selling.new.city'),
-                        district: t('selling.new.district'),
-                      }}
-                      placeholders={{
-                        city: t('selling.new.city'),
-                        district: t('selling.new.districtPlaceholder'),
-                      }}
-                      errors={{
-                        stateCode: form.formState.errors.state?.message,
-                        city: form.formState.errors.city?.message,
-                        district: form.formState.errors.district?.message,
-                      }}
-                      countryCode={market.code}
-                      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-                    />
                   </div>
                 </section>
               )}
