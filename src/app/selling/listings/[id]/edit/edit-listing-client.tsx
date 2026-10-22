@@ -26,7 +26,7 @@ import type { ListingAttributes, ListingCondition } from "@/types";
 
 export function EditListingClient() {
   const { t, tr, locale } = useLocale();
-  const { market } = useMarket();
+  const { market, listingMediaPolicy } = useMarket();
   const params = useParams<{ id: string }>();
   const listingId = params.id;
   const queryClient = useQueryClient();
@@ -74,7 +74,7 @@ export function EditListingClient() {
     queryFn: categoryService.getCategories,
     staleTime: 5 * 60_000,
   });
-  const maxPhotos = maxListingPhotos(categoriesQuery.data ?? [], listing?.category ?? "");
+  const maxPhotos = maxListingPhotos(categoriesQuery.data ?? [], listing?.category ?? "", listingMediaPolicy);
 
   useEffect(() => {
     if (!listing) return;
