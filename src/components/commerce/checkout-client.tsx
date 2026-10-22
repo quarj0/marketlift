@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { userFacingError } from '@/lib/api-error-messages';
+import { safeStripeCheckoutUrl } from "@/lib/stripe-checkout-url";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -60,8 +61,9 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
     try {
       const saved = JSON.parse(raw) as { url?: string; createdAt?: number };
       const age = Date.now() - Number(saved.createdAt || 0);
-      if (saved.url && age >= 0 && age < 35 * 60 * 1000) {
-        savedUrl = saved.url;
+      const validUrl = safeStripeCheckoutUrl(saved.url);
+      if (validUrl && age >= 0 && age < 35 * 60 * 1000) {
+        savedUrl = validUrl;
       } else {
         window.sessionStorage.removeItem(pendingCheckoutKey(listingId));
       }
@@ -140,9 +142,9 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
         );
       }
 
-      const checkoutUrl = String(
-        order.payment?.checkoutData?.checkout_url || "",
-      ).trim();
+      const checkoutUrl = safeStripeCheckoutUrl(
+        order.payment?.checkoutData?.checkout_url,
+      );
       if (!checkoutUrl) {
         throw new Error(
           locale === "pt-BR"
