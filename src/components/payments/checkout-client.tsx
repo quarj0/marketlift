@@ -1,15 +1,16 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Banknote, CheckCircle2, Copy, CreditCard, FileText, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
+import { Banknote, CheckCircle2, CreditCard, FileText, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
 import { paymentService } from '@/services/payment.service';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/providers/locale-provider';
 import { useMarket } from '@/providers/market-provider';
 import { useAuth } from '@/providers/auth-provider';
 import type { Payment, PaymentMethod } from '@/types';
+import { availableSellerBillingMethods, securePaymentUrl, SellerPaymentInstructions } from '@/components/payments/seller-payment-instructions';
 
 const METHOD_META = {
   pix: ['Pix', QrCode],
@@ -31,8 +32,9 @@ export function CheckoutClient() {
   const sellerCountry = user?.countryCode || market.code;
   const sellerMarket = enabledMarkets.find((item) => item.code === sellerCountry) || market;
   const allowedMethods = useMemo(
-    () => sellerMarket.paymentMethods.filter((item): item is PaymentMethod => item in METHOD_META),
-    [sellerMarket.paymentMethods],
+    () => availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods)
+      .filter((item): item is PaymentMethod => item in METHOD_META),
+    [sellerMarket.paymentProvider, sellerMarket.paymentMethods],
   );
   const plans = useQuery({
     queryKey: ['seller-plans', sellerCountry],
@@ -41,31 +43,66 @@ export function CheckoutClient() {
   const plan = plans.data?.find((item) => item.id === (searchParams.get('plan') || 'pro'));
   const cycle = searchParams.get('cycle') === 'yearly' ? 'yearly' : 'monthly';
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
+  const paymentAttemptKey = useRef<string | null>(null);
   const method = selectedMethod && allowedMethods.includes(selectedMethod)
     ? selectedMethod
-    : ((allowedMethods[0] || 'card') as PaymentMethod);
+    : allowedMethods[0];
   const [status, setStatus] = useState<'idle' | 'pending' | 'paid' | 'failed'>('idle');
   const [payment, setPayment] = useState<Payment | null>(null);
+  const [failureReason, setFailureReason] = useState('');
+  // Browser-only reference to a pending payment, never an access token or card data.
+  const storageKey = user?.id && plan
+    ? `marketlift:billing-pending:${user.id}:${plan.id}:${cycle}`
+    : null;
+
+  useEffect(() => {
+    if (!storageKey || typeof window === 'undefined') return;
+    const paymentId = sessionStorage.getItem(storageKey);
+    if (!paymentId) return;
+    let active = true;
+    void paymentService.refreshPayment(paymentId).then(async (recovered) => {
+      if (!active) return;
+      setPayment(recovered);
+      if (recovered.status === 'paid') {
+        setStatus('paid');
+        sessionStorage.removeItem(storageKey);
+        await queryClient.invalidateQueries({ queryKey: ['seller-subscription'] });
+      } else if (recovered.status !== 'pending') {
+        sessionStorage.removeItem(storageKey);
+        setStatus('failed');
+      }
+    }).catch(() => { /* Pending reference remains available for a retry. */ });
+    return () => { active = false; };
+  }, [storageKey, queryClient]);
   const amount = plan ? (cycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice) : 0;
   const currency = plan?.currency || sellerMarket.currency;
 
 
   async function pay() {
-    if (!plan || !allowedMethods.length) return;
+    if (!plan || !method || !allowedMethods.length || status === 'pending' || payment?.status === 'pending') return;
+    setFailureReason('');
     setStatus('pending');
     try {
-      const created = await paymentService.createSubscriptionPayment({ planId: plan.id, billingCycle: cycle, method });
+      paymentAttemptKey.current ||= crypto.randomUUID();
+      const created = await paymentService.createSubscriptionPayment({ planId: plan.id, billingCycle: cycle, method, idempotencyKey: paymentAttemptKey.current });
       setPayment(created);
+      if (created.status === 'pending' && storageKey) sessionStorage.setItem(storageKey, created.id);
       if (created.status === 'paid') {
+        if (storageKey) sessionStorage.removeItem(storageKey);
         await queryClient.invalidateQueries({ queryKey: ['seller-subscription'] });
         setStatus('paid');
         return;
       }
-      const authorizationUrl = created.checkoutData?.authorization_url;
-      if (authorizationUrl) {
-        window.location.assign(authorizationUrl);
+      const authorizationUrl = securePaymentUrl(created.checkoutData?.authorization_url);
+      if (authorizationUrl) window.location.assign(authorizationUrl);
+      if (created.status === 'failed' || created.status === 'cancelled') {
+        if (storageKey) sessionStorage.removeItem(storageKey);
+        setStatus('failed');
+      } else {
+        setStatus('idle');
       }
-    } catch {
+    } catch (reason) {
+      setFailureReason(reason instanceof Error ? reason.message : '');
       setStatus('failed');
     }
   }
@@ -73,16 +110,22 @@ export function CheckoutClient() {
   async function refreshPayment() {
     if (!payment) return;
     setStatus('pending');
+    setFailureReason('');
     try {
       const refreshed = await paymentService.refreshPayment(payment.id);
       setPayment(refreshed);
       if (refreshed.status === 'paid') {
+        if (storageKey) sessionStorage.removeItem(storageKey);
         await queryClient.invalidateQueries({ queryKey: ['seller-subscription'] });
         setStatus('paid');
       } else if (refreshed.status === 'failed' || refreshed.status === 'cancelled') {
+        if (storageKey) sessionStorage.removeItem(storageKey);
         setStatus('failed');
+      } else {
+        setStatus('idle');
       }
-    } catch {
+    } catch (reason) {
+      setFailureReason(reason instanceof Error ? reason.message : '');
       setStatus('failed');
     }
   }
@@ -97,10 +140,6 @@ export function CheckoutClient() {
       </div>
     );
   }
-
-  const pixCode = payment?.checkoutData?.qr_code;
-  const ticketUrl = payment?.checkoutData?.ticket_url || payment?.checkoutData?.authorization_url;
-  const boletoCode = payment?.checkoutData?.barcode_content;
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
@@ -121,19 +160,19 @@ export function CheckoutClient() {
           </div>
         )}
 
-        {!allowedMethods.length && <p className="mt-6 text-sm font-medium text-slate-700">Payments are not configured for {sellerMarket.countryName} yet.</p>}
+        {!allowedMethods.length && <p className="mt-6 text-sm font-medium text-slate-700" role="status">
+          {sellerMarket.paymentProvider === 'mercado_pago'
+            ? 'Mercado Pago card and boleto need their own secure forms. Enable Pix for seller billing or complete those adapters first.'
+            : `Payments are not configured for ${sellerMarket.countryName} yet.`}
+        </p>}
 
-        {payment && payment.status === 'pending' && (
-          <div className="mt-6 rounded-2xl bg-slate-50 p-5">
-            <p className="font-black">{t('payments.checkout.pending')}</p>
-            <p className="mt-1 text-sm text-slate-500">{t('payments.checkout.pendingBody', { reference: payment.reference })}</p>
-            {pixCode && <Button variant="outline" className="mt-4 w-full" onClick={() => navigator.clipboard?.writeText(pixCode)}><Copy className="size-4" />{t('payments.checkout.copyPix')}</Button>}
-            {boletoCode && <Button variant="outline" className="mt-3 w-full" onClick={() => navigator.clipboard?.writeText(boletoCode)}><Copy className="size-4" />{t('payments.checkout.copyBoleto')}</Button>}
-            {ticketUrl && <Button asChild variant="outline" className="mt-3 w-full"><a href={ticketUrl} target="_blank" rel="noreferrer">Continue to secure payment</a></Button>}
+        {payment?.status === 'pending' && (
+          <div className="mt-6">
+            <SellerPaymentInstructions payment={payment} />
           </div>
         )}
 
-        {status === 'failed' && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{t('payments.checkout.failed')}</p>}
+        {status === 'failed' && <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{failureReason || t('payments.checkout.failed')}</p>}
 
         {!payment ? (
           <Button className="mt-6 w-full" size="lg" onClick={pay} disabled={status === 'pending' || !plan || !allowedMethods.length}>
