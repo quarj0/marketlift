@@ -14,9 +14,7 @@ import type { Payment, PaymentMethod } from '@/types';
 import { availableSellerBillingMethods, securePaymentUrl, SellerPaymentInstructions } from '@/components/payments/seller-payment-instructions';
 
 const METHOD_META = {
-  pix: ['Pix', QrCode],
   card: ['Card', CreditCard],
-  boleto: ['Boleto', FileText],
   mobile_money: ['Mobile Money', Smartphone],
   bank_transfer: ['Bank transfer', Banknote],
   ussd: ['USSD', Smartphone],
@@ -162,9 +160,7 @@ export function CheckoutClient() {
         )}
 
         {!allowedMethods.length && <p className="mt-6 text-sm font-medium text-slate-700" role="status">
-          {sellerMarket.paymentProvider === 'mercado_pago'
-            ? 'Mercado Pago card and boleto need their own secure forms. Enable Pix for seller billing or complete those adapters first.'
-            : `Payments are not configured for ${sellerMarket.countryName} yet.`}
+          `Payments are not configured for ${sellerMarket.countryName} yet.`
         </p>}
 
         {payment?.status === 'pending' && (
