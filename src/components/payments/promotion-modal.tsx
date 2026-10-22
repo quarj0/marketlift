@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { userFacingError } from '@/lib/api-error-messages';
 import { useRef, useState } from 'react';
 import { availableSellerBillingMethods, securePaymentUrl, SellerPaymentInstructions } from '@/components/payments/seller-payment-instructions';
 import { CheckCircle2, Rocket, X } from 'lucide-react';
@@ -73,7 +74,7 @@ export function PromotionModal({
         setError(t('payments.checkout.failed'));
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('payments.checkout.failed'));
+      setError(userFacingError(reason, locale, t('payments.checkout.failed')));
     } finally {
       setPaying(false);
     }
@@ -93,7 +94,7 @@ export function PromotionModal({
         setError(t('payments.checkout.failed'));
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('payments.checkout.failed'));
+      setError(userFacingError(reason, locale, t('payments.checkout.failed')));
     } finally {
       setChecking(false);
     }
