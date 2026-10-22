@@ -121,7 +121,7 @@ export function CheckoutClient() {
           </div>
         )}
 
-        {!allowedMethods.length && <p className="mt-6 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-900">Payments are not configured for {sellerMarket.countryName} yet.</p>}
+        {!allowedMethods.length && <p className="mt-6 text-sm font-medium text-slate-700">Payments are not configured for {sellerMarket.countryName} yet.</p>}
 
         {payment && payment.status === 'pending' && (
           <div className="mt-6 rounded-2xl bg-slate-50 p-5">
@@ -151,7 +151,7 @@ export function CheckoutClient() {
         <div className="my-5 border-t" />
         <div className="flex justify-between text-sm"><span>{t('payments.checkout.plan')}</span><strong>{formatMoney(amount, currency)}</strong></div>
         <div className="mt-4 flex justify-between border-t pt-4 text-lg"><strong>{t('payments.checkout.total')}</strong><strong>{formatMoney(amount, currency)}</strong></div>
-        <p className="mt-5 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Marketlift charges only for platform plans/promotions. Buyer–seller transactions stay outside Marketlift.</p>
+        <p className="mt-5 text-xs leading-5 text-slate-600">Marketlift charges only for platform plans/promotions. Buyer–seller transactions stay outside Marketlift.</p>
       </aside>
     </div>
   );
