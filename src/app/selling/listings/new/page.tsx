@@ -33,7 +33,7 @@ import { categoryService } from '@/services/category.service';
 import { sellingService } from '@/services/selling.service';
 import { locationService } from '@/services/location.service';
 import type { ListingAttributes } from '@/types';
-import { MIN_LISTING_PHOTOS, maxListingPhotos } from '@/lib/listing-media';
+import { minListingPhotos, maxListingPhotos } from '@/lib/listing-media';
 import { findCategoryPath } from '@/lib/category-tree';
 import { useLocale } from '@/providers/locale-provider';
 import { useMarket } from '@/providers/market-provider';
@@ -193,7 +193,7 @@ export default function NewListingPage() {
   const { user } = useAuth();
   const { t, tr, locale, categoryName: localizedCategoryName } = useLocale();
   const { market, formatMoney } = useMarket();
-  const steps = [t('selling.new.step.category'), t('selling.new.step.basic'), t('selling.new.step.photos'), t('selling.new.step.location'), t('selling.new.step.details'), t('selling.new.step.review')];
+  const steps = [t('selling.new.step.basic'), t('selling.new.step.review')];
   const schema = useMemo(() => z.object({
     category: z.string().min(1, t('selling.new.validation.category')),
     title: z.string().min(8, t('selling.new.validation.title')).max(90),
@@ -278,6 +278,7 @@ export default function NewListingPage() {
   const selectedCategory = findCategoryPath(categories, values.category || '')?.at(-1);
   const categoryName = selectedCategory ? localizedCategoryName(selectedCategory.id, selectedCategory.name) : t('selling.new.step.details');
   const maxPhotos = maxListingPhotos(categories, values.category || '');
+  const minPhotos = minListingPhotos(categories, values.category || '');
 
   const categoryQuery = useQuery({
     queryKey: ['category-configuration', values.category],
@@ -314,102 +315,35 @@ export default function NewListingPage() {
   };
 
   const next = async () => {
-    let fields: (keyof Form)[] = [];
-    if (step === 0) fields = ['category'];
-    if (step === 1) {
-      fields = ['title', 'description'];
-      if (categoryConfig?.pricing.mode === 'required') fields.push('price');
-      if (categoryConfig?.condition.enabled) fields.push('condition');
-    }
-    if (step === 3) fields = ['state', 'city', 'district'];
-
-    const valid = fields.length ? await form.trigger(fields) : true;
+    const valid = await form.trigger(['title', 'category', 'state', 'city', 'district']);
     if (!valid) return;
-
-    if (step === 3 && !form.getValues('locationToken')) {
+    if (photos.length < minPhotos) {
+      setPhotoError(t('selling.new.validation.minimumPhotos', { count: minPhotos, current: photos.length }));
+      return;
+    }
+    if (!form.getValues('locationToken')) {
       try {
-        const resolvedLocation = await locationService.resolveSelection({
+        const resolved = await locationService.resolveSelection({
           countryCode: market.code,
           state: form.getValues('stateName') || form.getValues('state'),
           stateCode: form.getValues('state'),
           city: form.getValues('city'),
           district: form.getValues('district'),
         });
-
-        if (!resolvedLocation?.locationToken) {
-          form.setError('district', {
-            type: 'manual',
-            message: t('selling.new.validation.locationSuggestion'),
-          });
-          return;
-        }
-
-        form.setValue('state', resolvedLocation.stateCode || form.getValues('state'), {
-          shouldDirty: true,
-          shouldValidate: true,
-        });
-        form.setValue(
-          'stateName',
-          resolvedLocation.state || form.getValues('stateName'),
-          { shouldDirty: true },
-        );
-        form.setValue('city', resolvedLocation.city || form.getValues('city'), {
-          shouldDirty: true,
-          shouldValidate: true,
-        });
-        form.setValue(
-          'district',
-          resolvedLocation.district || form.getValues('district'),
-          { shouldDirty: true, shouldValidate: true },
-        );
-        form.setValue('latitude', resolvedLocation.latitude, { shouldDirty: true });
-        form.setValue('longitude', resolvedLocation.longitude, { shouldDirty: true });
-        form.setValue('locationToken', resolvedLocation.locationToken, {
-          shouldDirty: true,
-        });
+        if (!resolved?.locationToken) throw new Error('Location not resolved.');
+        form.setValue('state', resolved.stateCode || form.getValues('state'), { shouldDirty: true, shouldValidate: true });
+        form.setValue('stateName', resolved.state || form.getValues('stateName'), { shouldDirty: true });
+        form.setValue('city', resolved.city || form.getValues('city'), { shouldDirty: true, shouldValidate: true });
+        form.setValue('district', resolved.district || form.getValues('district'), { shouldDirty: true, shouldValidate: true });
+        form.setValue('latitude', resolved.latitude, { shouldDirty: true });
+        form.setValue('longitude', resolved.longitude, { shouldDirty: true });
+        form.setValue('locationToken', resolved.locationToken, { shouldDirty: true });
       } catch {
-        form.setError('district', {
-          type: 'manual',
-          message: t('selling.new.validation.locationSuggestion'),
-        });
+        form.setError('district', { type: 'manual', message: t('selling.new.validation.locationSuggestion') });
         return;
       }
     }
-
-    if (step === 1 && categoryConfig?.pricing.mode === 'required' && Number(values.price ?? 0) <= 0) {
-      form.setError('price', { type: 'manual', message: t('selling.new.validation.pricePositive') });
-      return;
-    }
-
-    if (step === 1 && categoryConfig?.condition.enabled) {
-      const allowed = categoryConfig.condition.options;
-      const selected = form.getValues('condition');
-      if (allowed.length && !allowed.includes(selected)) {
-        form.setValue('condition', allowed[0], {
-          shouldDirty: true,
-          shouldValidate: true,
-        });
-      }
-    }
-
-    if (step === 2 && photos.length < MIN_LISTING_PHOTOS) {
-      setPhotoError(
-        t('selling.new.validation.minimumPhotos', {
-          count: MIN_LISTING_PHOTOS,
-          current: photos.length,
-        }),
-      );
-      return;
-    }
-
-    if (step === 4) {
-      if (!categoryConfig) return;
-      const errors = validateCategoryAttributes(categoryConfig, attributes, t, tr);
-      setAttributeErrors(errors);
-      if (Object.keys(errors).length) return;
-    }
-
-    setStep((current) => Math.min(5, current + 1));
+    setStep(1);
   };
 
   const addPhotos = async (files: FileList | null) => {
@@ -563,31 +497,39 @@ export default function NewListingPage() {
   };
 
   const submit = form.handleSubmit((data) => {
-    if (photos.length < MIN_LISTING_PHOTOS) {
-      setPhotoError(
-        t('selling.new.validation.minimumPhotosPublish', {
-          count: MIN_LISTING_PHOTOS,
-        }),
-      );
-      setStep(2);
+    if (photos.length < minPhotos) {
+      setPhotoError(t('selling.new.validation.minimumPhotosPublish', { count: minPhotos }));
+      setStep(0);
       return;
     }
 
     if (photos.length > maxPhotos) {
       setPhotoError(t('selling.new.photoMaximum', { count: maxPhotos }));
-      setStep(2);
+      setStep(0);
       return;
     }
 
     if (!categoryConfig) {
-      setStep(4);
+      setStep(1);
       return;
     }
+
+    if (categoryConfig.pricing.mode === 'required' && Number(data.price) <= 0) {
+      form.setError('price', { type: 'manual', message: t('selling.new.validation.pricePositive') });
+      setStep(1);
+      return;
+    }
+
+    const condition = categoryConfig.condition.enabled
+      ? categoryConfig.condition.options.includes(data.condition)
+        ? data.condition
+        : categoryConfig.condition.options[0] ?? ''
+      : undefined;
 
     const errors = validateCategoryAttributes(categoryConfig, attributes, t, tr);
     if (Object.keys(errors).length) {
       setAttributeErrors(errors);
-      setStep(4);
+      setStep(1);
       return;
     }
 
@@ -596,7 +538,7 @@ export default function NewListingPage() {
       description: data.description,
       price: data.price,
       category: data.category,
-      condition: categoryConfig.condition.enabled ? data.condition : undefined,
+      condition,
       negotiable: data.negotiable,
       images: photos.map((photo) => photo.file),
       video: video ?? undefined,
@@ -653,7 +595,7 @@ export default function NewListingPage() {
 
         <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
-          <div className="min-w-0">
+          <div className="min-w-0 max-w-3xl">
             <div className="mb-5 flex gap-2 overflow-x-auto pb-2" aria-label={t('selling.new.progress')}>
               {steps.map((label, index) => (
                 <div
@@ -676,8 +618,10 @@ export default function NewListingPage() {
             <form onSubmit={submit} className="rounded-3xl border bg-white p-5 shadow-sm sm:p-8">
               {step === 0 && (
                 <section>
-                  <h2 className="text-xl font-black">{t('selling.new.chooseCategory')}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{t('selling.new.chooseCategoryBody')}</p>
+                  <Field label={t('selling.new.titleLabel')} error={form.formState.errors.title?.message}>
+                    <Input {...form.register('title')} placeholder={t('selling.new.titlePlaceholder')} />
+                  </Field>
+                  <h2 className="mt-5 text-sm font-bold">{t('selling.new.chooseCategory')}</h2>
                   <CategoryPicker
                     categories={categories}
                     selectedId={values.category}
@@ -694,9 +638,6 @@ export default function NewListingPage() {
                 <section>
                   <h2 className="text-xl font-black">{t('selling.new.basic')}</h2>
                   <div className="mt-5 space-y-4">
-                    <Field label={t('selling.new.titleLabel')} error={form.formState.errors.title?.message}>
-                      <Input {...form.register('title')} placeholder={t('selling.new.titlePlaceholder')} />
-                    </Field>
                     <Field label={t('selling.new.descriptionLabel')} error={form.formState.errors.description?.message}>
                       <textarea
                         {...form.register('description')}
@@ -757,81 +698,9 @@ export default function NewListingPage() {
                 </section>
               )}
 
-              {step === 2 && (
-                <section>
-                  <h2 className="text-xl font-black">{t('selling.new.step.photos')}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{t('selling.new.photosBody')}</p>
-                  <p className="mt-2 text-xs font-semibold text-slate-500">
-                    {t('selling.new.photoRequirements', {
-                      minimum: MIN_LISTING_PHOTOS,
-                      width: MIN_PHOTO_WIDTH,
-                    })}
-                  </p>
-                  {photoError && (
-                    <p
-                      role="alert"
-                      className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700"
-                    >
-                      {photoError}
-                    </p>
-                  )}
-                  <label className="mt-5 grid min-h-44 cursor-pointer place-items-center rounded-2xl border-2 border-dashed p-6 text-center transition hover:border-brand-400 hover:bg-brand-50/40">
-                    <input type="file" accept="image/png,image/jpeg,image/webp" multiple className="hidden" onChange={(event) => void addPhotos(event.target.files)} />
-                    <div>
-                      <ImagePlus className="mx-auto size-9 text-slate-400" />
-                      <p className="mt-2 font-bold">{t('selling.new.choosePhotos')}</p>
-                      <p className="text-xs text-slate-500">{t('selling.new.photoTypes')}</p>
-                    </div>
-                  </label>
-                  {photos.length > 0 && (
-                    <>
-                      <p className="mt-4 text-sm font-semibold text-slate-600">
-                        {t('selling.new.photoCount', {
-                          current: photos.length,
-                          maximum: maxPhotos,
-                        })}
-                        {photos.length < MIN_LISTING_PHOTOS
-                          ? ` · ${t('selling.new.photosMoreRequired', { count: MIN_LISTING_PHOTOS - photos.length })}`
-                          : ` · ${t('selling.new.photosMinimumReached')}`}
-                      </p>
-                      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {photos.map((photo, index) => (
-                        <div key={photo.url} className={`relative aspect-square overflow-hidden rounded-xl border ${cover === index ? 'ring-2 ring-brand-500' : ''}`}>
-                          <Image src={photo.url} alt={t('selling.new.photoPreview', { name: photo.name })} fill unoptimized className="object-cover" />
-                          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/60 p-2 text-white">
-                            <button type="button" className="min-h-11 px-2 text-xs font-bold" onClick={() => setCover(index)}>{cover === index ? t('selling.new.cover') : t('selling.new.setCover')}</button>
-                            <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-white/15" onClick={() => removePhoto(index)} aria-label={t('selling.new.removePhoto', { name: photo.name })}><Trash2 className="size-4" /></button>
-                          </div>
-                          <GripVertical className="absolute left-2 top-2 size-4 text-white drop-shadow" />
-                        </div>
-                      ))}
-                      </div>
-                    </>
-                  )}
-
-                  <div className="mt-6 rounded-2xl border p-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="font-bold">{locale === 'pt-BR' ? 'Vídeo do anúncio (opcional)' : 'Listing video (optional)'}</p>
-                        <p className="text-xs text-slate-500">{locale === 'pt-BR' ? '1 vídeo MP4, até 30 segundos e 50 MB.' : '1 MP4 video, up to 30 seconds and 50 MB.'}</p>
-                      </div>
-                      {video && <button type="button" onClick={removeVideo} className="text-sm font-bold text-red-600">{locale === 'pt-BR' ? 'Remover' : 'Remove'}</button>}
-                    </div>
-                    {!video && (
-                      <label className="mt-3 flex min-h-24 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed p-4 text-sm font-semibold text-slate-600 hover:border-brand-400">
-                        {locale === 'pt-BR' ? 'Adicionar vídeo' : 'Add video'}
-                        <input type="file" accept="video/mp4" className="hidden" onChange={(event) => void selectVideo(event.target.files?.[0])} />
-                      </label>
-                    )}
-                    {videoPreview && <video src={videoPreview} controls preload="metadata" className="mt-3 max-h-72 w-full rounded-xl bg-black" />}
-                    {videoError && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{videoError}</p>}
-                  </div>
-                </section>
-              )}
-
-              {step === 3 && (
-                <section>
-                  <h2 className="text-xl font-black">{t('selling.new.step.location')}</h2>
+              {step === 0 && (
+                <section className="mt-8 border-t pt-8">
+                  <h2 className="text-base font-bold">{t('selling.new.step.location')}</h2>
                   <p className="mt-1 text-sm text-slate-500">{t('selling.new.locationBody')}</p>
                   <div className="mt-5">
                     <LocationFields
@@ -876,8 +745,79 @@ export default function NewListingPage() {
                 </section>
               )}
 
-              {step === 4 && (
-                <section>
+              {step === 0 && (
+                <section className="mt-8 border-t pt-8">
+                  <h2 className="text-base font-bold">{t('selling.new.step.photos')}</h2>
+                  <p className="mt-1 text-sm text-slate-500">{t('selling.new.photosBody')}</p>
+                  <p className="mt-2 text-xs font-semibold text-slate-500">
+                    {minPhotos > 0
+                      ? t('selling.new.photoRequirements', { minimum: minPhotos, width: MIN_PHOTO_WIDTH })
+                      : locale === 'pt-BR' ? 'Fotos opcionais nesta categoria.' : 'Photos are optional for this category.'}
+                  </p>
+                  {photoError && (
+                    <p
+                      role="alert"
+                      className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700"
+                    >
+                      {photoError}
+                    </p>
+                  )}
+                  <label className="mt-5 grid min-h-44 cursor-pointer place-items-center rounded-2xl border-2 border-dashed p-6 text-center transition hover:border-brand-400 hover:bg-brand-50/40">
+                    <input type="file" accept="image/png,image/jpeg,image/webp" multiple className="hidden" onChange={(event) => void addPhotos(event.target.files)} />
+                    <div>
+                      <ImagePlus className="mx-auto size-9 text-slate-400" />
+                      <p className="mt-2 font-bold">{t('selling.new.choosePhotos')}</p>
+                      <p className="text-xs text-slate-500">{t('selling.new.photoTypes')}</p>
+                    </div>
+                  </label>
+                  {photos.length > 0 && (
+                    <>
+                      <p className="mt-4 text-sm font-semibold text-slate-600">
+                        {t('selling.new.photoCount', {
+                          current: photos.length,
+                          maximum: maxPhotos,
+                        })}
+                        {photos.length < minPhotos
+                          ? ` · ${t('selling.new.photosMoreRequired', { count: minPhotos - photos.length })}`
+                          : ` · ${t('selling.new.photosMinimumReached')}`}
+                      </p>
+                      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {photos.map((photo, index) => (
+                        <div key={photo.url} className={`relative aspect-square overflow-hidden rounded-xl border ${cover === index ? 'ring-2 ring-brand-500' : ''}`}>
+                          <Image src={photo.url} alt={t('selling.new.photoPreview', { name: photo.name })} fill unoptimized className="object-cover" />
+                          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/60 p-2 text-white">
+                            <button type="button" className="min-h-11 px-2 text-xs font-bold" onClick={() => setCover(index)}>{cover === index ? t('selling.new.cover') : t('selling.new.setCover')}</button>
+                            <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-white/15" onClick={() => removePhoto(index)} aria-label={t('selling.new.removePhoto', { name: photo.name })}><Trash2 className="size-4" /></button>
+                          </div>
+                          <GripVertical className="absolute left-2 top-2 size-4 text-white drop-shadow" />
+                        </div>
+                      ))}
+                      </div>
+                    </>
+                  )}
+
+                  <div className="mt-6 rounded-2xl border p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="font-bold">{locale === 'pt-BR' ? 'Vídeo do anúncio (opcional)' : 'Listing video (optional)'}</p>
+                        <p className="text-xs text-slate-500">{locale === 'pt-BR' ? '1 vídeo MP4, até 30 segundos e 50 MB.' : '1 MP4 video, up to 30 seconds and 50 MB.'}</p>
+                      </div>
+                      {video && <button type="button" onClick={removeVideo} className="text-sm font-bold text-red-600">{locale === 'pt-BR' ? 'Remover' : 'Remove'}</button>}
+                    </div>
+                    {!video && (
+                      <label className="mt-3 flex min-h-24 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed p-4 text-sm font-semibold text-slate-600 hover:border-brand-400">
+                        {locale === 'pt-BR' ? 'Adicionar vídeo' : 'Add video'}
+                        <input type="file" accept="video/mp4" className="hidden" onChange={(event) => void selectVideo(event.target.files?.[0])} />
+                      </label>
+                    )}
+                    {videoPreview && <video src={videoPreview} controls preload="metadata" className="mt-3 max-h-72 w-full rounded-xl bg-black" />}
+                    {videoError && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{videoError}</p>}
+                  </div>
+                </section>
+              )}
+
+              {step === 1 && (
+                <section className="mt-8 border-t pt-8">
                   <h2 className="text-xl font-black">{t('selling.new.detailsTitle', { category: categoryName })}</h2>
                   {categoryQuery.isLoading ? (
                     <div className="mt-5 grid gap-4 sm:grid-cols-2" aria-label={t('selling.new.loadingFields')}>
@@ -903,8 +843,8 @@ export default function NewListingPage() {
                 </section>
               )}
 
-              {step === 5 && (
-                <section>
+              {step === 1 && (
+                <section className="mt-8 border-t pt-8">
                   <h2 className="text-xl font-black">{t('selling.new.reviewTitle')}</h2>
                   <div className="mt-5 overflow-hidden rounded-2xl border">
                     <div className="grid md:grid-cols-[280px_1fr]">
@@ -970,8 +910,8 @@ export default function NewListingPage() {
                 <Button type="button" variant="outline" disabled={step === 0 || mutation.isPending} onClick={() => setStep((current) => Math.max(0, current - 1))}>
                   <ArrowLeft className="size-4" /> {t('common.back')}
                 </Button>
-                {step < 5 && (
-                  <Button type="button" disabled={mutation.isPending || (step === 4 && categoryQuery.isLoading)} onClick={next}>
+                {step < 1 && (
+                  <Button type="button" disabled={mutation.isPending || (step === 0 && categoryQuery.isLoading)} onClick={next}>
                     {t('common.continue')} <ArrowRight className="size-4" />
                   </Button>
                 )}

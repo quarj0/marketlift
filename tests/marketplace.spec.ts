@@ -194,9 +194,11 @@ test("support preserves input on failure and displays a real ticket reference", 
 test("seller draft survives reload without publishing",async({page})=>{
   await mockApi(page,true);
   await page.goto("/selling/listings/new");
+  await page.getByRole("button",{name:/Selecione a categoria|Choose a category/}).click();
   await page.getByRole("button",{name:/Celulares/}).click();
-  await page.getByRole("button",{name:/Próximo|Continuar/}).click();
+  // Jiji-style post form keeps title, category, location, and photos on one screen.
   const title=page.locator('input[name="title"]');
+  await expect(title).toBeVisible();
   await title.fill("Samsung draft phone");
   await expect.poll(()=>page.evaluate(()=>Object.keys(sessionStorage).some(key=>key.includes("listing-draft") && sessionStorage.getItem(key)?.includes("Samsung draft phone")))).toBe(true);
   await page.reload();

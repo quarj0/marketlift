@@ -22,3 +22,9 @@ export function maxListingPhotos(categories: Category[], categoryId: string): nu
   if (root?.id === "properties" || root?.id === "property") return 7;
   return DEFAULT_MAX_LISTING_PHOTOS;
 }
+
+/** Text-first categories should not require unrelated product photos. */
+export function minListingPhotos(categories: Category[], categoryId: string): number {
+  const root = rootForCategory(categories, categoryId);
+  return root && ["jobs", "services"].includes(root.id) ? 0 : MIN_LISTING_PHOTOS;
+}
