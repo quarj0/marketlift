@@ -188,7 +188,7 @@ export default function NewListingPage() {
 
   const { user } = useAuth();
   const { t, tr, locale, categoryName: localizedCategoryName } = useLocale();
-  const { market, formatMoney } = useMarket();
+  const { market, formatMoney, listingMediaPolicy } = useMarket();
   const steps = [t('selling.new.step.basic'), t('selling.new.step.review')];
   const schema = useMemo(() => z.object({
     category: z.string().min(1, t('selling.new.validation.category')),
@@ -275,8 +275,8 @@ export default function NewListingPage() {
   }, [draftReady, draftKey, values, attributes, done, form, photos.length]);
   const selectedCategory = findCategoryPath(categories, values.category || '')?.at(-1);
   const categoryName = selectedCategory ? localizedCategoryName(selectedCategory.id, selectedCategory.name) : t('selling.new.step.details');
-  const maxPhotos = maxListingPhotos(categories, values.category || '');
-  const minPhotos = minListingPhotos(categories, values.category || '');
+  const maxPhotos = maxListingPhotos(categories, values.category || '', listingMediaPolicy);
+  const minPhotos = minListingPhotos(categories, values.category || '', listingMediaPolicy);
   const locationLabel = values.city && values.state ? [values.district, values.city, values.stateName || values.state].filter(Boolean).join(', ') : locale === 'pt-BR' ? 'Selecionar localização *' : 'Select location *';
   const canContinue = Boolean((values.title?.trim().length ?? 0) >= 8 && values.category && values.state && values.city && (values.district?.trim().length ?? 0) >= 2 && photos.length >= minPhotos);
 
@@ -298,7 +298,7 @@ export default function NewListingPage() {
     form.setValue('category', categoryId, { shouldValidate: true });
     setAttributes({});
     setAttributeErrors({});
-    const nextMaxPhotos = maxListingPhotos(categories, categoryId);
+    const nextMaxPhotos = maxListingPhotos(categories, categoryId, listingMediaPolicy);
     if (photos.length > nextMaxPhotos) {
       setPhotoError(t('selling.new.photoMaximum', { count: nextMaxPhotos }));
     }

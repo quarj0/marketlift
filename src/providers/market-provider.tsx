@@ -14,9 +14,11 @@ import {
   marketService,
   type MarketCapabilities,
   type MarketProfile,
+  type ListingMediaPolicy,
 } from "@/services/market.service";
 
 const STORAGE_KEY = "__m";
+const DEFAULT_LISTING_MEDIA: ListingMediaPolicy = { minListingImages: 3, maxListingImages: 6 };
 
 const FALLBACK_MARKET: MarketProfile = {
   code: "BR",
@@ -28,7 +30,7 @@ const FALLBACK_MARKET: MarketProfile = {
   currency: "BRL",
   currencySymbol: "R$",
   paymentProvider: "disabled",
-  paymentMethods: ["pix", "card", "boleto"],
+  paymentMethods: [],
   identityLabel: "CPF",
   identityKey: "cpf",
   locationMode: "catalog",
@@ -42,6 +44,7 @@ type MarketContextValue = {
   defaultMarket: MarketProfile;
   enabledMarkets: MarketProfile[];
   capabilities: MarketCapabilities | null;
+  listingMediaPolicy: ListingMediaPolicy;
   paymentsEnabled: boolean;
   commerceEnabled: boolean;
   commerceEnabledForMarket: (code?: string | null) => boolean;
@@ -68,8 +71,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const query = useQuery({
     queryKey: ["market-capabilities"],
     queryFn: marketService.getCapabilities,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    // Capabilities change rarely. Avoid waking every open mobile tab every minute.
+    staleTime: 5 * 60_000,
     refetchOnWindowFocus: true,
   });
   const [selectedCode, setSelectedCode] = useState(readStoredMarketCode);
@@ -153,6 +156,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       defaultMarket,
       enabledMarkets,
       capabilities: query.data || null,
+      listingMediaPolicy: query.data?.listingMedia || DEFAULT_LISTING_MEDIA,
       paymentsEnabled: Boolean(market.paymentsEnabled),
       commerceEnabled: Boolean(market.commerceEnabled),
       identityVerificationEnabled: Boolean(market.identityVerificationEnabled),
