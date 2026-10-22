@@ -170,17 +170,17 @@ export default function StartSellingPage() {
                   </Button>
                 </div>
 
-                <aside className="h-fit rounded-2xl border border-brand-100 bg-brand-50 p-5">
-                  <p className="text-sm font-bold text-brand-800">
+                <aside className="h-fit space-y-2 text-sm">
+                  <p className="text-sm font-bold text-slate-700">
                     {t("selling.start.free")}
                   </p>
-                  <p className="mt-2 text-3xl font-black text-brand-950">
+                  <p className="mt-2 text-3xl font-black text-slate-900">
                     {formatMoney(0)}
                   </p>
-                  <p className="mt-1 text-sm text-brand-800">
+                  <p className="mt-1 text-sm text-slate-600">
                     {t("selling.start.freeBody")}
                   </p>
-                  <p className="mt-4 text-xs leading-5 text-brand-800">
+                  <p className="mt-4 text-xs leading-5 text-slate-600">
                     {t("selling.start.freeNote")}
                   </p>
                 </aside>
