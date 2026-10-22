@@ -195,13 +195,13 @@ async function enable() {
   // Start the key preflight alongside the prompt, then verify configuration
   // before attempting to create a subscription.
   const keyRequest = publicKey();
+  // Handle any early rejection while the permission prompt is open.
+  void keyRequest.catch(() => undefined);
   let permission = Notification.permission;
   if (permission === "default") {
     permission = await Notification.requestPermission();
   }
   if (permission !== "granted") {
-    // A concurrent network rejection must not become an unhandled rejection.
-    void keyRequest.catch(() => undefined);
     throw new Error("Notification permission was not granted.");
   }
   assertLifecycle(version);
