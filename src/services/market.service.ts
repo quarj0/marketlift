@@ -19,7 +19,13 @@ export type MarketProfile = {
   identityVerificationEnabled: boolean;
 };
 
+export type ListingMediaPolicy = {
+  minListingImages: number;
+  maxListingImages: number;
+};
+
 export type MarketCapabilities = {
+  listingMedia?: ListingMediaPolicy;
   active: MarketProfile;
   enabledMarkets: MarketProfile[];
   commerce?: {
