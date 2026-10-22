@@ -9,12 +9,13 @@ export function MarketFeatureGate({
   feature,
   children,
 }: {
-  feature: "payments" | "verification";
+  feature: "payments" | "verification" | "commerce";
   children: ReactNode;
 }) {
   const { user } = useAuth();
   const {
     paymentsEnabledForMarket,
+    commerceEnabledForMarket,
     identityVerificationEnabledForMarket,
     loading,
   } = useMarket();
@@ -25,9 +26,10 @@ export function MarketFeatureGate({
         aria-label="Loading feature availability"
       />
     );
-  const enabled =
-    feature === "payments"
-      ? paymentsEnabledForMarket(user?.countryCode)
+  const enabled = feature === "payments"
+    ? paymentsEnabledForMarket(user?.countryCode)
+    : feature === "commerce"
+      ? commerceEnabledForMarket(user?.countryCode)
       : identityVerificationEnabledForMarket(user?.countryCode);
-  return enabled ? <>{children}</> : <UpcomingFeature feature={feature} />;
+  return enabled ? <>{children}</> : <UpcomingFeature feature={feature === "commerce" ? "payments" : feature} />;
 }

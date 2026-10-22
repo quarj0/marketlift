@@ -6,6 +6,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { Box, CheckCircle2, MapPin, PackageCheck, Truck } from "lucide-react";
 
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
+import { MarketFeatureGate } from "@/components/feedback/market-feature-gate";
 import { SellingSidebar } from "@/components/selling/selling-sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,12 +93,12 @@ export default function SellerOrdersPage() {
     <MarketplaceShell>
       <main className="mx-auto max-w-7xl px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
         <div className="mb-5"><p className="text-xs font-black uppercase tracking-[.14em] text-brand-700">{locale === "pt-BR" ? "Vendas online" : "Online sales"}</p><h1 className="mt-1 text-3xl font-black">{locale === "pt-BR" ? "Pedidos recebidos" : "Received orders"}</h1><p className="mt-1 text-sm text-slate-500">{locale === "pt-BR" ? "Prepare, envie e acompanhe a liberação do valor de cada venda." : "Prepare and ship orders, then track settlement release."}</p></div>
-        <div className="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]"><SellingSidebar /><section className="min-w-0">
+        <div className="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]"><SellingSidebar /><section className="min-w-0"><MarketFeatureGate feature="commerce">
           {query.isLoading && <PageLoading label={locale === "pt-BR" ? "Carregando pedidos..." : "Loading orders..."} />}
           {query.isError && <InlineError title={locale === "pt-BR" ? "Não foi possível carregar pedidos" : "Orders could not be loaded"} description={locale === "pt-BR" ? "Tente novamente." : "Please try again."} onRetry={() => query.refetch()} />}
           {!query.isLoading && !query.isError && orders.length === 0 && <EmptyState title={locale === "pt-BR" ? "Nenhum pedido online" : "No online orders"} description={locale === "pt-BR" ? "Quando um comprador pagar por um anúncio elegível, o pedido aparecerá aqui." : "Paid eligible listings will appear here as orders."} href="/selling/online-sales" action={locale === "pt-BR" ? "Configurar vendas online" : "Configure online sales"} />}
           {orders.length > 0 && <div className="space-y-4">{orders.map((order) => <SellerOrderCard key={order.id} order={order} />)}{query.hasNextPage && <Button variant="outline" className="w-full" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>{query.isFetchingNextPage ? (locale === "pt-BR" ? "Carregando..." : "Loading...") : (locale === "pt-BR" ? "Carregar mais pedidos" : "Load more orders")}</Button>}</div>}
-        </section></div>
+        </MarketFeatureGate></section></div>
       </main>
     </MarketplaceShell>
   );
