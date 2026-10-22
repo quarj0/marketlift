@@ -74,6 +74,41 @@ test("search exhausts local pages before announcing another area", async ({ page
   expect(requests.every(url=>url.searchParams.get("q")==="samsung" && url.searchParams.get("minPrice")==="50" && url.searchParams.get("expandRegions")==="true")).toBe(true);
 });
 
+test("search notices use plain text without colored banners", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/v1/search/listings/**", async route => {
+    const url = new URL(route.request().url());
+    const expanded = Boolean(url.searchParams.get("cursor"));
+    await respond(route, {
+      results: [listing(expanded ? "other" : "local", "São Paulo")],
+      totalCount: 2,
+      nextCursor: expanded ? null : "next-area",
+      geography: { key: expanded ? "1" : "0", level: expanded ? "state" : "city", label: expanded ? "SP" : "São Paulo", origin: "São Paulo", expanded, areaExhausted: true, windowLimited: false },
+    });
+  });
+  await page.goto("/search?q=samsung&state=SP&city=S%C3%A3o+Paulo");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const boundary = page.getByRole("status").filter({hasText:/Você viu todos os anúncios|That's all in/}).first();
+  await expect(boundary).toBeVisible();
+  await expect(boundary).not.toHaveClass(/bg-brand|border-brand|rounded-xl/);
+});
+
+test("seller does not see a save heart on owned listings but sees it on others", async ({page}) => {
+  await mockApi(page, true);
+  const own = listing("owned", "São Paulo");
+  const other = {...listing("other", "São Paulo"), seller: {id:"another-seller", name:"Another Seller"}};
+  await page.route("**/api/v1/search/listings/**", route => respond(route, {
+    results: [own, other], totalCount: 2, nextCursor: null, geography: {key:"SP", level:"state", label:"SP", origin:"SP", expanded:false, areaExhausted:true, windowLimited:false},
+  }));
+  await page.goto("/search?q=samsung");
+  const ownedCard = page.locator('article').filter({has:page.locator('a[href="/listing/samsung-owned"]')});
+  const otherCard = page.locator('article').filter({has:page.locator('a[href="/listing/samsung-other"]')});
+  await expect(ownedCard).toBeVisible();
+  await expect(otherCard).toBeVisible();
+  await expect(ownedCard.getByRole("button", {name:/Salvar|Save/})).toHaveCount(0);
+  await expect(otherCard.getByRole("button", {name:/Salvar|Save/})).toHaveCount(1);
+});
+
 test("search keeps category filters compact and clears dependent values immediately", async ({ page }) => {
   await mockApi(page);
   const audioCategory = {
