@@ -41,7 +41,7 @@ function Row({
 }
 
 function SellerSettingsForm({ initialSettings }: { initialSettings: SellerSettings }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const queryClient = useQueryClient();
   const [state, setState] = useState(initialSettings);
   const [saved, setSaved] = useState(false);
