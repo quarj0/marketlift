@@ -63,8 +63,9 @@ export type CategoryFieldType =
   | "textarea"
   | "number"
   | "select"
+  | "multiselect"
   | "boolean";
-export type CategoryFieldValue = string | number | boolean;
+export type CategoryFieldValue = string | number | boolean | string[];
 export type ListingAttributes = Record<string, CategoryFieldValue>;
 
 export interface CategoryFieldOption {
