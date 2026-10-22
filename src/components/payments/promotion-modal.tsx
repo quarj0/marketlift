@@ -198,11 +198,7 @@ export function PromotionModal({
 
             {!methods.length && (
               <p className="mt-4 text-sm text-amber-800" role="status">
-                {sellerMarket.paymentProvider === 'mercado_pago'
-                  ? (sellerMarket.paymentMethods.includes('card') || sellerMarket.paymentMethods.includes('boleto')
-                    ? 'Complete Mercado Pago card/boleto integration before enabling those methods. Pix can be used when configured.'
-                    : 'Pix is not configured for this market.')
-                  : 'No supported payment method is configured for seller billing.'}
+                No supported payment method is configured for seller billing in this market.
               </p>
             )}
             {methods.length > 1 && !payment && (
