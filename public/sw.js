@@ -1,13 +1,20 @@
-const CACHE = "marketlift-shell-v3";
+const CACHE = "marketlift-shell-v4";
 const FALLBACK = "/offline";
 
-self.addEventListener("install", (event) =>
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll([FALLBACK, "/manifest.webmanifest"])),
-  ),
-);
+// A failed/offline precache request must not prevent installation on iOS.
+// Dynamic pages are always network-first; only static fallbacks are cached.
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.allSettled(
+      [FALLBACK, "/manifest.webmanifest"].map(async (url) => {
+        const response = await fetch(new Request(url, { cache: "reload" }));
+        if (response.ok) await cache.put(url, response);
+      }),
+    );
+    await self.skipWaiting();
+  })());
+});
 
 self.addEventListener("activate", (event) =>
   event.waitUntil(
