@@ -39,7 +39,12 @@ test("service worker installation survives a temporary offline precache failure"
         put: async (url: string) => { entries.push(url); },
       }),
     },
-    Request,
+    Request: class {
+      url: string;
+      constructor(path: string) {
+        this.url = new URL(path, "https://marketlift.test").href;
+      }
+    },
     fetch: async (request: Request) => {
       if (new URL(request.url, "https://marketlift.test").pathname === "/offline") {
         throw new Error("temporary outage");
