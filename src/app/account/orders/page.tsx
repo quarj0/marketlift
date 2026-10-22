@@ -64,7 +64,7 @@ function OrderCard({ order }: { order: CommerceOrder }) {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-3">
+      <div className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
         <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Pagamento" : "Payment"}</span><strong>{order.payment?.status || "pending"}</strong></div>
         <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Entrega" : "Delivery"}</span><strong>{order.shipment?.status || order.fulfillmentMethod}</strong>{riderName && <p className="mt-1 text-xs text-slate-500">{locale === "pt-BR" ? "Entregador" : "Rider"}: {riderName}</p>}</div>
         <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Proteção" : "Protection"}</span><strong>{order.settlement?.status || "pending"}</strong></div>
