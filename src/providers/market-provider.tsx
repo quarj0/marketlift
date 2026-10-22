@@ -30,7 +30,7 @@ const FALLBACK_MARKET: MarketProfile = {
   currency: "BRL",
   currencySymbol: "R$",
   paymentProvider: "disabled",
-  paymentMethods: ["pix", "card", "boleto"],
+  paymentMethods: [],
   identityLabel: "CPF",
   identityKey: "cpf",
   locationMode: "catalog",
@@ -71,8 +71,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const query = useQuery({
     queryKey: ["market-capabilities"],
     queryFn: marketService.getCapabilities,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    // Capabilities change rarely. Avoid waking every open mobile tab every minute.
+    staleTime: 5 * 60_000,
     refetchOnWindowFocus: true,
   });
   const [selectedCode, setSelectedCode] = useState(readStoredMarketCode);
