@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { userFacingError } from '@/lib/api-error-messages';
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
@@ -676,11 +677,9 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
 
               {send.isError && (
                 <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700" role="alert">
-                  {send.error instanceof Error
-                    ? send.error.message
-                    : locale === "pt-BR"
-                      ? "Não foi possível enviar a mensagem."
-                      : "Unable to send the message."}
+                  {userFacingError(send.error, locale, locale === "pt-BR"
+                    ? "Não foi possível enviar a mensagem."
+                    : "Unable to send the message.")}
                 </p>
               )}
 
