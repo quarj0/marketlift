@@ -160,7 +160,7 @@ export function CheckoutClient() {
         )}
 
         {!allowedMethods.length && <p className="mt-6 text-sm font-medium text-slate-700" role="status">
-          `Payments are not configured for ${sellerMarket.countryName} yet.`
+          {`Payments are not configured for ${sellerMarket.countryName} yet.`}
         </p>}
 
         {payment?.status === 'pending' && (
