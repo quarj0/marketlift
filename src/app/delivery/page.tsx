@@ -73,8 +73,8 @@ function DeliveryCard({ order }: { order: CommerceOrder }) {
       )}
 
       {canStart && (
-        <div className="mt-4 rounded-2xl border border-sky-100 bg-sky-50 p-4">
-          <p className="text-sm font-bold text-sky-950">
+        <div className="mt-4 space-y-2 text-sm">
+          <p className="text-sm font-bold text-slate-900">
             {locale === "pt-BR"
               ? "Inicie a entrega apenas quando estiver com o pacote."
               : "Start delivery only when you have the package."}
@@ -104,12 +104,12 @@ function DeliveryCard({ order }: { order: CommerceOrder }) {
       )}
 
       {canConfirm && (
-        <div className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
-          <div className="flex items-center gap-2 font-black text-emerald-950">
+        <div className="mt-4 space-y-2 text-sm">
+          <div className="flex items-center gap-2 font-black text-slate-900">
             <PackageCheck className="size-5" />
             {locale === "pt-BR" ? "Confirmar entrega" : "Confirm handoff"}
           </div>
-          <p className="mt-2 text-xs leading-5 text-emerald-900">
+          <p className="mt-2 text-xs leading-5 text-slate-700">
             {locale === "pt-BR"
               ? "Depois de entregar o produto, peça ao comprador o PIN de seis dígitos exibido no pedido. Você nunca deve receber o PIN antes da entrega."
               : "After handing over the item, ask the buyer for the six-digit PIN shown in their order. Never ask for the PIN before delivery."}
