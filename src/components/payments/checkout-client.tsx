@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { userFacingError } from '@/lib/api-error-messages';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Banknote, CheckCircle2, CreditCard, FileText, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
+import { Banknote, CheckCircle2, CreditCard, ShieldCheck, Smartphone } from 'lucide-react';
 import { paymentService } from '@/services/payment.service';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/providers/locale-provider';
@@ -14,9 +14,7 @@ import type { Payment, PaymentMethod } from '@/types';
 import { availableSellerBillingMethods, securePaymentUrl, SellerPaymentInstructions } from '@/components/payments/seller-payment-instructions';
 
 const METHOD_META = {
-  pix: ['Pix', QrCode],
   card: ['Card', CreditCard],
-  boleto: ['Boleto', FileText],
   mobile_money: ['Mobile Money', Smartphone],
   bank_transfer: ['Bank transfer', Banknote],
   ussd: ['USSD', Smartphone],
@@ -33,9 +31,11 @@ export function CheckoutClient() {
   const sellerCountry = user?.countryCode || market.code;
   const sellerMarket = enabledMarkets.find((item) => item.code === sellerCountry) || market;
   const allowedMethods = useMemo(
-    () => availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods)
-      .filter((item): item is PaymentMethod => item in METHOD_META),
-    [sellerMarket.paymentProvider, sellerMarket.paymentMethods],
+    () => sellerMarket.paymentsEnabled
+      ? availableSellerBillingMethods(sellerMarket.paymentProvider, sellerMarket.paymentMethods)
+        .filter((item): item is PaymentMethod => item in METHOD_META)
+      : [],
+    [sellerMarket.paymentsEnabled, sellerMarket.paymentProvider, sellerMarket.paymentMethods],
   );
   const plans = useQuery({
     queryKey: ['seller-plans', sellerCountry],
@@ -162,9 +162,7 @@ export function CheckoutClient() {
         )}
 
         {!allowedMethods.length && <p className="mt-6 text-sm font-medium text-slate-700" role="status">
-          {sellerMarket.paymentProvider === 'mercado_pago'
-            ? 'Mercado Pago card and boleto need their own secure forms. Enable Pix for seller billing or complete those adapters first.'
-            : `Payments are not configured for ${sellerMarket.countryName} yet.`}
+          {`Payments are not configured for ${sellerMarket.countryName} yet.`}
         </p>}
 
         {payment?.status === 'pending' && (
