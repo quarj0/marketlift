@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,10 +16,11 @@ import { Input } from "@/components/ui/input";
 import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
 import { authService } from "@/services/auth.service";
+import { safeAuthReturnTo } from "@/lib/auth-return-to";
 
 function RegisterForm() {
-  const router = useRouter();
   const params = useSearchParams();
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const { t } = useLocale();
   const { market } = useMarket();
 
@@ -53,15 +54,26 @@ function RegisterForm() {
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   async function submit(data: FormData) {
-    const result = await authService.register({
-      ...data,
-      countryCode: market.code,
-    });
+    setSubmitError(null);
+    let result;
+    try {
+      result = await authService.register({
+        ...data,
+        countryCode: market.code,
+      });
+    } catch (error) {
+      // A rejected registration request must stay on the form; don't leave
+      // an uncaught promise that can replace the entire Next.js page.
+      setSubmitError(error instanceof Error ? error.message : "Registration failed. Please try again.");
+      return;
+    }
     sessionStorage.setItem("marketlift-pending-user", JSON.stringify(result));
     const returnTo = params.get("returnTo");
-    router.push(
-      `/verify?channel=email${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}`,
-    );
+    const query = new URLSearchParams({ channel: "email" });
+    if (returnTo) query.set("returnTo", safeAuthReturnTo(returnTo));
+    // A full document navigation avoids an interrupted/stale RSC transition
+    // immediately after this session-changing request on Cloudflare vinext.
+    window.location.assign(`/verify?${query.toString()}`);
   }
 
   return (
@@ -252,6 +264,11 @@ function RegisterForm() {
           </p>
         )}
 
+        {submitError && (
+          <p role="alert" className="text-sm font-medium text-rose-700">
+            {submitError}
+          </p>
+        )}
         <Button
           type="submit"
           size="lg"
