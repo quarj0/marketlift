@@ -1,20 +1,27 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 import { createWorkersResponseStoreSelfContainedConfig } from "@vinext/cloudflare/cache/config";
 
-// A Worker Preview has its own Durable Object namespace, but R2 bindings are
-// account-level resources: separate their response bodies from production.
+// A persistent development Worker must never share production's script,
+// Durable Objects or R2 response bodies. The dev deployment command injects
+// this fixed name; normal production deploys keep their existing name.
+// Branch previews continue to use their own isolated response cache.
 export default defineConfig(async ({ isPreview }) => {
+  const workerName =
+    process.env.MARKETLIFT_CF_WORKER_NAME === "marketlift-dev"
+      ? "marketlift-dev"
+      : "marketlift";
+
   const cache = await createWorkersResponseStoreSelfContainedConfig({
-    worker: "marketlift",
+    worker: workerName,
     bucket: isPreview
-      ? "marketlift-response-store-preview-cache-bodies"
-      : "marketlift-response-store-cache-bodies",
+      ? `${workerName}-response-store-preview-cache-bodies`
+      : `${workerName}-response-store-cache-bodies`,
   });
 
   return {
     worker: defineWorker({
       ...cache,
-      name: "marketlift",
+      name: workerName,
       entrypoint: "vinext/server/fetch-handler",
       compatibilityDate: "2026-10-23",
       compatibilityFlags: ["nodejs_compat"],
