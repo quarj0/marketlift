@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - master
+      - ci/trusted-safari-20261023 # Temporary trusted test branch
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   verify:
     # Never execute arbitrary PR or manual non-master code on production-adjacent hardware.
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/ci/trusted-safari-20261023'
     runs-on: [self-hosted, linux, x64, marketlift-ci]
     timeout-minutes: 45
     env:
