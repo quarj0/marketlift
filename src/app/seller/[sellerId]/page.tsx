@@ -76,6 +76,8 @@ async function SellerProfileContent({ params }: SellerProfilePageProps) {
               )}
             </div>
 
+            {seller.bio && <p className="mt-3 whitespace-pre-line text-sm text-slate-600">{seller.bio}</p>}
+
             <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-slate-500">
               {sellerLocation && (
                 <>

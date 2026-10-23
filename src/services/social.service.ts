@@ -119,7 +119,7 @@ export const socialService = {
 
     if (!sellerData.seller) return null;
 
-    const [listingsResult, reviewsResult] = await Promise.allSettled([
+    const [listingsResult, reviewsResult, bioResult] = await Promise.allSettled([
       graphqlRequest<{ listings: ApiListing[] }>(
         `query SellerProfileListings($sellerId: ID!) {
           listings(filters: { sellerId: $sellerId }, limit: 100) {
@@ -132,6 +132,12 @@ export const socialService = {
         `query SellerProfileReviews($id: ID!) {
           sellerReviews(sellerId: $id, limit: 100) { ${REVIEW_FIELDS} }
         }`,
+        { id },
+      ),
+      // Keep public listings/profile reads compatible while the backend release
+      // rolls out. Bio is optional and must not take the whole page down.
+      graphqlRequest<{ seller: { bio?: string | null } | null }>(
+        `query SellerProfileBio($id: ID!) { seller(id: $id) { bio } }`,
         { id },
       ),
     ]);
@@ -153,7 +159,7 @@ export const socialService = {
     }
 
     return {
-      seller: mapSeller(sellerData.seller),
+      seller: mapSeller({ ...sellerData.seller, bio: bioResult.status === 'fulfilled' ? bioResult.value.seller?.bio : undefined }),
       listings,
       reviews,
     };

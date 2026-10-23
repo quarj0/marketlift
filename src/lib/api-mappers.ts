@@ -247,6 +247,7 @@ export type ApiSeller = {
   name: string;
   avatarUrl?: string | null;
   phone?: string | null;
+  bio?: string | null;
   verified: boolean;
   sellerType: "individual" | "business" | string;
   storeAddress?: string | null;
@@ -313,6 +314,7 @@ export function mapSeller(raw: ApiSeller): Seller {
       ? resolveApiUrl(raw.avatarUrl.trim())
       : AVATAR_PLACEHOLDER,
     phone: raw.phone?.trim() || undefined,
+    bio: raw.bio || undefined,
     verified: Boolean(raw.verified),
     type: raw.sellerType === "business" ? "business" : "individual",
     storeAddress: raw.storeAddress?.trim() || undefined,

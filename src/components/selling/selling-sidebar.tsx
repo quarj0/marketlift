@@ -82,7 +82,7 @@ export function SellingSidebar() {
         ["/selling/verification", t("selling.menu.verification"), BadgeCheck],
         ["/selling/reviews", t("selling.menu.reviews"), Star],
         ["/selling/payments", t("selling.menu.payments"), CreditCard],
-        ["/selling/profile", t("selling.menu.profile"), UserRound],
+        ["/account/profile", t("account.profile"), UserRound],
         ["/selling/settings", t("selling.menu.settings"), Settings],
       ] as const,
     [locale, t],

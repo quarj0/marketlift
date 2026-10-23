@@ -45,6 +45,7 @@ export interface Seller {
   name: string;
   avatar: string;
   phone?: string;
+  bio?: string;
   location: Location;
   verified: boolean;
   rating: number;
