@@ -189,7 +189,7 @@ export function CheckoutClient() {
         <div className="my-5 border-t" />
         <div className="flex justify-between text-sm"><span>{t('payments.checkout.plan')}</span><strong>{formatMoney(amount, currency)}</strong></div>
         <div className="mt-4 flex justify-between border-t pt-4 text-lg"><strong>{t('payments.checkout.total')}</strong><strong>{formatMoney(amount, currency)}</strong></div>
-        <p className="mt-5 text-xs leading-5 text-slate-600">Marketlift charges only for platform plans/promotions. Buyer–seller transactions stay outside Marketlift.</p>
+        <p className="mt-5 text-xs leading-5 text-slate-600">Marketlift charges only for platform plans/promotions. Online item checkout is handled separately through Stripe Connect, where available. Seller plans and promotions are charged directly by Marketlift.</p>
       </aside>
     </div>
   );
