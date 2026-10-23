@@ -15,8 +15,7 @@ Workers Builds settings for `marketlift-dev`:
 - Deploy command: `pnpm run deploy:dev:vinext`
 - Node: `24`; pnpm: `11.28.7`
 - Root directory: `/`
-- Runtime/build public environment:
-  - `NEXT_PUBLIC_SITE_URL=https://dev.marketlift.com.br`
+- The `deploy:dev:vinext` script pins these public URLs at build time so\n  missing Cloudflare variables cannot silently redirect dev traffic to production:\n  - `NEXT_PUBLIC_SITE_URL=https://dev.marketlift.com.br`
   - `NEXT_PUBLIC_MARKETPLACE_URL=https://dev.marketlift.com.br`
   - `NEXT_PUBLIC_MARKETLIFT_API_URL=https://api-dev.marketlift.com.br`
   - `NEXT_PUBLIC_ADMIN_URL=https://dash-dev.marketlift.com.br`
@@ -34,14 +33,14 @@ DNS for the custom domain must be in the same Cloudflare zone.
 Deploy `quarj0/marketlift-backend` **dev** branch to a separate Coolify
 application with a **dedicated Neon dev database**, dedicated Redis namespace/
 instance, separate R2 buckets, and *test-only* Stripe keys:
-- `MARKETLIFT_ENV=production` (enforces secure cookies and HTTPS in this\n  **isolated staging deployment**; it does not turn the dev DB into production)
+- `MARKETLIFT_ENV=staging` (enforces secure cookies and HTTPS, and explicitly\n  allows only the fixed staging API hostname)
 - `DJANGO_DEBUG=false`
 - `MARKETLIFT_FRONTEND_URL=https://dev.marketlift.com.br`
 - `MARKETLIFT_ADMIN_FRONTEND_URL=https://dash-dev.marketlift.com.br`
 - `MARKETLIFT_PAYMENTS_ENABLED=false` until sandbox checkout is verified
 - `MARKETLIFT_COMMERCE_ENABLED=false` until sandbox buyer checkout is verified
 
-Django `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and WebSocket origin
+After deployment from a network that can access the site, run\n`pnpm run check:dev` to validate site/admin reachability, Django health,\nreadiness, market capabilities, exact credentialed CORS origins, and GraphQL\npreflight. The script exits nonzero on any failed check.\n\nDjango `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and WebSocket origin
 validation already derive from the two configured frontend URLs.
 **Do not add branch/deployment preview URL wildcards or disable CSRF.**
 Keep secrets backend-only. Never reuse the production Neon DB for staging.
@@ -69,5 +68,5 @@ Expected: status 200 and
 Also verify a CSRF-protected login POST, session cookies, and WebSocket
 handshake. They cannot be validated by a successful public GET alone.
 
-**Never merge to master to test staging.** Push work to `dev`, confirm
+Ensure the backend `dev` branch remains available: when GitHub's automatic\nbranch deletion is enabled, merging a PR whose head is `dev` may delete it.\nKeep the long-lived `dev` branch separate from short-lived PR branches.\n\n**Never merge to master to test staging.** Push work to `dev`, confirm
 separate Worker/API/admin are healthy, then open reviewed PRs to `master`.
