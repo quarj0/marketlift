@@ -122,7 +122,26 @@ the existing `SameSite=Lax`, `__Host-` cookies can work with credentialed
 CORS. Workers.dev branch previews are **cross-site** and deliberately
 unsupported for authenticated/payment tests.
 
-## 5. Verify before merging any payment feature to master
+## 5. Give the admin dashboard a stable staging hostname
+
+Use the `quarj0/marketlift-admin` **dev** branch in a separate Vercel
+project or isolated hosting service (not the current production admin
+deployment). Attach the custom domain `dash-dev.marketlift.com.br` and set
+these public build variables:
+
+```env
+NEXT_PUBLIC_MARKETLIFT_API_URL=https://api-dev.marketlift.com.br
+NEXT_PUBLIC_MARKETPLACE_URL=https://dev.marketlift.com.br
+NEXT_PUBLIC_ADMIN_URL=https://dash-dev.marketlift.com.br
+NEXT_PUBLIC_MARKETLIFT_ENVIRONMENT=development
+```
+
+The **staging** Django backend must have
+`MARKETLIFT_ADMIN_FRONTEND_URL=https://dash-dev.marketlift.com.br`.
+Use a separate test admin account and do not grant access to production
+data or live Stripe keys.
+
+## 6. Verify before merging any payment feature to master
 
 Check the API and exact CORS headers (no `*` allowed):
 
@@ -146,7 +165,7 @@ WebSocket handshake, listing/media uploads, mobile/PWA, then Stripe
 test-mode billing and buyer Connect checkout end-to-end with separate
 test buyer/seller accounts and **test-only** data.
 
-## 6. Workflow
+## 7. Workflow
 
 Use `dev` as the integration branch. Feature PRs can target `dev` for
 integration and testing before new PRs from `dev` to `master` undergo
