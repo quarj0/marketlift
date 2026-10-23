@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { InlineError, PageLoading } from "@/components/feedback/async-states";
 import { UpcomingFeature } from "@/components/feedback/upcoming-feature";
 import { commerceService } from "@/services/commerce.service";
+import { verificationService } from "@/services/verification.service";
 import { useAuth } from "@/providers/auth-provider";
 import { useMarket } from "@/providers/market-provider";
 import { useLocale } from "@/providers/locale-provider";
@@ -33,6 +34,11 @@ export function SellerPaymentsClient() {
   const accountQuery = useQuery({
     queryKey: ["seller-payment-account"],
     queryFn: commerceService.getSellerPaymentAccount,
+    enabled: paymentsEnabled,
+  });
+  const identityQuery = useQuery({
+    queryKey: ["seller-verification-overview"],
+    queryFn: verificationService.getOverview,
     enabled: paymentsEnabled,
   });
   const walletQuery = useQuery({
@@ -60,6 +66,14 @@ export function SellerPaymentsClient() {
   });
 
   if (!paymentsEnabled) return <UpcomingFeature feature="payments" />;
+
+  if (identityQuery.isLoading) return <PageLoading label={locale === "pt-BR" ? "Verificando identidade…" : "Checking identity…"} />;
+  if (identityQuery.isError) return <InlineError title={locale === "pt-BR" ? "Verificação indisponível" : "Verification unavailable"} description={locale === "pt-BR" ? "Tente novamente." : "Please try again."} onRetry={() => identityQuery.refetch()} />;
+  if (!identityQuery.data?.paymentIdentityVerified) return <section className="rounded-3xl border bg-white p-6">
+    <h2 className="text-xl font-black">{locale === "pt-BR" ? "Verifique sua identidade para receber pagamentos" : "Verify your identity to receive payments"}</h2>
+    <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua o Nível 2 antes de ativar pagamentos e saques. Depois, finalize o cadastro de pagamentos da Stripe." : "Complete Tier 2 before activating payments and withdrawals, then finish Stripe payment onboarding."}</p>
+    <Link href="/selling/verification" className="mt-4 inline-block font-bold text-brand-700 underline">{locale === "pt-BR" ? "Verificar identidade" : "Verify identity"}</Link>
+  </section>;
 
   if (accountQuery.isLoading || walletQuery.isLoading) {
     return (
