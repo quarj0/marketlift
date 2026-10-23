@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import * as Tabs from "@radix-ui/react-tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Loader2 } from "lucide-react";
 import { AccountSidebar } from "@/components/account/account-sidebar";
@@ -14,13 +16,27 @@ import { userFacingError } from "@/lib/api-error-messages";
 import { useAuth } from "@/providers/auth-provider";
 import { useLocale } from "@/providers/locale-provider";
 import { accountService } from "@/services/account.service";
-import { verificationService } from "@/services/verification.service";
 
 export default function ProfilePage() {
   const { user, hydrated, refreshSession } = useAuth();
   const { locale, t } = useLocale();
   const pt = locale.startsWith("pt");
   const cache = useQueryClient();
+  const [section, setSection] = useState("personal");
+  useEffect(() => {
+    const sync = () => setSection(
+      ["#seller-profile", "#public-profile"].includes(window.location.hash)
+        ? "seller" : "personal",
+    );
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const selectSection = (value: string) => {
+    setSection(value);
+    const hash = value === "seller" ? "#seller-profile" : "#personal-details";
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${hash}`);
+  };
   const profile = useQuery({
     queryKey: ["account", "profile"],
     queryFn: accountService.getProfile,
@@ -60,8 +76,8 @@ export default function ProfilePage() {
           </h1>
           <p className="mt-1 text-slate-500">
             {pt
-              ? "Sua conta, perfil público e verificação em um só lugar."
-              : "Your account, public profile and verification in one place."}
+              ? "Gerencie seus dados pessoais e seu perfil público de vendedor."
+              : "Manage your personal details and your public seller profile."}
           </p>
         </header>
         <div className="grid min-w-0 gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
@@ -188,130 +204,42 @@ export default function ProfilePage() {
                     </p>
                   )}
                 </section>
-                <PersonalDetails key={profile.data.id} profile={profile.data} />
-                {user.sellerProfile ? (
-                  <>
-                    <PublicSellerProfile profile={profile.data} />
-                    <ProfileVerification />
-                  </>
-                ) : (
-                  <section className="rounded-2xl border bg-white p-6">
-                    <h2 className="font-black">
-                      {pt ? "Quer vender?" : "Ready to sell?"}
-                    </h2>
-                    <p className="mt-2 text-sm text-slate-500">
-                      {pt
-                        ? "Ative as vendas para escolher seus dados públicos e iniciar a verificação."
-                        : "Start selling to choose your public details and begin seller verification."}
-                    </p>
-                    <Button asChild className="mt-4">
-                      <Link href="/selling/start">{t("nav.startSelling")}</Link>
-                    </Button>
-                  </section>
-                )}
+                <Tabs.Root value={section} onValueChange={selectSection}>
+                  <Tabs.List
+                    aria-label={pt ? "Seções do perfil" : "Profile sections"}
+                    className="mb-5 grid grid-cols-2 gap-1 rounded-xl border bg-white p-1 shadow-sm"
+                  >
+                    <Tabs.Trigger value="personal" className="min-h-11 rounded-lg px-3 py-2 text-sm font-bold text-slate-600 outline-none data-[state=active]:bg-brand-50 data-[state=active]:text-brand-800 focus-visible:ring-2 focus-visible:ring-brand-500">
+                      {pt ? "Dados pessoais" : "Personal details"}
+                    </Tabs.Trigger>
+                    <Tabs.Trigger value="seller" className="min-h-11 rounded-lg px-3 py-2 text-sm font-bold text-slate-600 outline-none data-[state=active]:bg-brand-50 data-[state=active]:text-brand-800 focus-visible:ring-2 focus-visible:ring-brand-500">
+                      {pt ? "Perfil de vendedor" : "Seller profile"}
+                    </Tabs.Trigger>
+                  </Tabs.List>
+                  <Tabs.Content value="personal" forceMount className="data-[state=inactive]:hidden">
+                    <PersonalDetails key={profile.data.id} profile={profile.data} />
+                  </Tabs.Content>
+                  <Tabs.Content value="seller" forceMount className="data-[state=inactive]:hidden">
+                    {user.sellerProfile ? (
+                      <PublicSellerProfile profile={profile.data} />
+                    ) : (
+                      <section className="rounded-2xl border bg-white p-6">
+                        <h2 className="font-black">{pt ? "Quer vender?" : "Ready to sell?"}</h2>
+                        <p className="mt-2 text-sm text-slate-500">
+                          {pt ? "Ative as vendas para configurar seu perfil público." : "Start selling to set up your public profile."}
+                        </p>
+                        <Button asChild className="mt-4">
+                          <Link href="/selling/start">{t("nav.startSelling")}</Link>
+                        </Button>
+                      </section>
+                    )}
+                  </Tabs.Content>
+                </Tabs.Root>
               </>
             )}
           </div>
         </div>
       </main>
     </MarketplaceShell>
-  );
-}
-
-function ProfileVerification() {
-  const { locale } = useLocale();
-  const pt = locale.startsWith("pt");
-  const query = useQuery({
-    queryKey: ["seller-verification-overview"],
-    queryFn: verificationService.getOverview,
-  });
-  const status = (value?: string) =>
-    ({
-      verified: pt ? "Aprovado" : "Approved",
-      pending: pt ? "Em andamento" : "In progress",
-      review: pt ? "Em análise" : "In review",
-      rejected: pt ? "Tente novamente" : "Try again",
-    })[value || ""] || (pt ? "Não concluído" : "Not completed");
-  return (
-    <section
-      id="verification"
-      className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7"
-      aria-labelledby="verification-heading"
-    >
-      <h2 id="verification-heading" className="text-lg font-black">
-        {pt ? "Verificação" : "Verification"}
-      </h2>
-      <p className="mt-2 text-sm text-slate-500">
-        {pt
-          ? "O acesso pelo Google verifica seu e-mail. Os pagamentos exigem a verificação de identidade e o cadastro na Stripe."
-          : "Google sign-in verifies your email. Payments require identity verification and Stripe payment onboarding."}
-      </p>
-      {query.isPending ? (
-        <p role="status" className="mt-3">
-          {pt ? "Carregando situação…" : "Loading status…"}
-        </p>
-      ) : query.isError ? (
-        <div className="mt-3">
-          <p role="alert">{userFacingError(query.error, locale)}</p>
-          <Button variant="outline" onClick={() => query.refetch()}>
-            {pt ? "Tentar novamente" : "Try again"}
-          </Button>
-        </div>
-      ) : (
-        <>
-          <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl bg-slate-50 p-4">
-              <dt className="font-bold">
-                {pt ? "Nível 1 — Dados do vendedor" : "Tier 1 — Seller details"}
-              </dt>
-              <dd className="mt-1 text-sm">
-                {status(query.data.tier1?.status)}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-4">
-              <dt className="font-bold">
-                {pt
-                  ? "Nível 2 — Identidade para pagamentos"
-                  : "Tier 2 — Payment identity"}
-              </dt>
-              <dd className="mt-1 text-sm">
-                {query.data.paymentIdentityVerified
-                  ? status("verified")
-                  : status(
-                      query.data.tier2?.status === "verified"
-                        ? undefined
-                        : query.data.tier2?.status,
-                    )}
-              </dd>
-            </div>
-          </dl>
-          {!query.data.detailsAvailable &&
-            !query.data.paymentIdentityVerified && (
-              <p className="mt-3 text-sm text-amber-800">
-                {pt
-                  ? "A verificação ainda não está disponível. Você pode continuar editando seu perfil."
-                  : "Verification is not available yet. You can continue editing your profile."}
-              </p>
-            )}
-          <Button asChild className="mt-4">
-            <Link
-              href={
-                query.data.paymentIdentityVerified
-                  ? "/selling/payments"
-                  : "/selling/verification"
-              }
-            >
-              {query.data.paymentIdentityVerified
-                ? pt
-                  ? "Configurar pagamentos"
-                  : "Set up payments"
-                : pt
-                  ? "Ver etapas de verificação"
-                  : "View verification steps"}
-            </Link>
-          </Button>
-        </>
-      )}
-    </section>
   );
 }

@@ -143,7 +143,9 @@ test("legacy seller profile opens the unified page and preserves the privacy bou
 }) => {
   const writes = await setup(page);
   await page.goto("/selling/profile");
-  await expect(page).toHaveURL(/\/account\/profile$/);
+  await expect(page).toHaveURL(/\/account\/profile#seller-profile$/);
+  await expect(page.getByRole("tab", { name: /Perfil de vendedor|Seller profile/ })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: /Dados pessoais|Personal details/, exact: true }).click();
   await expect(
     page.getByRole("heading", { name: /Dados pessoais|Personal details/ }),
   ).toBeVisible();
@@ -151,8 +153,8 @@ test("legacy seller profile opens the unified page and preserves the privacy bou
     page.getByRole("heading", {
       name: /Perfil público de vendedor|Public seller profile/,
     }),
-  ).toBeVisible();
-  await expect(page.locator("#verification")).toContainText(/Nível 2|Tier 2/);
+  ).toBeHidden();
+  await expect(page.locator("#verification")).toHaveCount(0);
   await expect(
     page.getByText(/Telefone não verificado|Phone not verified/, {
       exact: true,
@@ -176,6 +178,7 @@ test("legacy seller profile opens the unified page and preserves the privacy bou
   ).toBeVisible();
   expect(writes.privateWrites).toEqual([{ fullName: "Updated Legal Name" }]);
   expect(writes.publicWrites).toEqual([]);
+  await page.getByRole("tab", { name: /Perfil de vendedor|Seller profile/ }).click();
   await expect(page.locator("#public-profile input").first()).toHaveValue(
     "Public Shop",
   );
@@ -185,7 +188,7 @@ test("copying a phone does not publish until the public form is explicitly saved
   page,
 }) => {
   const writes = await setup(page);
-  await page.goto("/account/profile");
+  await page.goto("/account/profile#seller-profile");
   await page
     .getByRole("button", {
       name: /Copiar telefone da conta|Copy account phone/,
@@ -246,10 +249,33 @@ test("mobile profile keeps private and public sections accessible without horizo
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page);
   await page.goto("/account/profile");
+  await expect(page.locator("#public-profile")).toBeHidden();
+  await page.getByRole("tab", { name: /Perfil de vendedor|Seller profile/ }).click();
   await expect(page.locator("#public-profile")).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+
+test("switching profile tabs preserves unsaved edits and supports keyboard navigation", async ({ page }) => {
+  await setup(page);
+  await page.goto("/account/profile");
+  const personal = page.getByRole("tab", { name: /Dados pessoais|Personal details/, exact: true });
+  const seller = page.getByRole("tab", { name: /Perfil de vendedor|Seller profile/ });
+  const name = page.getByLabel(/Nome completo|Full name/, { exact: true });
+  await name.fill("Unsaved Legal Name");
+  await personal.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(seller).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#public-profile")).toBeVisible();
+  await page.locator("#public-profile input").first().fill("Unsaved Shop");
+  await personal.click();
+  await expect(name).toHaveValue("Unsaved Legal Name");
+  await expect(page.locator("#public-profile")).toBeHidden();
+  await seller.click();
+  await expect(page.locator("#public-profile input").first()).toHaveValue("Unsaved Shop");
+  await expect(page.locator("#verification")).toHaveCount(0);
 });

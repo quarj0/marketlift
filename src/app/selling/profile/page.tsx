@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function SellingProfilePage() {
-  redirect("/account/profile");
+  redirect("/account/profile#seller-profile");
 }

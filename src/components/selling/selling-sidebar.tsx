@@ -50,7 +50,7 @@ function isActive(pathname: string, href: string) {
 
 export function SellingSidebar() {
   const { user } = useAuth();
-  const { paymentsEnabledForMarket, commerceEnabledForMarket, identityVerificationEnabledForMarket } =
+  const { market, paymentsEnabledForMarket, commerceEnabledForMarket, identityVerificationEnabledForMarket } =
     useMarket();
   const paymentsEnabled = paymentsEnabledForMarket(user?.countryCode);
   const commerceEnabled = commerceEnabledForMarket(user?.countryCode);
@@ -94,7 +94,7 @@ export function SellingSidebar() {
     (!paymentsEnabled && href === "/selling/plan") ||
     (!(paymentsEnabled || commerceEnabled) && href === "/selling/payments") ||
     (!commerceEnabled && ["/selling/online-sales", "/selling/orders"].includes(href)) ||
-    (!identityVerificationEnabled && href === "/selling/verification");
+    (!identityVerificationEnabled && (user?.countryCode || market.code) !== "BR" && href === "/selling/verification");
 
   return (
     <>
