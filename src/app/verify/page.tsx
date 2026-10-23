@@ -2,16 +2,16 @@
 
 import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Mail, Smartphone } from 'lucide-react';
 
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/providers/locale-provider';
 import { authService } from '@/services/auth.service';
+import { safeAuthReturnTo } from '@/lib/auth-return-to';
 
 function Verify() {
-  const router = useRouter();
   const params = useSearchParams();
   const { t } = useLocale();
   const channel = params.get('channel') === 'phone' ? 'phone' : 'email';
@@ -53,8 +53,9 @@ function Verify() {
         return;
       }
       sessionStorage.removeItem('marketlift-pending-user');
-      router.push(params.get('returnTo') || '/account');
-      router.refresh();
+      // A new document load refreshes session state and avoids an RSC flight
+      // response that may be stale or truncated across a Worker deployment.
+      window.location.replace(safeAuthReturnTo(params.get('returnTo')));
     } catch {
       setError(t('auth.verify.invalid'));
     } finally {
@@ -68,6 +69,8 @@ function Verify() {
       const pending = JSON.parse(sessionStorage.getItem('marketlift-pending-user') || '{}') as { id?: string };
       await authService.resendOtp(pending.id);
       setSeconds(30);
+    } catch {
+      setError(t('auth.verify.invalid'));
     } finally {
       setResending(false);
     }
