@@ -11,12 +11,18 @@ export function PwaRegister() {
         if (process.env.NODE_ENV !== "production") console.warn("Service worker registration failed", error);
       });
     };
+    // A mobile device may have been offline during the first load.
+    // Retry registration when connectivity returns without delaying rendering.
     if (document.readyState === "complete") {
       register();
-      return;
+    } else {
+      window.addEventListener("load", register, { once: true });
     }
-    window.addEventListener("load", register, { once: true });
-    return () => window.removeEventListener("load", register);
+    window.addEventListener("online", register);
+    return () => {
+      window.removeEventListener("load", register);
+      window.removeEventListener("online", register);
+    };
   }, []);
 
   return null;
