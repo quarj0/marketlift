@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { CreditCard, ReceiptText } from "lucide-react";
 
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
@@ -15,6 +16,36 @@ import { useAuth } from "@/providers/auth-provider";
 export default function PaymentsPage() {
   const { locale, t } = useLocale();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [billingNotice, setBillingNotice] = useState("");
+
+  // Stripe's return URL is navigation only, NOT proof of payment.
+  // Refresh the owner-scoped payment from the backend, which verifies the
+  // Checkout Session with Stripe before activating any seller entitlement.
+  useEffect(() => {
+    if (!user?.id) return;
+    const query = new URLSearchParams(window.location.search);
+    const id = query.get("payment");
+    const billing = query.get("billing");
+    if (!id || !["success", "cancelled"].includes(billing || "")) return;
+    let active = true;
+    void paymentService.refreshPayment(id).then(async (receipt) => {
+      if (!active) return;
+      setBillingNotice(
+        receipt.status === "paid"
+          ? "Payment confirmed. Your plan or promotion has been activated."
+          : receipt.status === "pending"
+            ? "Payment is still processing. Use Check status in your payments history."
+            : "Checkout was not completed. No seller plan or promotion was charged.",
+      );
+      await queryClient.invalidateQueries({ queryKey: ["seller-payments-history"] });
+      await queryClient.invalidateQueries({ queryKey: ["seller-subscription"] });
+      await queryClient.invalidateQueries({ queryKey: ["promotions"] });
+    }).catch(() => {
+      if (active) setBillingNotice("Unable to verify the payment yet. Refresh this page to retry.");
+    });
+    return () => { active = false; };
+  }, [user?.id, queryClient]);
   const { formatMoney, paymentsEnabledForMarket } = useMarket();
   const paymentsEnabled = paymentsEnabledForMarket(user?.countryCode);
   const historyQuery = useQuery({
@@ -32,6 +63,11 @@ export default function PaymentsPage() {
           <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Marketlift Payments</h1>
           <p className="mt-1 text-sm leading-6 text-slate-500 sm:text-base">{locale === "pt-BR" ? "Gerencie recebimentos de pedidos e consulte também pagamentos de planos e promoções." : "Manage marketplace order payouts and review plan or promotion payments in one place."}</p>
         </div>
+        {billingNotice && (
+          <p role="status" aria-live="polite" className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800">
+            {billingNotice}
+          </p>
+        )}
         <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
           <section className="min-w-0 space-y-6">
