@@ -1,0 +1,54 @@
+name: Dependency security audit
+
+# This runs on GitHub-hosted ephemeral runners, never on the
+# persistent production-adjacent self-hosted Marketlift runner.
+on:
+  pull_request:
+    paths:
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "vendor/braces/**"
+      - "security/**"
+      - ".github/workflows/dependency-security.yml"
+  push:
+    branches: [master]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketlift-dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout without persistent credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Verify package manager and lockfile
+        run: |
+          node --version
+          pnpm --version
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check protected dependency versions
+        run: node --test security/dependency-versions.test.cjs
+      - name: Audit resolved dependency tree (moderate and above)
+        # Report without silently suppressing audit failures.
+        run: pnpm audit --audit-level moderate
