@@ -8,6 +8,9 @@ test("post-auth return targets remain on this site", () => {
   expect(safeAuthReturnTo("//example.invalid/steal")).toBe("/account");
   expect(safeAuthReturnTo("/\\example.invalid")).toBe("/account");
   expect(safeAuthReturnTo("javascript:alert(1)")).toBe("/account");
+  expect(safeAuthReturnTo("/%5cexample.invalid")).toBe("/account");
+  expect(safeAuthReturnTo("/%2fexample.invalid")).toBe("/account");
+  expect(safeAuthReturnTo("/%0a/example.invalid")).toBe("/account");
 });
 
 test("mobile signup and OTP confirmation load fresh documents instead of stale RSC navigation", async ({ page }) => {
@@ -69,6 +72,6 @@ test("registration API errors stay on the form without a global page crash", asy
   await page.locator("#register-confirm").fill("Example!pass12");
   await page.locator("input[type=checkbox]").check();
   await page.locator('button[type="submit"]').click();
-  await expect(page.getByRole("alert")).toContainText("Email already registered");
+  await expect(page.getByRole("alert").filter({ hasText: "Email already registered" })).toBeVisible();
   await expect(page).toHaveURL(/\/register$/);
 });

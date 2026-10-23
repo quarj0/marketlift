@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight } from "lucide-react";
 
 import { AuthShell } from "@/components/auth/auth-shell";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { PasswordField } from "@/components/auth/password-field";
 import { PhoneInput } from "@/components/forms/phone-input";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,7 @@ function RegisterForm() {
       title={t("auth.register.title")}
       subtitle={t("auth.register.subtitle")}
     >
+      <GoogleSignIn disabled={isSubmitting} />
       <form onSubmit={handleSubmit(submit)} className="space-y-4" noValidate>
         <div>
           <label

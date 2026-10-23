@@ -362,7 +362,7 @@ const privacyEn: LegalCopy = {
     {
       title: "2. Personal data we may collect",
       bullets: [
-        "Account data: name, email, phone, authentication details and account preferences.",
+        "Account data: name, email, phone, authentication details and account preferences. If you choose Google sign-in, we receive your Google account identifier, name and verified email to create or authenticate your account. We retain the account identifier for future sign-ins, but do not retain Google access or refresh tokens or request access to Gmail, contacts or Drive. Google's processing is described at https://policies.google.com/privacy.",
         "Profile and listing data: seller profile, photos, descriptions, prices, location, category details and public contact choices.",
         "Marketplace activity: searches, saved listings, follows, reviews, messages, offers, reports, support requests and moderation history.",
         "Transaction data: order references, item snapshots, totals, payment status, refunds, disputes, delivery status and payout status.",
@@ -511,7 +511,7 @@ const privacyPt: LegalCopy = {
     {
       title: "2. Dados pessoais que podemos coletar",
       bullets: [
-        "Dados da conta: nome, e-mail, telefone, dados de autenticação e preferências.",
+        "Dados da conta: nome, e-mail, telefone, dados de autenticação e preferências. Se você escolher entrar com o Google, recebemos o identificador da sua conta Google, nome e e-mail verificado para criar ou autenticar sua conta. Mantemos o identificador para os próximos acessos, mas não armazenamos tokens de acesso ou atualização do Google nem solicitamos acesso ao Gmail, contatos ou Drive. O tratamento realizado pelo Google é descrito em https://policies.google.com/privacy.",
         "Perfil e anúncios: perfil do vendedor, fotos, descrições, preços, localização, categoria e opções públicas de contato.",
         "Atividade no marketplace: buscas, salvos, seguidores, avaliações, mensagens, ofertas, denúncias, suporte e histórico de moderação.",
         "Dados de transação: referência do pedido, snapshot do item, valores, status do pagamento, reembolsos, disputas, entrega e repasse.",
