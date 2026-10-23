@@ -33,19 +33,25 @@ export default function PaymentsPage() {
       if (!active) return;
       setBillingNotice(
         receipt.status === "paid"
-          ? "Payment confirmed. Your plan or promotion has been activated."
+          ? (locale === "pt-BR"
+              ? "Pagamento confirmado. Seu plano ou promoção foi ativado."
+              : "Payment confirmed. Your plan or promotion has been activated.")
           : receipt.status === "pending"
-            ? "Payment is still processing. Use Check status in your payments history."
-            : "Checkout was not completed. No seller plan or promotion was charged.",
+            ? (locale === "pt-BR"
+                ? "O pagamento está em processamento. Verifique o status no histórico."
+                : "Payment is still processing. Check its status in your history.")
+            : (locale === "pt-BR"
+                ? "O checkout não foi concluído. Nenhum plano ou promoção foi cobrado."
+                : "Checkout was not completed. No seller plan or promotion was charged."),
       );
       await queryClient.invalidateQueries({ queryKey: ["seller-payments-history"] });
       await queryClient.invalidateQueries({ queryKey: ["seller-subscription"] });
       await queryClient.invalidateQueries({ queryKey: ["promotions"] });
     }).catch(() => {
-      if (active) setBillingNotice("Unable to verify the payment yet. Refresh this page to retry.");
+      if (active) setBillingNotice(locale === "pt-BR" ? "Ainda não foi possível verificar o pagamento. Atualize a página para tentar novamente." : "Unable to verify the payment yet. Refresh this page to retry.");
     });
     return () => { active = false; };
-  }, [user?.id, queryClient]);
+  }, [user?.id, queryClient, locale]);
   const { formatMoney, paymentsEnabledForMarket } = useMarket();
   const paymentsEnabled = paymentsEnabledForMarket(user?.countryCode);
   const historyQuery = useQuery({
