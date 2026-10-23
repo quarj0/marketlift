@@ -16,6 +16,7 @@
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
     "deploy:vinext": "vinext-cloudflare deploy",
+    "deploy:dev:vinext": "MARKETLIFT_CF_WORKER_NAME=marketlift-dev pnpm run deploy:vinext",
     "preview:vinext": "vinext-cloudflare previews deploy"
   },
   "dependencies": {
