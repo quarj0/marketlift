@@ -6,14 +6,18 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/providers/locale-provider";
 import type { Payment, PaymentMethod } from "@/types";
 
-/** Only real, supported Paystack billing methods may appear at checkout. */
+/** Show only payment options supported by the configured seller-billing gateway. */
 export function availableSellerBillingMethods(
   provider: string | undefined,
   methods: string[],
 ): PaymentMethod[] {
-  if (provider !== "paystack") return [];
+  const allowed = provider === "stripe"
+    ? ["card"]
+    : provider === "paystack"
+      ? ["card", "mobile_money", "bank_transfer", "ussd", "eft"]
+      : [];
   return methods.filter((method): method is PaymentMethod =>
-    ["card", "mobile_money", "bank_transfer", "ussd", "eft"].includes(method),
+    allowed.includes(method),
   );
 }
 
