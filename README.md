@@ -25,3 +25,16 @@ pnpm build
 Copy `.env.example` into your deployment settings and replace the local URLs. `NEXT_PUBLIC_MARKETLIFT_MEDIA_ORIGIN` is only needed when public listing images are served from a separate CDN/storage origin.
 
 Country enable/disable/default changes do not require rebuilding this frontend. They are controlled from the admin/backend.
+
+### Cloudflare Worker Previews
+
+Run `pnpm test:cloudflare-config` to check preview cache binding isolation.
+Build preview output locally without deploying with
+`CLOUDFLARE_PREVIEW_BUILD=true pnpm build:vinext`, then deploy with
+`pnpm preview:vinext` in your authenticated Cloudflare environment.
+
+Previews use a separate R2 bucket and a preview-owned `CacheMetadata` Durable
+Object namespace. The preview binding intentionally uses cf's raw binding escape
+hatch without `script_name`: setting `worker: "marketlift"` targets the production
+script and can cause error 10061 even when the preview bundle exports the class.
+Keep the `CacheMetadata` and `ResponseStoreBinding` export declarations in place.

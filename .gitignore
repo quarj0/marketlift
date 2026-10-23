@@ -46,3 +46,6 @@ next-env.d.ts
 # Browser test artifacts
 /playwright-report/
 /test-results/
+/dist/
+.vinext/
+.cloudflare/
