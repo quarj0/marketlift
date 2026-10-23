@@ -34,8 +34,7 @@ DNS for the custom domain must be in the same Cloudflare zone.
 Deploy `quarj0/marketlift-backend` **dev** branch to a separate Coolify
 application with a **dedicated Neon dev database**, dedicated Redis namespace/
 instance, separate R2 buckets, and *test-only* Stripe keys:
-- `MARKETLIFT_ENV=development` (secure cookies/HTTPS configuration should
-  be checked for this public HTTPS environment)
+- `MARKETLIFT_ENV=production` (enforces secure cookies and HTTPS in this\n  **isolated staging deployment**; it does not turn the dev DB into production)
 - `DJANGO_DEBUG=false`
 - `MARKETLIFT_FRONTEND_URL=https://dev.marketlift.com.br`
 - `MARKETLIFT_ADMIN_FRONTEND_URL=https://dash-dev.marketlift.com.br`
