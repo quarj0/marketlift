@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit --incremental false",
     "test:e2e": "playwright test",
     "test:dependency-security": "node --test security/braces-guard.test.cjs",
+    "test:cloudflare-config": "node --test security/cloudflare-preview.test.mjs",
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",
     "start:vinext": "vite preview",

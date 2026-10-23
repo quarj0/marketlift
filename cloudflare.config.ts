@@ -25,6 +25,16 @@ export default defineConfig(async ({ isPreview }) => {
       },
       env: {
         ...cache.env,
+        // The helper sets worker: "marketlift", which becomes script_name in
+        // upload metadata and targets production even in a Worker Preview.
+        // cf's typed durableObject binding requires a worker, so use its raw
+        // binding escape hatch to omit script_name and own this namespace.
+        ...(isPreview && {
+          CACHE_METADATA: {
+            type: "unsafe:durable_object_namespace",
+            class_name: "CacheMetadata",
+          },
+        }),
         ASSETS: bindings.assets(),
         IMAGES: bindings.images(),
       },
