@@ -21,6 +21,16 @@ const PLAN_FIELDS = `
 `;
 
 export const paymentService = {
+  async getReconciledPayments() {
+    const payments = await paymentService.getPayments();
+    // Recover completed hosted checkouts even if webhook delivery was delayed.
+    // Never create a new Checkout session just by opening payment history.
+    const pending = payments.filter((item) => item.provider === 'stripe' && item.status === 'pending' && item.providerOrderId).slice(0, 10);
+    const results = await Promise.allSettled(pending.map((item) => paymentService.refreshPayment(item.id)));
+    const refreshed = new Map(results.flatMap((result) => result.status === 'fulfilled' ? [[result.value.id, result.value] as const] : []));
+    return payments.map((item) => refreshed.get(item.id) || item);
+  },
+
   async getPlans(countryCode?: string) {
     const data = await graphqlRequest<{ sellerPlans: ApiSellerPlan[] }>(`
       query SellerPlans($countryCode: String) { sellerPlans(countryCode: $countryCode) { ${PLAN_FIELDS} } }

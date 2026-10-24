@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { ListingPromotionBadges } from "@/components/listings/listing-promotion-badges";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,13 +16,14 @@ import {
 } from "lucide-react";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { SellingSidebar } from "@/components/selling/selling-sidebar";
+import { PromotionPaymentReturn } from "@/components/payments/promotion-payment-return";
 import { PromotionModal } from "@/components/payments/promotion-modal";
 import { sellingService } from "@/services/selling.service";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
 import { useAuth } from "@/providers/auth-provider";
-import type { ListingStatus, PromotionOption, SellerListing } from "@/types";
+import type { ListingStatus, SellerListing } from "@/types";
 
 type Filter = "all" | ListingStatus;
 type RowAction = { id: string; action: "status" | "delete" } | null;
@@ -38,13 +40,12 @@ const filters: Filter[] = [
 
 export default function SellerListings() {
   const queryClient = useQueryClient();
-  const { t, tr } = useLocale();
+  const { t } = useLocale();
   const { user } = useAuth();
   const { formatMoney, paymentsEnabledForMarket } = useMarket();
   const paymentsEnabled = paymentsEnabledForMarket(user?.countryCode);
   const [filter, setFilter] = useState<Filter>("all");
   const [promoting, setPromoting] = useState<SellerListing>();
-  const [activePromos, setActivePromos] = useState<Record<string, string>>({});
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [rowAction, setRowAction] = useState<RowAction>(null);
 
@@ -113,6 +114,7 @@ export default function SellerListings() {
             className="min-w-0 overflow-hidden rounded-2xl border bg-white shadow-sm"
             aria-labelledby="listing-manager-title"
           >
+            <PromotionPaymentReturn />
             <h2 id="listing-manager-title" className="sr-only">
               {t("selling.listings.manager")}
             </h2>
@@ -220,11 +222,7 @@ export default function SellerListings() {
                           <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-600">
                             {t(`selling.status.${listing.status}`)}
                           </span>
-                          {activePromos[listing.id] && (
-                            <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-black text-amber-800">
-                              {tr(activePromos[listing.id])}
-                            </span>
-                          )}
+                          <ListingPromotionBadges listing={listing} />
                         </div>
                         <p className="mt-1 text-sm font-black text-brand-700">
                           {formatMoney(listing.price)}
@@ -365,12 +363,10 @@ export default function SellerListings() {
           listingId={promoting.id}
           listingTitle={promoting.title}
           onClose={() => setPromoting(undefined)}
-          onSuccess={(promotion: PromotionOption) =>
-            setActivePromos((current) => ({
-              ...current,
-              [promoting.id]: promotion.name,
-            }))
-          }
+          onSuccess={() => {
+            void queryClient.invalidateQueries({ queryKey: ["selling-listings"] });
+            void queryClient.invalidateQueries({ queryKey: ["marketplace", "home-feed"] });
+          }}
         />
       )}
     </MarketplaceShell>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { ListingPromotionBadges } from "@/components/listings/listing-promotion-badges";
 import Link from "next/link";
 import { useState } from "react";
 import { Heart, LoaderCircle, MapPin, ShieldCheck } from "lucide-react";
@@ -113,18 +114,7 @@ export function ListingCard({
             )}
           </button>}
 
-          <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
-            {listing.featured && (
-              <span className="rounded-lg bg-amber-400 px-2 py-1 text-[10px] font-black text-amber-950 sm:text-xs">
-                {t("listing.featured")}
-              </span>
-            )}
-            {listing.urgent && (
-              <span className="rounded-lg bg-rose-600 px-2 py-1 text-[10px] font-black text-white sm:text-xs">
-                {t("listing.urgent")}
-              </span>
-            )}
-          </div>
+          <ListingPromotionBadges listing={listing} className="pointer-events-none absolute bottom-2 left-2 right-2" />
         </div>
 
         <div className="p-2.5 sm:p-3">

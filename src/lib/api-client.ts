@@ -156,6 +156,14 @@ export async function apiRequest<T>(
   return body as T;
 }
 
+// During independent backend/frontend rollouts, keep older listing APIs usable.
+// GraphQL validation rejects the complete operation before executing it.
+function withoutUnsupportedPromotionFields(query: string, errors?: GraphQLErrorPayload[]) {
+  if (!errors?.some((error) => /^Cannot query field "(?:topSearch|homepage)" on type "ListingType"/.test(error.message))) return null;
+  const compatible = query.replace(/^\s*(?:topSearch|homepage)\s*$/gm, "");
+  return compatible !== query ? compatible : null;
+}
+
 export async function graphqlRequest<T>(
   query: string,
   variables: Record<string, unknown> = {},
@@ -166,6 +174,8 @@ export async function graphqlRequest<T>(
     const params = new URLSearchParams({ query, variables: JSON.stringify(variables) });
     const response = await requestFetch(resolveApiUrl(`/graphql/?${params}`), { headers: { Accept: "application/json" }, credentials: "omit", cache: "no-store" });
     const payload = await response.json().catch(() => null) as { data?: T; errors?: GraphQLErrorPayload[] } | null;
+    const compatible = withoutUnsupportedPromotionFields(query, payload?.errors);
+    if (compatible) return graphqlRequest<T>(compatible, variables);
     if (!response.ok) throw new MarketliftApiError(apiResponseErrorMessage(payload?.errors || payload, response.status), { status: response.status });
     if (payload?.errors?.length) throw new MarketliftApiError(payload.errors[0].message, payload.errors[0].extensions);
     if (!payload?.data) throw new MarketliftApiError("The API returned no data.");
@@ -243,6 +253,8 @@ export async function graphqlRequest<T>(
     errors?: GraphQLErrorPayload[];
   } | null;
 
+  const compatible = withoutUnsupportedPromotionFields(query, payload?.errors);
+  if (compatible) return graphqlRequest<T>(compatible, variables);
   if (!response.ok) {
     throw new MarketliftApiError(apiResponseErrorMessage(payload?.errors || payload, response.status), {
       status: response.status,

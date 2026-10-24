@@ -238,6 +238,7 @@ export type ApiPayment = {
   status: Payment["status"] | "refunded";
   createdAt: string;
   reference: string;
+  providerOrderId?: string | null;
   checkoutData?: Record<string, string> | null;
   planId?: string | null;
   billingCycle?: Payment["billingCycle"] | null;
@@ -288,6 +289,8 @@ export type ApiListing = {
   attributes?: Record<string, string | number | boolean> | null;
   featured?: boolean;
   urgent?: boolean;
+  topSearch?: boolean;
+  homepage?: boolean;
   favorites?: number;
   inquiries?: number;
 };
@@ -364,6 +367,8 @@ export function mapListing(raw: ApiListing): Listing {
     views: Number(raw.views || 0),
     featured: Boolean(raw.featured),
     urgent: Boolean(raw.urgent),
+    topSearch: Boolean(raw.topSearch),
+    homepage: Boolean(raw.homepage),
     negotiable: Boolean(raw.negotiable),
     attributes: raw.attributes || undefined,
     specifications: raw.attributes
@@ -631,6 +636,7 @@ export function mapPayment(raw: ApiPayment): Payment {
     status: raw.status === "refunded" ? "cancelled" : raw.status,
     createdAt: raw.createdAt,
     reference: raw.reference,
+    providerOrderId: raw.providerOrderId || undefined,
     checkoutData: raw.checkoutData || {},
     planId: raw.planId || undefined,
     billingCycle: raw.billingCycle || undefined,

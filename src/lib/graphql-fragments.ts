@@ -42,6 +42,8 @@ export const LISTING_FIELDS = `
   negotiable
   attributes
   featured
+  topSearch
+  homepage
   urgent
   favorites
   inquiries

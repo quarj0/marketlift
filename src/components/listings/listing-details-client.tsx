@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { ListingPromotionBadges } from "@/components/listings/listing-promotion-badges";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -392,18 +393,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
             <article className="mt-4 rounded-xl border bg-white p-4 sm:p-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap gap-2">
-                    {listing.featured && (
-                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-black text-amber-800">
-                        {t("listing.featured")}
-                      </span>
-                    )}
-                    {listing.urgent && (
-                      <span className="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-black text-rose-700">
-                        {t("listing.urgent")}
-                      </span>
-                    )}
-                  </div>
+                  <ListingPromotionBadges listing={listing} />
                   <h1 className="mt-2 text-xl font-black leading-tight text-slate-950 sm:text-2xl">
                     {listing.title}
                   </h1>

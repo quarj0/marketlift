@@ -128,6 +128,8 @@ export interface Listing {
   views: number;
   featured?: boolean;
   urgent?: boolean;
+  topSearch?: boolean;
+  homepage?: boolean;
   negotiable?: boolean;
   specifications?: Record<string, string | number>;
   attributes?: ListingAttributes;
@@ -274,6 +276,7 @@ export interface Payment {
   status: PaymentStatus;
   createdAt: string;
   reference: string;
+  providerOrderId?: string;
   checkoutData?: Record<string, string>;
   planId?: string;
   billingCycle?: BillingCycle;
