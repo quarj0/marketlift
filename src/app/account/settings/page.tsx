@@ -275,7 +275,7 @@ function SettingsForm({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-brand-50">
             <Bell className="size-5 text-brand-700" />
@@ -399,7 +399,7 @@ function SettingsForm({
         )}
       </section>
 
-      <section className="rounded-2xl border bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-slate-100">
             <Shield className="size-5 text-slate-700" />
@@ -437,7 +437,7 @@ function SettingsForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-brand-50">
             <Languages className="size-5 text-brand-700" />
@@ -538,7 +538,7 @@ export default function SettingsPage() {
 
           <div>
             {settingsQuery.isLoading && (
-              <div className="space-y-4 rounded-2xl border bg-white p-6">
+              <div className="space-y-4 rounded-2xl border bg-white p-4">
                 {Array.from({ length: 6 }).map((_, index) => (
                   <div
                     key={index}

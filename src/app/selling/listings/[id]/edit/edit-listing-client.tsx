@@ -193,7 +193,7 @@ export function EditListingClient() {
               </Button>
             </section>
           ) : (
-            <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
+            <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="sm:col-span-2">
                   <span className="mb-1.5 block text-sm font-bold">

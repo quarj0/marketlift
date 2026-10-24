@@ -586,7 +586,7 @@ export default function NewListingPage() {
         <main className="mx-auto max-w-2xl px-4 py-16 text-center">
 
 
-          <div className="rounded-3xl border bg-white p-8 shadow-sm sm:p-10">
+          <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-10">
             <div className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-700">
               <Check className="size-7" />
             </div>
@@ -641,7 +641,7 @@ export default function NewListingPage() {
               ))}
             </div>
 
-            <form onSubmit={submit} className="rounded-3xl border bg-white p-5 shadow-sm sm:p-8">
+            <form onSubmit={submit} className="rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
               {step === 0 && (
                 <section>
                   <Field label={`${t('selling.new.titleLabel')} *`} error={form.formState.errors.title?.message}>

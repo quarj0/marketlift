@@ -26,7 +26,7 @@ export function AccountSecurityControls() {
     onSuccess: async () => { try { await logout(); } finally { router.replace("/"); } },
   });
   return <div className="space-y-6">
-    <section className="rounded-2xl border bg-white p-6">
+    <section className="rounded-2xl border bg-white p-4">
       <h2 className="font-bold">{pt ? "Alterar senha" : "Change password"}</h2>
       <form className="mt-4 grid gap-4" onSubmit={(event) => { event.preventDefault(); change.mutate(); }}>
         <label className="text-sm font-semibold">{pt ? "Senha atual" : "Current password"}<Input className="mt-1" type="password" required autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} /></label>
@@ -36,7 +36,7 @@ export function AccountSecurityControls() {
         <Button type="submit" disabled={change.isPending}>{pt ? "Atualizar senha" : "Update password"}</Button>
       </form>
     </section>
-    <section className="rounded-2xl border bg-white p-6">
+    <section className="rounded-2xl border bg-white p-4">
       <h2 className="font-bold">{pt ? "Seus dados e sua conta" : "Your data and account"}</h2>
       <p className="mt-2 text-sm text-slate-600">{pt ? "Baixe seu perfil, preferências e atividade. Para solicitar outros dados, correções ou exclusão, fale com o suporte." : "Download your profile, preferences and activity. Contact support to request additional records, corrections or deletion."}</p>
       <div className="mt-4 flex flex-wrap gap-3">

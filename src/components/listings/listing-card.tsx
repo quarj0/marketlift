@@ -61,10 +61,10 @@ export function ListingCard({
   return (
     <>
       <article
-        className={`group overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md ${list ? "sm:grid sm:grid-cols-[240px_1fr]" : ""}`}
+        className={`group overflow-hidden rounded-xl border bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md ${list ? "sm:grid sm:grid-cols-[180px_1fr]" : ""}`}
       >
         <div
-          className={`relative overflow-hidden bg-slate-100 ${list ? "aspect-16/10 sm:aspect-auto sm:min-h-44" : "aspect-4/3"}`}
+          className={`relative overflow-hidden bg-slate-100 ${list ? "aspect-16/10 sm:aspect-auto sm:min-h-36" : "aspect-16/10"}`}
         >
           <Link
             href={`/listing/${listing.slug}`}
@@ -81,7 +81,7 @@ export function ListingCard({
                 className="object-cover transition duration-300 group-hover:scale-[1.02]"
                 sizes={
                   list
-                    ? "(min-width:640px) 240px, 100vw"
+                    ? "(min-width:640px) 180px, 100vw"
                     : "(max-width:640px) 50vw, 25vw"
                 }
               />

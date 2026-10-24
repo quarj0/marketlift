@@ -146,7 +146,7 @@ export function CheckoutClient() {
 
   if (status === 'paid') {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto max-w-xl rounded-2xl border bg-white p-5 text-center shadow-sm">
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700"><CheckCircle2 className="size-9" /></span>
         <h2 className="mt-5 text-2xl font-black">{t('payments.checkout.success')}</h2>
         <p className="mt-2 text-slate-500">{t('payments.checkout.successBody', { name: plan ? tr(plan.name) : '' })}</p>
@@ -157,7 +157,7 @@ export function CheckoutClient() {
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
-      <section className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
+      <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
         <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-brand-600" /><h2 className="text-xl font-black">{t('payments.checkout.title')}</h2></div>
         <p className="mt-1 text-sm text-slate-500">{sellerMarket.countryName} · {sellerMarket.paymentProvider}</p>
 
@@ -197,7 +197,7 @@ export function CheckoutClient() {
         ) : <Button className="mt-6 w-full" onClick={() => { setPayment(null); setStatus('idle'); setFailureReason(''); paymentAttemptKey.current = null; }}>{locale === 'pt-BR' ? 'Tentar novo pagamento' : 'Try a new payment'}</Button>}
       </section>
 
-      <aside className="h-fit rounded-3xl border bg-white p-6 shadow-sm">
+      <aside className="h-fit rounded-2xl border bg-white p-4 shadow-sm">
         <p className="text-sm font-bold text-slate-500">{t('payments.checkout.summary')}</p>
         <h3 className="mt-2 text-2xl font-black">{plan ? tr(plan.name) : t('payments.checkout.loading')}</h3>
         <p className="mt-1 text-sm text-slate-500">{t('payments.checkout.billing', { cycle: cycle === 'yearly' ? t('payments.plan.yearly') : t('payments.plan.monthly') })}</p>

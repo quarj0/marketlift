@@ -70,7 +70,7 @@ export function SellerPaymentsClient() {
 
   if (identityQuery.isLoading) return <PageLoading label={locale === "pt-BR" ? "Verificando identidade…" : "Checking identity…"} />;
   if (identityQuery.isError) return <InlineError title={locale === "pt-BR" ? "Verificação indisponível" : "Verification unavailable"} description={locale === "pt-BR" ? "Tente novamente." : "Please try again."} onRetry={() => identityQuery.refetch()} />;
-  if (!identityQuery.data?.paymentIdentityVerified) return <section className="rounded-3xl border bg-white p-6">
+  if (!identityQuery.data?.paymentIdentityVerified) return <section className="rounded-2xl border bg-white p-4">
     <h2 className="text-xl font-black">{locale === "pt-BR" ? "Verifique sua identidade para receber pagamentos" : "Verify your identity to receive payments"}</h2>
     <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua o Nível 2 antes de ativar pagamentos e saques. Depois, finalize o cadastro de pagamentos da Stripe." : "Complete Tier 2 before activating payments and withdrawals, then finish Stripe payment onboarding."}</p>
     <Link href="/selling/verification" className="mt-4 inline-block font-bold text-brand-700 underline">{locale === "pt-BR" ? "Verificar identidade" : "Verify identity"}</Link>
@@ -119,7 +119,7 @@ export function SellerPaymentsClient() {
     return (
       <div className="space-y-5">
         <PaymentIdentityNotice />
-        <div className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
+        <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">
           <div className="flex gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700">
               <WalletCards className="size-5" />
@@ -227,7 +227,7 @@ export function SellerPaymentsClient() {
         </div>
       </div>
 
-      <div className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
+      <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex gap-3">
             <span className="grid size-11 place-items-center rounded-2xl bg-slate-100">
@@ -295,7 +295,7 @@ export function SellerPaymentsClient() {
       <div className="grid gap-3 sm:grid-cols-2">
         <Link
           href="/selling/orders"
-          className="rounded-3xl border bg-white p-5 shadow-sm transition hover:border-brand-300"
+          className="rounded-2xl border bg-white p-5 shadow-sm transition hover:border-brand-300"
         >
           <PackageCheck className="size-5 text-brand-700" />
           <h3 className="mt-3 font-black">
@@ -309,7 +309,7 @@ export function SellerPaymentsClient() {
         </Link>
         <Link
           href="/selling/online-sales"
-          className="rounded-3xl border bg-white p-5 shadow-sm transition hover:border-brand-300"
+          className="rounded-2xl border bg-white p-5 shadow-sm transition hover:border-brand-300"
         >
           <WalletCards className="size-5 text-brand-700" />
           <h3 className="mt-3 font-black">

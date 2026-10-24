@@ -53,7 +53,7 @@ export function PublicSellerProfile({ profile }: { profile: AccountProfile }) {
     );
   if (query.isError)
     return (
-      <section className="rounded-2xl border bg-white p-6">
+      <section className="rounded-2xl border bg-white p-4">
         <p role="alert">{userFacingError(query.error, locale)}</p>
         <Button variant="outline" onClick={() => query.refetch()}>
           {pt ? "Tentar novamente" : "Try again"}

@@ -162,9 +162,9 @@ function ListingFallback() {
       <div className="grid animate-pulse gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <div className="aspect-4/3 rounded-3xl bg-slate-200" />
-          <div className="h-64 rounded-3xl border bg-white" />
+          <div className="h-64 rounded-2xl border bg-white" />
         </div>
-        <div className="h-96 rounded-3xl border bg-white" />
+        <div className="h-96 rounded-2xl border bg-white" />
       </div>
       <span className="sr-only">
         <T id="common.loading" />

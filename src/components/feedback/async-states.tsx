@@ -8,7 +8,7 @@ import { useLocale } from '@/providers/locale-provider';
 export function PageLoading({ label }: { label?: string }) {
   const { t } = useLocale();
   return (
-    <div className="grid min-h-56 place-items-center rounded-2xl border bg-white p-8" role="status" aria-live="polite">
+    <div className="grid min-h-40 place-items-center rounded-2xl border bg-white p-5" role="status" aria-live="polite">
       <div className="text-center">
         <LoaderCircle className="mx-auto size-7 animate-spin text-brand-600" aria-hidden="true" />
         <p className="mt-3 text-sm font-semibold text-slate-700">{label ?? t('common.loadingContent')}</p>
@@ -47,7 +47,7 @@ export function InlineError({
 
 export function EmptyState({ title, description, href, action }: { title: string; description: string; href?: string; action?: string }) {
   return (
-    <div className="rounded-3xl border border-dashed bg-white px-6 py-12 text-center">
+    <div className="rounded-2xl border border-dashed bg-white px-4 py-8 text-center">
       <Inbox className="mx-auto size-10 text-slate-300" aria-hidden="true" />
       <h2 className="mt-4 text-lg font-bold text-slate-900">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">{description}</p>

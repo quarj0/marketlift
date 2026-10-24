@@ -87,7 +87,7 @@ export default function ProfilePage() {
               <p role="status">{t("common.loading")}</p>
             )}
             {hydrated && !user && (
-              <section className="rounded-2xl border bg-white p-6">
+              <section className="rounded-2xl border bg-white p-4">
                 <Link
                   href="/login?returnTo=/account/profile"
                   className="font-bold text-brand-700 underline"
@@ -99,7 +99,7 @@ export default function ProfilePage() {
               </section>
             )}
             {user && profile.isError && (
-              <section className="rounded-2xl border bg-white p-6">
+              <section className="rounded-2xl border bg-white p-4">
                 <p role="alert">{userFacingError(profile.error, locale)}</p>
                 <Button className="mt-3" onClick={() => profile.refetch()}>
                   {t("common.tryAgain")}
@@ -223,7 +223,7 @@ export default function ProfilePage() {
                     {user.sellerProfile ? (
                       <PublicSellerProfile profile={profile.data} />
                     ) : (
-                      <section className="rounded-2xl border bg-white p-6">
+                      <section className="rounded-2xl border bg-white p-4">
                         <h2 className="font-black">{pt ? "Quer vender?" : "Ready to sell?"}</h2>
                         <p className="mt-2 text-sm text-slate-500">
                           {pt ? "Ative as vendas para configurar seu perfil público." : "Start selling to set up your public profile."}

@@ -203,7 +203,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
 
   if (!listing || !commerce?.checkoutEnabled) {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto max-w-xl rounded-2xl border bg-white p-5 text-center shadow-sm">
         <h1 className="text-xl font-black">
           {locale === "pt-BR"
             ? "Compra online indisponível"
@@ -231,7 +231,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
   return (
     <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <section className="space-y-5">
-        <div className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
+        <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-5 text-emerald-600" />
             <h1 className="text-2xl font-black">
@@ -262,7 +262,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
           )}
         </div>
 
-        <div className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
+        <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
           <h2 className="font-black">
             {locale === "pt-BR" ? "1. Entrega" : "1. Fulfillment"}
           </h2>
@@ -340,7 +340,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
           )}
         </div>
 
-        <div className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
+        <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
           <h2 className="font-black">
             {locale === "pt-BR" ? "2. Pagamento" : "2. Payment"}
           </h2>
@@ -388,7 +388,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
         </div>
       </section>
 
-      <aside className="self-start rounded-3xl border bg-white p-5 shadow-sm lg:sticky lg:top-28">
+      <aside className="self-start rounded-2xl border bg-white p-5 shadow-sm lg:sticky lg:top-28">
         <div className="flex gap-3">
           <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
             {listing.images[0] ? (

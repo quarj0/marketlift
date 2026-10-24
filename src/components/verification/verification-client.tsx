@@ -21,8 +21,8 @@ export function VerificationClient() {
   const { locale } = useLocale();
   const pt = locale.startsWith('pt');
   if (!hydrated) return <p role="status">{pt ? 'Carregando verificação…' : 'Loading verification…'}</p>;
-  if (!user) return <section className="rounded-2xl border bg-white p-6"><Link href="/login?returnTo=/selling/verification" className="font-bold text-brand-700 underline">{pt ? 'Entre para verificar sua identidade' : 'Sign in to verify your identity'}</Link></section>;
-  if (!user.sellerProfile) return <section className="rounded-2xl border bg-white p-6"><Link href="/selling/start" className="font-bold text-brand-700 underline">{pt ? 'Ative as vendas para iniciar a verificação' : 'Start selling to begin verification'}</Link></section>;
+  if (!user) return <section className="rounded-2xl border bg-white p-4"><Link href="/login?returnTo=/selling/verification" className="font-bold text-brand-700 underline">{pt ? 'Entre para verificar sua identidade' : 'Sign in to verify your identity'}</Link></section>;
+  if (!user.sellerProfile) return <section className="rounded-2xl border bg-white p-4"><Link href="/selling/start" className="font-bold text-brand-700 underline">{pt ? 'Ative as vendas para iniciar a verificação' : 'Start selling to begin verification'}</Link></section>;
   return (user.countryCode || market.code) === 'BR'
     ? <BrazilVerification />
     : <MarketFeatureGate feature="verification"><LegacyVerificationClient /></MarketFeatureGate>;
@@ -78,7 +78,7 @@ function BrazilVerification() {
   }, [pendingId, refreshPending]);
 
   if (query.isLoading) return <p role="status">{text('Carregando verificação…', 'Loading verification…')}</p>;
-  if (query.isError || !query.data) return <div role="alert" className="rounded-2xl border bg-white p-6"><p>{userFacingError(query.error, locale)}</p><Button onClick={() => query.refetch()}>{text('Tentar novamente', 'Try again')}</Button></div>;
+  if (query.isError || !query.data) return <div role="alert" className="rounded-2xl border bg-white p-4"><p>{userFacingError(query.error, locale)}</p><Button onClick={() => query.refetch()}>{text('Tentar novamente', 'Try again')}</Button></div>;
   const { tier1, tier2, detailsAvailable, paymentsAvailable, paymentIdentityVerified } = query.data;
   const verifiedDetails = tier1?.status === 'verified';
   const detailsOpen = tier1?.status === 'pending' || tier1?.status === 'review';
@@ -87,7 +87,7 @@ function BrazilVerification() {
     <p className="rounded-2xl border bg-white p-5 text-sm leading-6 text-slate-600">{text('O acesso pelo Google verifica seu e-mail. Para receber pagamentos, conclua os dois níveis de identidade abaixo e o cadastro de pagamentos na Stripe.', 'Google sign-in verifies your email. To receive payments, complete the two identity verification tiers below and Stripe payment onboarding.')}</p>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{userFacingError(error, locale)}</p>}
     {handoffError && <p role="alert" className="text-red-700">{handoffError}</p>}
-    <section className="rounded-3xl border bg-white p-5 sm:p-7" aria-labelledby="details-heading">
+    <section className="rounded-2xl border bg-white p-5 sm:p-7" aria-labelledby="details-heading">
       <BadgeCheck className="size-9 text-brand-600" aria-hidden="true" />
       <h2 id="details-heading" className="mt-3 text-xl font-black">{text('Nível 1 — Dados do vendedor', 'Tier 1 — Seller details')}</h2>
       <p className="mt-2 text-sm text-slate-600">{text('Confirme seu nome, data de nascimento e CPF para obter o selo de dados verificados. Não é necessário enviar documento ou selfie nesta etapa.', 'Confirm your name, date of birth and CPF for the seller details badge. No document upload or selfie is needed for this step.')}</p>
@@ -105,7 +105,7 @@ function BrazilVerification() {
       </form>}
       {!detailsAvailable && !verifiedDetails && <p className="mt-4 text-sm text-amber-800">{text('A verificação está indisponível no momento. Tente novamente mais tarde ou fale com o suporte.', 'Verification is currently unavailable. Try again later or contact support.')}</p>}
     </section>
-    <section className="rounded-3xl border bg-white p-5 sm:p-7" aria-labelledby="payment-identity-heading">
+    <section className="rounded-2xl border bg-white p-5 sm:p-7" aria-labelledby="payment-identity-heading">
       <ShieldCheck className="size-9 text-brand-600" aria-hidden="true" />
       <h2 id="payment-identity-heading" className="mt-3 text-xl font-black">{text('Nível 2 — Identidade para pagamentos', 'Tier 2 — Identity for payments')}</h2>
       <p className="mt-2 text-sm text-slate-600">{text('Necessário apenas para receber pagamentos de anúncios pelo Marketlift. Siga as etapas seguras da Didit, que podem incluir um documento brasileiro aceito, como CNH ou CIN, uma selfie e prova de vida.', 'Required only to receive listing payments through Marketlift. Follow Didit’s secure steps, which may include an accepted Brazilian document such as a CNH or CIN, a selfie and a liveness check.')}</p>

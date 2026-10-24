@@ -72,7 +72,7 @@ export function LegacyVerificationClient() {
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
-      <section className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
+      <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">
         <div className="mb-6 flex gap-2">{[1, 2, 3].map((number) => <div key={number} className={`h-2 flex-1 rounded-full ${number <= step ? 'bg-brand-600' : 'bg-slate-100'}`} />)}</div>
 
         {step === 1 && (
@@ -104,7 +104,7 @@ export function LegacyVerificationClient() {
         {step === 3 && <StatusCard icon={<Clock3 className="size-9" />} title={t('verification.pending')} text={t('verification.pendingBody')} tone="pending" />}
       </section>
 
-      <aside className="h-fit rounded-3xl border bg-white p-5 shadow-sm">
+      <aside className="h-fit rounded-2xl border bg-white p-5 shadow-sm">
         <h3 className="font-black">{t('verification.why')}</h3>
         <ul className="mt-4 space-y-4 text-sm text-slate-600">
           {[t('verification.reason1'), t('verification.reason2'), t('verification.reason3')].map((reason) => <li key={reason} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-600" />{reason}</li>)}

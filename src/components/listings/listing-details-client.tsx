@@ -153,7 +153,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid animate-pulse gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-4">
-            <div className="aspect-4/3 rounded-3xl bg-slate-200" />
+            <div className="aspect-16/10 max-h-[420px] rounded-2xl bg-slate-200" />
             <div className="h-64 rounded-3xl bg-white" />
           </div>
           <div className="h-96 rounded-3xl bg-white" />
@@ -289,8 +289,8 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
           <section className="min-w-0">
-            <div className="overflow-hidden rounded-2xl border bg-white shadow-sm sm:rounded-3xl">
-              <div className="relative aspect-4/3 w-full overflow-hidden bg-slate-100 sm:aspect-16/10">
+            <div className="overflow-hidden rounded-2xl border bg-white shadow-sm sm:rounded-2xl">
+              <div className="relative aspect-16/10 max-h-[420px] w-full overflow-hidden bg-slate-100">
                 {image ? (
                   <Image
                     src={image}

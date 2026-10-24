@@ -55,7 +55,7 @@ function Configurator({ listing, policy, commerce }: { listing: SellerListing; p
 
   if (policy.mode === "disabled") {
     return (
-      <article className="rounded-3xl border bg-white p-5 shadow-sm">
+      <article className="rounded-2xl border bg-white p-5 shadow-sm">
         <div className="flex gap-4"><div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-slate-100"><Image src={listing.images[0]} alt="" fill className="object-cover" /></div><div className="min-w-0"><h2 className="line-clamp-2 font-black">{listing.title}</h2><p className="mt-1 font-black text-brand-700">{formatMoney(listing.price)}</p><details className="mt-2 text-sm">
           <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black focus-visible:outline-2 focus-visible:outline-brand-600">
             {locale === "pt-BR" ? "Somente classificado" : "Classified only"}<Info className="size-4" aria-hidden="true" /><span className="sr-only">{locale === "pt-BR" ? "O que significa?" : "What does this mean?"}</span>
@@ -68,7 +68,7 @@ function Configurator({ listing, policy, commerce }: { listing: SellerListing; p
   }
 
   return (
-    <article className="rounded-3xl border bg-white p-5 shadow-sm">
+    <article className="rounded-2xl border bg-white p-5 shadow-sm">
       <div className="flex gap-4"><div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-slate-100"><Image src={listing.images[0]} alt="" fill className="object-cover" /></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="line-clamp-2 font-black">{listing.title}</h2><p className="mt-1 font-black text-brand-700">{formatMoney(listing.price)}</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-black ${policy.mode === "enabled" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{policy.mode === "enabled" ? (locale === "pt-BR" ? "Checkout permitido" : "Checkout enabled") : (locale === "pt-BR" ? "Checkout opcional" : "Optional checkout")}</span></div></div></div>
 
       {commerce.reasons.includes("seller_payment_identity_required") && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm"><Link className="font-bold underline" href="/selling/verification">{locale === "pt-BR" ? "Concluir verificação de identidade para pagamentos" : "Complete identity verification for payments"}</Link></p>}
@@ -101,8 +101,8 @@ function ListingCommerceCard({ listing }: { listing: SellerListing }) {
   const { locale } = useLocale();
   const policyQuery = useQuery({ queryKey: ["category-commerce", listing.category], queryFn: () => commerceService.getCategoryPolicy(listing.category), staleTime: 60_000 });
   const commerceQuery = useQuery({ queryKey: ["seller-commerce", listing.id], queryFn: () => commerceService.getListingCommerce(listing.id) });
-  if (policyQuery.isLoading || commerceQuery.isLoading) return <div className="h-48 animate-pulse rounded-3xl border bg-white" />;
-  if (!policyQuery.data || !commerceQuery.data) return <div className="rounded-3xl border bg-white p-5 text-sm text-slate-500">{locale === "pt-BR" ? "Não foi possível carregar a política deste anúncio." : "The policy for this listing could not be loaded."}</div>;
+  if (policyQuery.isLoading || commerceQuery.isLoading) return <div className="h-48 animate-pulse rounded-2xl border bg-white" />;
+  if (!policyQuery.data || !commerceQuery.data) return <div className="rounded-2xl border bg-white p-5 text-sm text-slate-500">{locale === "pt-BR" ? "Não foi possível carregar a política deste anúncio." : "The policy for this listing could not be loaded."}</div>;
   const commerce = commerceQuery.data;
   const configKey = [
     listing.id,
