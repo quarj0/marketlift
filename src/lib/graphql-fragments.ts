@@ -54,6 +54,8 @@ export const CATEGORY_FIELDS = `
   icon
   imageUrl
   active
+  minimumImages
+  searchKeywords
   schemaVersion
   description
   pricing { mode label placeholder }
@@ -63,11 +65,11 @@ export const CATEGORY_FIELDS = `
     options { value label }
   }
   subcategories {
-    id name icon imageUrl active
+    id name icon imageUrl active minimumImages searchKeywords
     subcategories {
-      id name icon imageUrl active
+      id name icon imageUrl active minimumImages searchKeywords
       subcategories {
-        id name icon imageUrl active
+        id name icon imageUrl active minimumImages searchKeywords
       }
     }
   }

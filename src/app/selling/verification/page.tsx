@@ -2,7 +2,6 @@ import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { T } from "@/components/i18n/t";
 import { SellingSidebar } from "@/components/selling/selling-sidebar";
 import { VerificationClient } from "@/components/verification/verification-client";
-import { MarketFeatureGate } from "@/components/feedback/market-feature-gate";
 
 export default function VerificationPage() {
   return (
@@ -21,9 +20,7 @@ export default function VerificationPage() {
         </div>
         <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
-          <MarketFeatureGate feature="verification">
-            <VerificationClient />
-          </MarketFeatureGate>
+          <VerificationClient />
         </div>
       </main>
     </MarketplaceShell>

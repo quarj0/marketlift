@@ -60,3 +60,28 @@ test('provider review preserves the seller-details tier and offers no duplicate 
   await expect(page.getByRole('button', { name: /Verificar minha identidade|Verify my identity|Continuar verificação segura|Continue secure verification/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Atualizar situação|Refresh status/ })).toBeVisible();
 });
+
+
+test('Brazil verification shows its steps using the current overview even when public readiness is false', async ({ page }) => {
+  await setup(page, { tier1: null, tier2: null });
+  await page.route('http://127.0.0.1:8123/**/market/**', route => respond(route, {
+    active: market, enabledMarkets: [market], identityVerification: { enabled: false, provider: 'disabled' }, payments: { enabled: false },
+  }));
+  await page.goto('/selling/verification');
+  await expect(page.getByRole('heading', { name: /Nível 1|Tier 1/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Nível 2|Tier 2/ })).toBeVisible();
+  await expect(page.getByLabel('CPF', { exact: true })).toBeVisible();
+  await expect(page.getByText(/production review|coming soon|revisão de produção/i)).toHaveCount(0);
+});
+
+test('unavailable verification still shows the tiers without collecting identity details', async ({ page }) => {
+  const { state } = await setup(page, { tier1: null, tier2: null });
+  state.detailsAvailable = false;
+  state.paymentsAvailable = false;
+  await page.goto('/selling/verification');
+  await expect(page.getByRole('heading', { name: /Nível 1|Tier 1/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Nível 2|Tier 2/ })).toBeVisible();
+  await expect(page.getByText(/indisponível no momento|currently unavailable/)).toBeVisible();
+  await expect(page.getByLabel('CPF', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Verificar meus dados|Verify my details|Verificar minha identidade|Verify my identity/ })).toHaveCount(0);
+});

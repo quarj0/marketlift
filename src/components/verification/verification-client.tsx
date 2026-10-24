@@ -11,13 +11,21 @@ import { userFacingError } from '@/lib/api-error-messages';
 import { useLocale } from '@/providers/locale-provider';
 import { useMarket } from '@/providers/market-provider';
 import { useAuth } from '@/providers/auth-provider';
+import { MarketFeatureGate } from '@/components/feedback/market-feature-gate';
 import { LegacyVerificationClient } from './legacy-verification-client';
 import type { VerificationSubmission } from '@/types';
 
 export function VerificationClient() {
-  const { user } = useAuth();
+  const { user, hydrated } = useAuth();
   const { market } = useMarket();
-  return (user?.countryCode || market.code) === 'BR' ? <BrazilVerification /> : <LegacyVerificationClient />;
+  const { locale } = useLocale();
+  const pt = locale.startsWith('pt');
+  if (!hydrated) return <p role="status">{pt ? 'Carregando verificação…' : 'Loading verification…'}</p>;
+  if (!user) return <section className="rounded-2xl border bg-white p-6"><Link href="/login?returnTo=/selling/verification" className="font-bold text-brand-700 underline">{pt ? 'Entre para verificar sua identidade' : 'Sign in to verify your identity'}</Link></section>;
+  if (!user.sellerProfile) return <section className="rounded-2xl border bg-white p-6"><Link href="/selling/start" className="font-bold text-brand-700 underline">{pt ? 'Ative as vendas para iniciar a verificação' : 'Start selling to begin verification'}</Link></section>;
+  return (user.countryCode || market.code) === 'BR'
+    ? <BrazilVerification />
+    : <MarketFeatureGate feature="verification"><LegacyVerificationClient /></MarketFeatureGate>;
 }
 
 function BrazilVerification() {
@@ -26,7 +34,7 @@ function BrazilVerification() {
   const pt = locale === 'pt-BR';
   const text = (br: string, en: string) => pt ? br : en;
   const cache = useQueryClient();
-  const query = useQuery({ queryKey: ['seller-verification-overview'], queryFn: verificationService.getOverview, refetchOnWindowFocus: true });
+  const query = useQuery({ queryKey: ['seller-verification-overview'], queryFn: verificationService.getOverview, refetchOnWindowFocus: true, staleTime: 0, refetchOnMount: 'always' });
   const [cpf, setCpf] = useState('');
   const [name, setName] = useState('');
   const [birthDate, setBirthDate] = useState('');
@@ -76,6 +84,7 @@ function BrazilVerification() {
   const detailsOpen = tier1?.status === 'pending' || tier1?.status === 'review';
   const error = submit.error || start.error || refresh.error;
   return <div className="space-y-5">
+    <p className="rounded-2xl border bg-white p-5 text-sm leading-6 text-slate-600">{text('O acesso pelo Google verifica seu e-mail. Para receber pagamentos, conclua os dois níveis de identidade abaixo e o cadastro de pagamentos na Stripe.', 'Google sign-in verifies your email. To receive payments, complete the two identity verification tiers below and Stripe payment onboarding.')}</p>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{userFacingError(error, locale)}</p>}
     {handoffError && <p role="alert" className="text-red-700">{handoffError}</p>}
     <section className="rounded-3xl border bg-white p-5 sm:p-7" aria-labelledby="details-heading">
@@ -94,16 +103,16 @@ function BrazilVerification() {
         <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={detailsConsent} onChange={e => setDetailsConsent(e.target.checked)} required /><span>{text('Autorizo a consulta dos meus dados pela Didit para verificar meu cadastro, conforme a ', 'I consent to Didit checking my identity details as described in the ')}<Link href="/privacy" className="underline">{text('Política de Privacidade', 'Privacy Policy')}</Link>.</span></label>
         <Button type="submit" disabled={!detailsConsent || submit.isPending} loading={submit.isPending}>{text('Verificar meus dados', 'Verify my details')}</Button>
       </form>}
-      {!detailsAvailable && !verifiedDetails && <p className="mt-4 text-sm text-amber-800">{text('A verificação estará disponível em breve. Você não precisa reenviar seus dados agora.', 'Verification will be available soon. You do not need to resubmit your details now.')}</p>}
+      {!detailsAvailable && !verifiedDetails && <p className="mt-4 text-sm text-amber-800">{text('A verificação está indisponível no momento. Tente novamente mais tarde ou fale com o suporte.', 'Verification is currently unavailable. Try again later or contact support.')}</p>}
     </section>
     <section className="rounded-3xl border bg-white p-5 sm:p-7" aria-labelledby="payment-identity-heading">
       <ShieldCheck className="size-9 text-brand-600" aria-hidden="true" />
       <h2 id="payment-identity-heading" className="mt-3 text-xl font-black">{text('Nível 2 — Identidade para pagamentos', 'Tier 2 — Identity for payments')}</h2>
-      <p className="mt-2 text-sm text-slate-600">{text('Necessário apenas para receber pagamentos de anúncios pelo Marketlift. Faça uma selfie com prova de vida. Um documento aceito, como CNH ou CIN, poderá ser solicitado se a consulta não confirmar sua identidade.', 'Required only to receive listing payments through Marketlift. Take a selfie with a liveness check. An accepted document, such as a CNH or CIN, may be requested if the lookup cannot confirm your identity.')}</p>
+      <p className="mt-2 text-sm text-slate-600">{text('Necessário apenas para receber pagamentos de anúncios pelo Marketlift. Siga as etapas seguras da Didit, que podem incluir um documento brasileiro aceito, como CNH ou CIN, uma selfie e prova de vida.', 'Required only to receive listing payments through Marketlift. Follow Didit’s secure steps, which may include an accepted Brazilian document such as a CNH or CIN, a selfie and a liveness check.')}</p>
       <VerificationStatus value={tier2} pt={pt} />
       {paymentIdentityVerified ? <div className="mt-4"><p className="text-sm text-brand-700">{text('Identidade verificada. A ativação e os requisitos de pagamento da Stripe continuam necessários.', 'Identity verified. Stripe payment activation and requirements still apply.')}</p><Link href="/selling/payments" className="mt-3 inline-block font-bold text-brand-700 underline">{text('Configurar pagamentos', 'Set up payments')}</Link></div> : <>
         {!verifiedDetails && <p className="mt-4 text-sm font-semibold">{text('Conclua o Nível 1 primeiro.', 'Complete Tier 1 first.')}</p>}
-        {!paymentsAvailable && verifiedDetails && <p className="mt-4 text-sm text-amber-800">{text('A verificação para pagamentos estará disponível em breve.', 'Payment identity verification will be available soon.')}</p>}
+        {!paymentsAvailable && verifiedDetails && <p className="mt-4 text-sm text-amber-800">{text('A verificação de identidade para pagamentos está indisponível no momento. Tente novamente mais tarde ou fale com o suporte.', 'Payment identity verification is currently unavailable. Try again later or contact support.')}</p>}
         {verifiedDetails && paymentsAvailable && tier2?.status !== 'review' && <div className="mt-4 space-y-4">
           <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={faceConsent} onChange={e => setFaceConsent(e.target.checked)} /><span>{text('Autorizo a verificação de identidade e o tratamento biométrico pela Didit conforme a ', 'I consent to identity verification and biometric processing by Didit as described in the ')}<Link href="/privacy" className="underline">{text('Política de Privacidade', 'Privacy Policy')}</Link>.</span></label>
           <Button disabled={!faceConsent || start.isPending} loading={start.isPending} onClick={() => start.mutate()}>{tier2?.verificationUrl ? text('Continuar verificação segura', 'Continue secure verification') : text('Verificar minha identidade', 'Verify my identity')}</Button>

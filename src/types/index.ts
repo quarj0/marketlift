@@ -45,6 +45,7 @@ export interface Seller {
   name: string;
   avatar: string;
   phone?: string;
+  bio?: string;
   location: Location;
   verified: boolean;
   rating: number;
@@ -139,6 +140,8 @@ export interface Category {
   icon: string;
   imageUrl?: string;
   active?: boolean;
+  minimumImages?: number;
+  searchKeywords?: string[];
   subcategories?: Category[];
 }
 
