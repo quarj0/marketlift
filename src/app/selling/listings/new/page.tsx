@@ -909,7 +909,10 @@ export default function NewListingPage() {
                         )}
                       </div>
                       <div className="p-6">
-                        <span className="text-xs font-bold uppercase tracking-wide text-brand-700">{categoryName}</span>
+                        <div className="flex items-start justify-between gap-3 text-sm">
+                          <p className="font-semibold text-brand-700">{locale === 'pt-BR' ? 'Categoria' : 'Category'}: {(findCategoryPath(categories, values.category || '') ?? []).map((item) => localizedCategoryName(item.id, item.name)).join(' / ') || categoryName}</p>
+                          <button type="button" className="shrink-0 font-semibold text-brand-700 underline" onClick={() => setStep(0)}>{locale === 'pt-BR' ? 'Alterar' : 'Change'}</button>
+                        </div>
                         <h3 className="mt-2 text-2xl font-black">{values.title || t('selling.new.untitled')}</h3>
                         <p className="mt-2 text-2xl font-black text-brand-700">{formatMoney(Number(values.price || 0))}</p>
                         <p className="mt-3 text-sm text-slate-500">

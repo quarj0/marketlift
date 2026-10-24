@@ -27,6 +27,9 @@ import { messagingService } from "@/services/messaging.service";
 import { socialService } from "@/services/social.service";
 import { formatReadableDate, formatRelativeDate } from "@/lib/utils";
 import { phoneDialHref } from "@/lib/seller-contact";
+import { ListingCommerceActions } from "@/components/commerce/listing-commerce-actions";
+import { categoryService } from "@/services/category.service";
+import { findCategoryPath } from "@/lib/category-tree";
 import { userFacingError } from "@/lib/api-error-messages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,8 +67,12 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
     queryKey: ["listing", slug],
     queryFn: () => listingService.getListing(slug),
     initialData: initialListing,
+    // Public server snapshots may predate a seller edit; refresh them in the browser.
+    initialDataUpdatedAt: 0,
   });
   const listing = listingQuery.data;
+  const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoryService.getCategories, staleTime: 300_000 });
+  const categoryConfigQuery = useQuery({ queryKey: ["category-configuration", listing?.category], queryFn: () => categoryService.getConfiguration(listing!.category), enabled: Boolean(listing?.category), staleTime: 300_000 });
   const shownViews = viewCountOverride ?? listing?.views ?? 0;
   const sellerQuery = useQuery({
     queryKey: ["seller", listing?.sellerId],
@@ -269,9 +276,9 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
 
           <Link
             href={`/category/${listing.category}`}
-            className="shrink-0 font-medium transition hover:text-brand-700 hover:underline"
+            className="min-w-0 truncate font-medium transition hover:text-brand-700 hover:underline"
           >
-            {categoryName(listing.category)}
+            {(findCategoryPath(categoriesQuery.data ?? [], listing.category) ?? []).map((item) => categoryName(item.id, item.name)).join(" / ") || categoryName(listing.category)}
           </Link>
 
           <ChevronRight
@@ -461,10 +468,10 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                           className="border-b border-slate-200 py-2"
                         >
                           <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                            {tr(key)}
+                            {tr(categoryConfigQuery.data?.fields.find((field) => field.id === key)?.label || key.replace(/_/g, " "))}
                           </dt>
                           <dd className="mt-0.5 text-[13px] font-medium leading-5 text-slate-800">
-                            {tr(String(value))}
+                            {tr(categoryConfigQuery.data?.fields.find((field) => field.id === key)?.options?.find((option) => option.value === String(value))?.label || String(value))}
                           </dd>
                         </div>
                       ),
@@ -472,13 +479,13 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                   </dl>
                 </div>
               )}
-              <div className="mt-7 flex justify-end border-t pt-5 text-xs text-slate-400">
+              {!isOwnListing && <div className="mt-7 flex justify-end border-t pt-5 text-xs text-slate-400">
                 <ReportDialog
                   targetType="listing"
                   targetId={listing.id}
                   triggerLabel={t("listing.report")}
                 />
-              </div>
+              </div>}
             </article>
 
             {seller && <SellerReviewPreview seller={seller} />}
@@ -557,7 +564,8 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                       )}
                     </div>
                   )}
-                <div className="mt-4 space-y-2">
+                {hydrated && isOwnListing && <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm"><p className="mb-2 text-slate-600">{locale === "pt-BR" ? "Este anúncio é seu." : "This is your listing."}</p><Button asChild className="w-full"><Link href={`/selling/listings/${listing.id}/edit`}>{locale === "pt-BR" ? "Editar anúncio" : "Edit listing"}</Link></Button></div>}
+                {!isOwnListing && <div className="mt-4 space-y-2">
                   <Button
                     loading={messageMutation.isPending}
                     loadingText={locale === "pt-BR" ? "Abrindo..." : "Opening..."}
@@ -613,9 +621,9 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                     />
                     {saved ? t("listing.saved") : t("listing.saveListing")}
                   </Button>}
-                </div>
+                </div>}
 
-                {listing.negotiable && (
+                {!isOwnListing && listing.negotiable && (
                   <div className="mt-4 rounded-xl border bg-slate-50 p-3">
                     <p className="text-sm font-bold">
                       {locale === "pt-BR" ? "Fazer uma oferta" : "Make an offer"}
@@ -681,7 +689,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
               </div>
             ) : null}
 
-            <ListingAvailabilityReport listingId={listing.id} />
+            {!isOwnListing && <ListingAvailabilityReport listingId={listing.id} />}
 
             <div className="mt-3 text-xs leading-5 text-slate-600">
               <div className="flex gap-2">
@@ -745,8 +753,9 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
           )}
         </section>
       </main>
+      {hydrated && !isOwnListing && <ListingCommerceActions listingId={listing.id} price={listing.price} />}
 
-      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-[1fr_1.4fr] gap-2 border-t bg-white/98 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(15,23,42,.08)] backdrop-blur lg:hidden">
+      {!isOwnListing && <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-[1fr_1.4fr] gap-2 border-t bg-white/98 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(15,23,42,.08)] backdrop-blur lg:hidden">
         {seller?.phone && phoneVisible && dialHref ? (
           <Button asChild variant="outline">
             <a href={dialHref}>
@@ -770,7 +779,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
           <MessageCircle className="size-4" />
           {t("listing.messageSeller")}
         </Button>
-      </div>
+      </div>}
 
       <Dialog open={gallery && Boolean(image)} onOpenChange={setGallery}>
         <DialogContent

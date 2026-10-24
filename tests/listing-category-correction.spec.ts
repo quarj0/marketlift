@@ -1,0 +1,77 @@
+import { expect, test, type Page } from "@playwright/test";
+import { listing, mockApi, respond, user } from "./fixtures";
+
+async function setup(page: Page, owner = true) {
+  await mockApi(page, true);
+  const field = (id: string, label: string, type = "text", required = false) => ({ id, label, type, required, options: [], filterable: false });
+  const base = { active: true, subcategories: [], schemaVersion: 1, fields: [], pricing: { mode: "required", label: "Price" }, condition: { enabled: false, options: [] }, minimumImages: 0 };
+  const other = { ...base, id: "other", name: "Other", fields: [field("item_type", "Item type")] };
+  const flash = { ...base, id: "flash-drives", name: "Flash Drives", fields: [field("capacity", "Capacity (GB)", "number", true)] };
+  const categories = [{ ...base, id: "electronics", name: "Electronics", subcategories: [flash] }, other];
+  const seller = { id: "seller", name: "Seller", verified: false, sellerType: "individual", rating: 0, reviews: 0, phone: "+5511912345678", location: { countryCode: "BR", city: "São Paulo", stateCode: "SP", state: "São Paulo" } };
+  const state = { item: { ...listing("drive", "São Paulo"), seller, location: { ...listing("drive", "São Paulo").location, district: "Centro" }, title: "Flash drive", description: "A reliable flash drive with plenty of storage for daily use.", category: "other", status: "published", negotiable: true, attributes: { item_type: "USB Drive" } as Record<string, unknown> }, updates: [] as Record<string, unknown>[] };
+  await page.route("http://127.0.0.1:8123/api/v1/auth/session/", route => respond(route, { authenticated: true, user: { ...user, countryCode: "BR", sellerProfile: { ...user.sellerProfile, sellerId: owner ? "seller" : "buyer" } } }));
+  await page.route("http://127.0.0.1:8123/graphql/**", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const { query, variables } = route.request().postDataJSON();
+    if (query.includes("mutation UpdateListing")) {
+      state.updates.push(variables.input);
+      state.item = { ...state.item, category: variables.input.categoryId, attributes: variables.input.attributes };
+      return respond(route, { data: { updateListing: state.item } });
+    }
+    if (query.includes("query MyListings")) return respond(route, { data: { myListings: [state.item] } });
+    if (query.includes("query Category(")) return respond(route, { data: { category: variables.id === "flash-drives" ? flash : other } });
+    if (query.includes("query Seller(")) return respond(route, { data: { seller } });
+    if (query.includes("query Listing(")) return respond(route, { data: { listing: state.item } });
+    return respond(route, { data: { categories, similarListings: [], sellerReviews: [], mySavedListingIds: [], unreadMessageCount: 0, unreadNotificationCount: 0 } });
+  });
+  return state;
+}
+
+test("published category correction requires confirmation and new details, without retaining old attributes", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/selling/listings/drive/edit");
+  await page.getByRole("button", { name: /^(Other|Outro|Outros)$/ }).click();
+  await page.getByRole("button", { name: /^(Electronics|Eletrônicos)$/ }).click();
+  await page.getByRole("button", { name: /Flash Drives|Pendrives/ }).click();
+  const save = page.getByRole("button", { name: /Salvar alterações|Save changes/ });
+  await expect(save).toBeDisabled();
+  await page.getByRole("checkbox", { name: /corrigindo|correcting/ }).check();
+  await page.getByLabel(/Capacity/).fill("32");
+  await save.click();
+  await expect.poll(() => state.updates.length).toBe(1);
+  expect(state.updates[0].categoryId).toBe("flash-drives");
+  expect(state.updates[0].attributes).toEqual({ capacity: 32 });
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Flash Drives|Pendrives/ })).toBeVisible();
+});
+
+test("listing owners see editing instead of self-contact and self-offer controls on desktop and mobile", async ({ page }) => {
+  await setup(page);
+  await page.goto("/listing/samsung-drive");
+  await expect(page.getByRole("link", { name: /Editar anúncio|Edit listing/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Enviar mensagem|Message seller|Mostrar contato|Show contact/ })).toHaveCount(0);
+  await expect(page.getByText(/Fazer uma oferta|Make an offer/, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Item type|Tipo de item/, { exact: true })).toBeVisible();
+  await expect(page.getByText("item_type", { exact: true })).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("button", { name: /Enviar mensagem|Message seller|Mostrar contato|Show contact/ })).toHaveCount(0);
+});
+
+test("buyers retain seller contact and offer controls", async ({ page }) => {
+  await setup(page, false);
+  await page.goto("/listing/samsung-drive");
+  await expect(page.getByRole("button", { name: /Enviar mensagem|Message seller/ }).first()).toBeVisible();
+  await expect(page.getByText(/Fazer uma oferta|Make an offer/, { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Editar anúncio|Edit listing/ })).toHaveCount(0);
+});
+
+
+test("missing edit fields explain why saving is blocked", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/selling/listings/drive/edit");
+  await page.getByRole("textbox", { name: /Bairro|Neighborhood/ }).fill("");
+  await page.getByRole("button", { name: /Salvar alterações|Save changes/ }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /bairro|neighborhood/ })).toBeVisible();
+  expect(state.updates).toHaveLength(0);
+});

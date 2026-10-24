@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { T } from "@/components/i18n/t";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { ListingDetailsClient } from "@/components/listings/listing-details-client";
-import { ListingCommerceActions } from "@/components/commerce/listing-commerce-actions";
 import { publicListing } from "@/lib/public-data";
 import { marketService, type MarketProfile } from "@/services/market.service";
 
@@ -122,7 +121,9 @@ export async function generateMetadata({
   params,
 }: ListingPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const listing = await publicListing(slug);
+  let listing;
+  try { listing = await publicListing(slug); }
+  catch { return { title: "Marketlift" }; }
 
   if (!listing) {
     return {
@@ -161,7 +162,7 @@ function ListingFallback() {
     >
       <div className="grid animate-pulse gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
-          <div className="aspect-4/3 rounded-3xl bg-slate-200" />
+          <div className="aspect-16/10 max-h-[420px] rounded-2xl bg-slate-200" />
           <div className="h-64 rounded-2xl border bg-white" />
         </div>
         <div className="h-96 rounded-2xl border bg-white" />
@@ -175,7 +176,10 @@ function ListingFallback() {
 
 async function ListingContent({ params }: ListingPageProps) {
   const { slug } = await params;
-  const listing = await publicListing(slug);
+  // A temporary server/API failure should still allow the browser to retry.
+  let listing;
+  try { listing = await publicListing(slug); }
+  catch { listing = undefined; }
   const market = listing
     ? await listingMarket(listing.location.countryCode)
     : null;
@@ -213,9 +217,6 @@ async function ListingContent({ params }: ListingPageProps) {
         />
       )}
       <ListingDetailsClient slug={slug} initialListing={listing} />
-      {listing && (
-        <ListingCommerceActions listingId={listing.id} price={listing.price} />
-      )}
     </>
   );
 }
