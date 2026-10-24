@@ -238,12 +238,13 @@ export interface SellingDashboardData {
 
 export type BillingCycle = "monthly" | "yearly";
 export type PaymentMethod =
+  | "pix"
   | "card"
   | "mobile_money"
   | "bank_transfer"
   | "ussd"
   | "eft";
-export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled";
+export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled" | "refunded";
 
 export interface SellerPlan {
   id: string;

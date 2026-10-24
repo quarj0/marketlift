@@ -7,6 +7,7 @@ export type CommercePaymentMethod = "pix" | "card";
 export type ListingCommerce = {
   mode: CommerceMode;
   checkoutEnabled: boolean;
+  sellerCheckoutEnabled: boolean;
   inspectionAllowed: boolean;
   stockQuantity: number;
   fulfillmentMethods: FulfillmentMethod[];
@@ -134,7 +135,7 @@ export const commerceService = {
       `
       query ListingCommerce($listingId: String!) {
         listingCommerce(listingId: $listingId) {
-          mode checkoutEnabled inspectionAllowed stockQuantity fulfillmentMethods reasons
+          mode checkoutEnabled sellerCheckoutEnabled inspectionAllowed stockQuantity fulfillmentMethods reasons
           requiresVerifiedSeller maxCheckoutValueCents
           packageWeightGrams packageLengthCm packageWidthCm packageHeightCm
         }

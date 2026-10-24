@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Copy, QrCode, Truck } from "lucide-react";
 
+import { safeStripeCheckoutUrl } from "@/lib/stripe-checkout-url";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +41,9 @@ function OrderCard({ order }: { order: CommerceOrder }) {
     },
   });
 
+  const paymentUrl = order.status === "pending_payment" && order.payment?.status === "pending"
+    ? safeStripeCheckoutUrl(order.payment.checkoutData.checkout_url) : null;
+
   const canConfirm =
     order.fulfillmentMethod !== "local_delivery" &&
     ["shipped", "out_for_delivery"].includes(order.status);
@@ -63,6 +67,9 @@ function OrderCard({ order }: { order: CommerceOrder }) {
           <p className="mt-2 text-lg font-black text-brand-700">{formatMoney(order.totalCents / 100, order.currency)}</p>
         </div>
       </div>
+
+      {paymentUrl && <a href={paymentUrl} className="mt-4 inline-flex rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white">{locale === "pt-BR" ? "Continuar pagamento seguro" : "Continue secure payment"}</a>}
+      {order.status === "refunded" && <p className="mt-4 text-sm text-slate-600">{locale === "pt-BR" ? "Reembolso enviado ao meio de pagamento original. O prazo para aparecer depende do banco ou emissor." : "The refund was sent to the original payment method. Your bank or card issuer determines when it appears."}</p>}
 
       <div className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
         <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Pagamento" : "Payment"}</span><strong>{order.payment?.status || "pending"}</strong></div>
@@ -138,8 +145,9 @@ function OrderCard({ order }: { order: CommerceOrder }) {
 
 export default function OrdersPage() {
   const { locale } = useLocale();
-  const query = useInfiniteQuery({
+  const query = useInfiniteQuery<CommerceOrder[], Error, InfiniteData<CommerceOrder[]>, string[], number>({
     queryKey: ["my-commerce-orders"],
+    refetchInterval: (query) => query.state.data?.pages.flat().some((order) => order.status === "pending_payment") ? 15_000 : false,
     initialPageParam: 0,
     queryFn: ({ pageParam }) => commerceService.getMyOrders(pageParam, PAGE_SIZE),
     getNextPageParam: (lastPage, pages) => lastPage.length === PAGE_SIZE ? pages.length * PAGE_SIZE : undefined,

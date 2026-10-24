@@ -13,6 +13,7 @@ import {
   WalletCards,
 } from "lucide-react";
 
+import { PaymentIdentityNotice } from "@/components/verification/brazil-verification-client";
 import { Button } from "@/components/ui/button";
 import { InlineError, PageLoading } from "@/components/feedback/async-states";
 import { UpcomingFeature } from "@/components/feedback/upcoming-feature";
@@ -96,11 +97,14 @@ export function SellerPaymentsClient() {
     !account ||
     account.status === "not_started" ||
     account.status === "pending" ||
-    account.status === "restricted";
+    account.status === "restricted" ||
+    account.status === "rejected" ||
+    !account.payoutsEnabled;
 
   if (onboardingRequired) {
     return (
       <div className="space-y-5">
+        <PaymentIdentityNotice />
         <div className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
           <div className="flex gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700">
@@ -170,6 +174,7 @@ export function SellerPaymentsClient() {
 
   return (
     <div className="space-y-5">
+        <PaymentIdentityNotice />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border bg-white p-5 shadow-sm">
           <p className="text-xs font-black uppercase text-slate-400">
