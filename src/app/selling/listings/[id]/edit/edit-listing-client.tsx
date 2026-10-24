@@ -41,6 +41,7 @@ export function EditListingClient() {
     stateCode: "",
     city: "",
     district: "",
+    locationToken: undefined as string | undefined,
     latitude: undefined as number | undefined,
     longitude: undefined as number | undefined,
   });
@@ -95,6 +96,7 @@ export function EditListingClient() {
         stateCode: listing.location.stateCode || "",
         city: listing.location.city || "",
         district: listing.location.district || "",
+        locationToken: listing.location.locationToken,
         latitude: listing.location.latitude,
         longitude: listing.location.longitude,
       });
@@ -122,6 +124,7 @@ export function EditListingClient() {
           stateCode: form.stateCode,
           city: form.city.trim(),
           district: form.district.trim(),
+          locationToken: form.locationToken,
           latitude: form.latitude,
           longitude: form.longitude,
         },
@@ -267,13 +270,9 @@ export function EditListingClient() {
                         }))
                       }
                     >
-                      <option value="Used">{t("search.condition.used")}</option>
-                      <option value="Refurbished">
-                        {t("search.condition.likeNew")}
-                      </option>
-                      <option value="Brand New">
-                        {t("search.condition.new")}
-                      </option>
+                      {categoryQuery.data.condition.options.map((condition) => (
+                        <option key={condition} value={condition}>{tr(condition)}</option>
+                      ))}
                     </select>
                   </label>
                 )}
@@ -322,6 +321,7 @@ export function EditListingClient() {
                       stateCode: form.stateCode,
                       city: form.city,
                       district: form.district,
+                      locationToken: form.locationToken,
                       latitude: form.latitude,
                       longitude: form.longitude,
                     }}
@@ -332,6 +332,7 @@ export function EditListingClient() {
                         stateCode: location.stateCode,
                         city: location.city,
                         district: location.district,
+                        locationToken: location.locationToken,
                         latitude: location.latitude,
                         longitude: location.longitude,
                       }))
