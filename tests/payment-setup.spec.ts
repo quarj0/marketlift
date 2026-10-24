@@ -36,13 +36,13 @@ test("payment identity requires consent before starting a hosted verification", 
   let receivedConsent = false;
   await page.route("http://127.0.0.1:8123/graphql/**", async (route) => {
     const body = route.request().postDataJSON() as { query: string; variables?: { consent?: boolean } };
-    if (!body.query.includes("mutation StartPaymentIdentityVerification")) return route.fallback();
+    if (!body.query.includes("mutation StartPaymentIdentity")) return route.fallback();
     receivedConsent = body.variables?.consent === true;
     return respond(route, { data: { startPaymentIdentityVerification: { id: "second", status: "pending", verificationUrl: "https://verify.didit.me/session/test" } } });
   });
   await page.route("https://verify.didit.me/**", (route) => route.fulfill({ contentType: "text/html", body: "Secure verification" }));
   await page.goto("/selling/verification");
-  const start = page.getByRole("button", { name: /Verificar identidade com Didit|Verify identity with Didit/ });
+  const start = page.getByRole("button", { name: /Verificar minha identidade|Verify my identity/ });
   await expect(start).toBeDisabled();
   await page.getByRole("checkbox").check();
   await start.click();

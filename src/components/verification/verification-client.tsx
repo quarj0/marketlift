@@ -1,121 +1,128 @@
 'use client';
 
-import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, CheckCircle2, Clock3, ShieldCheck, TriangleAlert } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BadgeCheck, ShieldCheck } from 'lucide-react';
 import { verificationService } from '@/services/verification.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { userFacingError } from '@/lib/api-error-messages';
 import { useLocale } from '@/providers/locale-provider';
 import { useMarket } from '@/providers/market-provider';
 import { useAuth } from '@/providers/auth-provider';
-
-const ID_PLACEHOLDER: Record<string, string> = {
-  BR: '000.000.000-00',
-  GH: 'GHA-000000000-0',
-  NG: 'Enter your NIN',
-  KE: 'Enter your national ID',
-  ZA: 'Enter your ID number',
-  CI: 'Enter your identity number',
-};
+import { LegacyVerificationClient } from './legacy-verification-client';
+import type { VerificationSubmission } from '@/types';
 
 export function VerificationClient() {
-  const queryClient = useQueryClient();
-  const { t } = useLocale();
   const { user } = useAuth();
-  const { market, enabledMarkets } = useMarket();
-  const sellerCountry = user?.countryCode || market.code;
-  const sellerMarket = enabledMarkets.find((item) => item.code === sellerCountry) || market;
-  const query = useQuery({ queryKey: ['seller-verification'], queryFn: verificationService.getStatus });
-  const [step, setStep] = useState(1);
-  const [identityNumber, setIdentityNumber] = useState('');
-  const [name, setName] = useState('');
-  const [birthDate, setBirthDate] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  async function submit() {
-    setSubmitting(true);
-    try {
-      await verificationService.submit({
-        identityNumber,
-        identityType: sellerMarket.identityKey,
-        countryCode: sellerMarket.code,
-        fullName: name,
-        birthDate,
-      });
-      await queryClient.invalidateQueries({ queryKey: ['seller-verification'] });
-      setStep(3);
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  if (query.isLoading) return <div className="h-96 animate-pulse rounded-3xl bg-slate-100" />;
-
-  if (query.data?.status === 'verified') {
-    const masked = query.data.identityMasked || query.data.cpfMasked || '';
-    return <StatusCard icon={<BadgeCheck className="size-9" />} title={t('verification.verified')} text={`${sellerMarket.identityLabel} ${masked} was verified successfully. Your full identity number remains private.`} tone="success" />;
-  }
-
-  if (query.data?.status === 'rejected' && step !== 1) {
-    return (
-      <div className="space-y-4">
-        <StatusCard icon={<TriangleAlert className="size-9" />} title={t('verification.rejected')} text="We could not confirm the identity information. Review your details and submit again." tone="danger" />
-        <Button onClick={() => setStep(1)}>{t('common.tryAgain')}</Button>
-      </div>
-    );
-  }
-
-  if (query.data?.status === 'pending') {
-    return <StatusCard icon={<Clock3 className="size-9" />} title={t('verification.pending')} text={t('verification.pendingBody')} tone="pending" />;
-  }
-
-  return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
-      <section className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
-        <div className="mb-6 flex gap-2">{[1, 2, 3].map((number) => <div key={number} className={`h-2 flex-1 rounded-full ${number <= step ? 'bg-brand-600' : 'bg-slate-100'}`} />)}</div>
-
-        {step === 1 && (
-          <div>
-            <ShieldCheck className="size-10 text-brand-600" />
-            <h2 className="mt-4 text-2xl font-black">{t('verification.title')}</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Verify your seller identity for {sellerMarket.countryName}. Your document number is never displayed publicly.</p>
-            <label className="mt-6 block max-w-md">
-              <span className="mb-1.5 block text-sm font-bold">{sellerMarket.identityLabel}</span>
-              <Input value={identityNumber} onChange={(event) => setIdentityNumber(event.target.value)} placeholder={ID_PLACEHOLDER[sellerMarket.code] || `Enter ${sellerMarket.identityLabel}`} autoComplete="off" />
-            </label>
-            <p className="mt-2 text-xs text-slate-400">Your {sellerMarket.identityLabel} is stored and handled privately.</p>
-            <Button className="mt-6" disabled={identityNumber.trim().length < 5} onClick={() => setStep(2)}>{t('common.continue')}</Button>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div>
-            <h2 className="text-2xl font-black">{t('verification.confirm')}</h2>
-            <p className="mt-1 text-sm text-slate-500">{t('verification.confirmBody')}</p>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              <label><span className="mb-1.5 block text-sm font-bold">{t('verification.fullName')}</span><Input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" /></label>
-              <label><span className="mb-1.5 block text-sm font-bold">{t('verification.birthDate')}</span><Input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} /></label>
-            </div>
-            <div className="mt-6 flex gap-3"><Button variant="outline" onClick={() => setStep(1)}>{t('common.back')}</Button><Button disabled={!name.trim() || !birthDate} onClick={submit} loading={submitting} loadingText={t('verification.submitting')}>{t('verification.submit')}</Button></div>
-          </div>
-        )}
-
-        {step === 3 && <StatusCard icon={<Clock3 className="size-9" />} title={t('verification.pending')} text={t('verification.pendingBody')} tone="pending" />}
-      </section>
-
-      <aside className="h-fit rounded-3xl border bg-white p-5 shadow-sm">
-        <h3 className="font-black">{t('verification.why')}</h3>
-        <ul className="mt-4 space-y-4 text-sm text-slate-600">
-          {[t('verification.reason1'), t('verification.reason2'), t('verification.reason3')].map((reason) => <li key={reason} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-600" />{reason}</li>)}
-        </ul>
-        <div className="mt-5 text-xs leading-5 text-slate-600">{t('verification.disclaimer')}</div>
-      </aside>
-    </div>
-  );
+  const { market } = useMarket();
+  return (user?.countryCode || market.code) === 'BR' ? <BrazilVerification /> : <LegacyVerificationClient />;
 }
 
-function StatusCard({ icon, title, text, tone }: { icon: React.ReactNode; title: string; text: string; tone: 'success' | 'danger' | 'pending' }) {
-  const className = tone === 'success' ? 'bg-brand-50 text-brand-700' : tone === 'danger' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800';
-  return <div className={`rounded-3xl p-8 text-center ${className}`}><div className="mx-auto grid size-16 place-items-center rounded-full bg-white/70">{icon}</div><h2 className="mt-4 text-2xl font-black">{title}</h2><p className="mx-auto mt-2 max-w-xl text-sm leading-6 opacity-90">{text}</p></div>;
+function BrazilVerification() {
+  const { refreshSession } = useAuth();
+  const { locale } = useLocale();
+  const pt = locale === 'pt-BR';
+  const text = (br: string, en: string) => pt ? br : en;
+  const cache = useQueryClient();
+  const query = useQuery({ queryKey: ['seller-verification-overview'], queryFn: verificationService.getOverview, refetchOnWindowFocus: true });
+  const [cpf, setCpf] = useState('');
+  const [name, setName] = useState('');
+  const [birthDate, setBirthDate] = useState('');
+  const [detailsConsent, setDetailsConsent] = useState(false);
+  const [faceConsent, setFaceConsent] = useState(false);
+  const [handoffError, setHandoffError] = useState('');
+  const reload = () => Promise.all([
+    refreshSession(),
+    cache.invalidateQueries({ queryKey: ['seller-verification-overview'] }),
+    cache.invalidateQueries({ queryKey: ['seller-payment-account'] }),
+    cache.invalidateQueries({ queryKey: ['seller-verification'] }),
+  ]);
+  const submit = useMutation({
+    mutationFn: () => verificationService.submit({ identityNumber: cpf, identityType: 'cpf', countryCode: 'BR', fullName: name, birthDate, consent: detailsConsent }),
+    onSuccess: async () => { setCpf(''); await reload(); },
+  });
+  const refresh = useMutation({ mutationFn: verificationService.refresh, onSuccess: reload });
+  const start = useMutation({
+    mutationFn: () => verificationService.startPayments(faceConsent),
+    onSuccess: async (result) => {
+      await reload();
+      if (!result.verificationUrl) return;
+      try {
+        const url = new URL(result.verificationUrl);
+        if (url.protocol !== 'https:' || url.hostname !== 'verify.didit.me' || url.username || url.password || (url.port && url.port !== '443')) throw new Error();
+        window.location.assign(url.href);
+      } catch {
+        setHandoffError(text('Não foi possível abrir a verificação segura. Tente novamente.', 'The secure verification link could not be opened. Please try again.'));
+      }
+    },
+  });
+  const pendingId = query.data?.tier2?.status === 'pending' ? query.data.tier2.id : undefined;
+  const { mutate: refreshPending } = refresh;
+  useEffect(() => {
+    if (!pendingId) return;
+    const update = () => { if (document.visibilityState === 'visible') refreshPending(pendingId); };
+    update(); // Callback parameters never approve anyone; retrieve the provider result.
+    const timer = window.setInterval(update, 15_000);
+    document.addEventListener('visibilitychange', update);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', update); };
+  }, [pendingId, refreshPending]);
+
+  if (query.isLoading) return <p role="status">{text('Carregando verificação…', 'Loading verification…')}</p>;
+  if (query.isError || !query.data) return <div role="alert" className="rounded-2xl border bg-white p-6"><p>{userFacingError(query.error, locale)}</p><Button onClick={() => query.refetch()}>{text('Tentar novamente', 'Try again')}</Button></div>;
+  const { tier1, tier2, detailsAvailable, paymentsAvailable, paymentIdentityVerified } = query.data;
+  const verifiedDetails = tier1?.status === 'verified';
+  const detailsOpen = tier1?.status === 'pending' || tier1?.status === 'review';
+  const error = submit.error || start.error || refresh.error;
+  return <div className="space-y-5">
+    {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{userFacingError(error, locale)}</p>}
+    {handoffError && <p role="alert" className="text-red-700">{handoffError}</p>}
+    <section className="rounded-3xl border bg-white p-5 sm:p-7" aria-labelledby="details-heading">
+      <BadgeCheck className="size-9 text-brand-600" aria-hidden="true" />
+      <h2 id="details-heading" className="mt-3 text-xl font-black">{text('Nível 1 — Dados do vendedor', 'Tier 1 — Seller details')}</h2>
+      <p className="mt-2 text-sm text-slate-600">{text('Confirme seu nome, data de nascimento e CPF para obter o selo de dados verificados. Não é necessário enviar documento ou selfie nesta etapa.', 'Confirm your name, date of birth and CPF for the seller details badge. No document upload or selfie is needed for this step.')}</p>
+      <VerificationStatus value={tier1} pt={pt} />
+      {verifiedDetails && <p className="mt-3 text-sm text-brand-700">{text('Dados verificados', 'Details verified')} · {tier1.identityMasked}</p>}
+      {!verifiedDetails && !detailsOpen && detailsAvailable && <form className="mt-5 space-y-4" onSubmit={(event) => { event.preventDefault(); submit.mutate(); }}>
+        <label className="block text-sm font-bold">{text('Nome completo, como no CPF', 'Full legal name, as registered with your CPF')}<Input className="mt-1" value={name} onChange={e => setName(e.target.value)} maxLength={160} autoComplete="name" required /></label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-bold">CPF<Input className="mt-1" value={cpf} onChange={e => setCpf(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" maxLength={14} required /></label>
+          <label className="text-sm font-bold">{text('Data de nascimento', 'Date of birth')}<Input className="mt-1" type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} autoComplete="bday" required /></label>
+        </div>
+        <p className="text-xs text-slate-500">{text('Disponível para maiores de 18 anos. Seu CPF completo e sua data de nascimento não ficam públicos.', 'Available to adults aged 18 or older. Your full CPF and date of birth are never public.')}</p>
+        <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={detailsConsent} onChange={e => setDetailsConsent(e.target.checked)} required /><span>{text('Autorizo a consulta dos meus dados pela Didit para verificar meu cadastro, conforme a ', 'I consent to Didit checking my identity details as described in the ')}<Link href="/privacy" className="underline">{text('Política de Privacidade', 'Privacy Policy')}</Link>.</span></label>
+        <Button type="submit" disabled={!detailsConsent || submit.isPending} loading={submit.isPending}>{text('Verificar meus dados', 'Verify my details')}</Button>
+      </form>}
+      {!detailsAvailable && !verifiedDetails && <p className="mt-4 text-sm text-amber-800">{text('A verificação estará disponível em breve. Você não precisa reenviar seus dados agora.', 'Verification will be available soon. You do not need to resubmit your details now.')}</p>}
+    </section>
+    <section className="rounded-3xl border bg-white p-5 sm:p-7" aria-labelledby="payment-identity-heading">
+      <ShieldCheck className="size-9 text-brand-600" aria-hidden="true" />
+      <h2 id="payment-identity-heading" className="mt-3 text-xl font-black">{text('Nível 2 — Identidade para pagamentos', 'Tier 2 — Identity for payments')}</h2>
+      <p className="mt-2 text-sm text-slate-600">{text('Necessário apenas para receber pagamentos de anúncios pelo Marketlift. Faça uma selfie com prova de vida. Um documento aceito, como CNH ou CIN, poderá ser solicitado se a consulta não confirmar sua identidade.', 'Required only to receive listing payments through Marketlift. Take a selfie with a liveness check. An accepted document, such as a CNH or CIN, may be requested if the lookup cannot confirm your identity.')}</p>
+      <VerificationStatus value={tier2} pt={pt} />
+      {paymentIdentityVerified ? <div className="mt-4"><p className="text-sm text-brand-700">{text('Identidade verificada. A ativação e os requisitos de pagamento da Stripe continuam necessários.', 'Identity verified. Stripe payment activation and requirements still apply.')}</p><Link href="/selling/payments" className="mt-3 inline-block font-bold text-brand-700 underline">{text('Configurar pagamentos', 'Set up payments')}</Link></div> : <>
+        {!verifiedDetails && <p className="mt-4 text-sm font-semibold">{text('Conclua o Nível 1 primeiro.', 'Complete Tier 1 first.')}</p>}
+        {!paymentsAvailable && verifiedDetails && <p className="mt-4 text-sm text-amber-800">{text('A verificação para pagamentos estará disponível em breve.', 'Payment identity verification will be available soon.')}</p>}
+        {verifiedDetails && paymentsAvailable && tier2?.status !== 'review' && <div className="mt-4 space-y-4">
+          <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={faceConsent} onChange={e => setFaceConsent(e.target.checked)} /><span>{text('Autorizo a verificação de identidade e o tratamento biométrico pela Didit conforme a ', 'I consent to identity verification and biometric processing by Didit as described in the ')}<Link href="/privacy" className="underline">{text('Política de Privacidade', 'Privacy Policy')}</Link>.</span></label>
+          <Button disabled={!faceConsent || start.isPending} loading={start.isPending} onClick={() => start.mutate()}>{tier2?.verificationUrl ? text('Continuar verificação segura', 'Continue secure verification') : text('Verificar minha identidade', 'Verify my identity')}</Button>
+        </div>}
+        {tier2 && tier2.status !== 'rejected' && <Button variant="outline" className="mt-3" disabled={refresh.isPending} onClick={() => refresh.mutate(tier2.id)}>{text('Atualizar situação', 'Refresh status')}</Button>}
+      </>}
+    </section>
+    <p className="text-xs leading-5 text-slate-500">{text('A verificação confirma dados ou identidade; não garante a qualidade do anúncio nem elimina todos os riscos. Negocie com cuidado e mantenha conversas e pagamentos no Marketlift.', 'Verification confirms details or identity; it does not guarantee a listing or remove every risk. Trade carefully and keep conversations and payments on Marketlift.')}</p>
+  </div>;
+}
+
+function VerificationStatus({ value, pt }: { value: VerificationSubmission | null; pt: boolean }) {
+  if (!value) return null;
+  const messages = {
+    verified: pt ? 'Verificação aprovada.' : 'Verification approved.',
+    pending: pt ? 'Verificação em andamento. Continue a etapa segura ou atualize a situação.' : 'Verification in progress. Continue the secure step or refresh its status.',
+    review: pt ? 'Precisamos revisar sua verificação. Não envie outra solicitação enquanto aguarda. Se necessário, fale com o suporte.' : 'Your verification needs review. Please wait before submitting again, or contact support.',
+    rejected: pt ? 'Não foi possível concluir a verificação. Confira os dados e tente novamente. Se o problema continuar, fale com o suporte.' : 'Verification could not be completed. Check your details and try again, or contact support.',
+    not_verified: '',
+  };
+  return <p role="status" className={`mt-4 rounded-xl p-3 text-sm ${value.status === 'verified' ? 'bg-brand-50 text-brand-800' : 'bg-slate-50 text-slate-700'}`}>{messages[value.status]}</p>;
 }

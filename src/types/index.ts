@@ -2,6 +2,7 @@ export type ListingCondition = string;
 export type VerificationStatus =
   | "not_verified"
   | "pending"
+  | "review"
   | "verified"
   | "rejected";
 export type SellerType = "individual" | "business";
@@ -323,6 +324,8 @@ export interface SendMessagePayload {
 
 export interface VerificationSubmission {
   id: string;
+  tier?: number;
+  verificationUrl?: string;
   countryCode?: string;
   identityType?: string;
   identityMasked: string;

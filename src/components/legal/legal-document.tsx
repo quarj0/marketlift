@@ -362,7 +362,7 @@ const privacyEn: LegalCopy = {
     {
       title: "2. Personal data we may collect",
       bullets: [
-        "Account data: name, email, phone, authentication details and account preferences.",
+        "Account data: name, email, phone, authentication details and account preferences. If you choose Google sign-in, we receive your Google account identifier, name and verified email to create or authenticate your account. We retain the account identifier for future sign-ins, but do not retain Google access or refresh tokens or request access to Gmail, contacts or Drive. Google's processing is described at https://policies.google.com/privacy.",
         "Profile and listing data: seller profile, photos, descriptions, prices, location, category details and public contact choices.",
         "Marketplace activity: searches, saved listings, follows, reviews, messages, offers, reports, support requests and moderation history.",
         "Transaction data: order references, item snapshots, totals, payment status, refunds, disputes, delivery status and payout status.",
@@ -374,6 +374,8 @@ const privacyEn: LegalCopy = {
     {
       title: "3. Seller verification and identity data",
       paragraphs: [
+        "For Brazilian sellers, Tier 1 checks full legal name, date of birth and CPF through Didit. Marketlift retains the name, birth date, masked CPF, keyed identity fingerprint, consent time and verification outcome; it does not retain the full CPF in this flow. Tier 2 uses Didit to check liveness and identity ownership through an authoritative face check or an accepted document and face match. Didit processes the biometric capture and any requested identity document; Marketlift does not copy that media into the seller verification record. Provider retention follows the configured retention policy and applicable legal obligations. See Didit's privacy notice at https://didit.me/terms/privacy-policy.",
+        "Tier 2 is required to receive listing payments through Marketlift, together with Stripe's separate payment-account requirements. Tier 1 is not proof that the person submitting the details owns that identity, and neither tier guarantees a seller's conduct. Use the privacy contact below to ask about access, correction, deletion or withdrawal of consent; withdrawing consent can affect continued access to identity-dependent payment features.",
         "Seller onboarding may require CPF/CNPJ, legal name, birth date, identity documents, selfie or other verification information depending on the verification method and applicable provider requirements.",
         "Marketlift does not intentionally publish a seller's CPF, identity-document number, full banking details or verification documents. Verification information is used for identity, fraud prevention, trust, legal compliance and payment-account eligibility.",
         "Where a payment or identity provider collects verification information directly, that provider may process the information under its own privacy terms in addition to the processing necessary for Marketlift to receive verification results.",
@@ -509,7 +511,7 @@ const privacyPt: LegalCopy = {
     {
       title: "2. Dados pessoais que podemos coletar",
       bullets: [
-        "Dados da conta: nome, e-mail, telefone, dados de autenticação e preferências.",
+        "Dados da conta: nome, e-mail, telefone, dados de autenticação e preferências. Se você escolher entrar com o Google, recebemos o identificador da sua conta Google, nome e e-mail verificado para criar ou autenticar sua conta. Mantemos o identificador para os próximos acessos, mas não armazenamos tokens de acesso ou atualização do Google nem solicitamos acesso ao Gmail, contatos ou Drive. O tratamento realizado pelo Google é descrito em https://policies.google.com/privacy.",
         "Perfil e anúncios: perfil do vendedor, fotos, descrições, preços, localização, categoria e opções públicas de contato.",
         "Atividade no marketplace: buscas, salvos, seguidores, avaliações, mensagens, ofertas, denúncias, suporte e histórico de moderação.",
         "Dados de transação: referência do pedido, snapshot do item, valores, status do pagamento, reembolsos, disputas, entrega e repasse.",
@@ -521,6 +523,8 @@ const privacyPt: LegalCopy = {
     {
       title: "3. Verificação do vendedor e dados de identidade",
       paragraphs: [
+        "Para vendedores brasileiros, o Nível 1 confere nome legal completo, data de nascimento e CPF pela Didit. O Marketlift mantém nome, data de nascimento, CPF mascarado, identificador protegido por chave, horário do consentimento e resultado; não mantém o CPF completo neste fluxo. O Nível 2 verifica prova de vida e titularidade da identidade pela Didit, por comparação facial com fonte autorizada ou documento aceito e comparação facial. A Didit processa a captura biométrica e os documentos solicitados; o Marketlift não copia essas mídias para o registro de verificação do vendedor. A retenção no provedor segue a política configurada e as obrigações legais aplicáveis. Consulte a política da Didit em https://didit.me/terms/privacy-policy.",
+        "O Nível 2 é necessário para receber pagamentos de anúncios pelo Marketlift, além dos requisitos próprios da Stripe. O Nível 1 não prova que quem enviou os dados é titular da identidade, e nenhum nível garante a conduta do vendedor. Use o contato de privacidade abaixo para solicitar acesso, correção, exclusão ou revogação do consentimento; a revogação pode afetar o acesso a pagamentos que dependem da verificação.",
         "A ativação de vendedor pode exigir CPF/CNPJ, nome legal, data de nascimento, documento de identidade, selfie ou outras informações de verificação, conforme o método e os requisitos do provedor aplicável.",
         "O Marketlift não publica intencionalmente CPF, número completo de documento, dados bancários completos ou documentos de verificação. Esses dados são usados para identidade, prevenção a fraude, confiança, conformidade legal e elegibilidade de contas de pagamento.",
         "Quando um provedor de pagamento ou identidade coleta dados diretamente, ele poderá tratá-los conforme sua própria política de privacidade, além do tratamento necessário para que o Marketlift receba os resultados da verificação.",

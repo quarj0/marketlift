@@ -186,6 +186,8 @@ export type ApiMessage = {
 
 export type ApiVerification = {
   id: string;
+  tier?: number;
+  verificationUrl?: string | null;
   identityCountryCode?: string | null;
   identityType?: string | null;
   identityMasked?: string | null;
@@ -558,6 +560,8 @@ export function mapMessage(raw: ApiMessage): Message {
 export function mapVerification(raw: ApiVerification): VerificationSubmission {
   return {
     id: String(raw.id),
+    tier: raw.tier || 1,
+    verificationUrl: raw.verificationUrl || undefined,
     countryCode: raw.identityCountryCode || undefined,
     identityType: raw.identityType || undefined,
     identityMasked: raw.identityMasked || raw.cpfMasked || "",
@@ -569,6 +573,8 @@ export function mapVerification(raw: ApiVerification): VerificationSubmission {
         ? "verified"
         : raw.status === "rejected"
           ? "rejected"
+          : raw.status === "review"
+            ? "review"
           : "pending",
     submittedAt: raw.submittedAt,
     providerResult: raw.providerResult || undefined,

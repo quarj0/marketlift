@@ -3,52 +3,39 @@ import { mapVerification, type ApiVerification } from '@/lib/api-mappers';
 
 const VERIFICATION_FIELDS = `
   id sellerId sellerName identityCountryCode identityType identityMasked cpfMasked legalName birthDate documentType
+  tier verificationUrl
   documentFrontUrl documentBackUrl selfieUrl status riskLevel riskFlags
   automatedChecks providerResult submittedAt reviewStartedAt decidedAt decisionNote
 `;
 
-export type VerificationAttempt = {
-  id: string;
-  status: string;
-  verificationUrl?: string | null;
-  providerResult?: string | null;
-};
-export type VerificationOverview = {
-  tier1?: VerificationAttempt | null;
-  tier2?: VerificationAttempt | null;
-  detailsAvailable: boolean;
-  paymentsAvailable: boolean;
-  paymentIdentityVerified: boolean;
-};
-const ATTEMPT_FIELDS = 'id status verificationUrl providerResult';
-
 export const verificationService = {
   async getOverview() {
-    const data = await graphqlRequest<{ sellerVerificationOverview: VerificationOverview }>(`
-      query SellerVerificationOverview {
-        sellerVerificationOverview {
-          tier1 { ${ATTEMPT_FIELDS} } tier2 { ${ATTEMPT_FIELDS} }
-          detailsAvailable paymentsAvailable paymentIdentityVerified
-        }
-      }
-    `);
-    return data.sellerVerificationOverview;
+    const data = await graphqlRequest<{ sellerVerificationOverview: {
+      tier1: ApiVerification | null; tier2: ApiVerification | null;
+      detailsAvailable: boolean; paymentsAvailable: boolean; paymentIdentityVerified: boolean;
+    } }>(`query SellerVerificationOverview { sellerVerificationOverview {
+      tier1 { ${VERIFICATION_FIELDS} } tier2 { ${VERIFICATION_FIELDS} }
+      detailsAvailable paymentsAvailable paymentIdentityVerified
+    } }`);
+    const value = data.sellerVerificationOverview;
+    return { ...value, tier1: value.tier1 ? mapVerification(value.tier1) : null,
+      tier2: value.tier2 ? mapVerification(value.tier2) : null };
   },
-  async startPaymentIdentity(consent: boolean) {
-    const data = await graphqlRequest<{ startPaymentIdentityVerification: VerificationAttempt }>(`
-      mutation StartPaymentIdentityVerification($consent: Boolean!) {
-        startPaymentIdentityVerification(consent: $consent) { ${ATTEMPT_FIELDS} }
-      }
-    `, { consent });
-    return data.startPaymentIdentityVerification;
+
+  async startPayments(consent: boolean) {
+    const data = await graphqlRequest<{ startPaymentIdentityVerification: ApiVerification }>(`
+      mutation StartPaymentIdentity($consent: Boolean!) {
+        startPaymentIdentityVerification(consent: $consent) { ${VERIFICATION_FIELDS} }
+      }`, { consent });
+    return mapVerification(data.startPaymentIdentityVerification);
   },
+
   async refresh(id: string) {
-    const data = await graphqlRequest<{ refreshSellerVerification: VerificationAttempt }>(`
+    const data = await graphqlRequest<{ refreshSellerVerification: ApiVerification }>(`
       mutation RefreshSellerVerification($id: ID!) {
-        refreshSellerVerification(id: $id) { ${ATTEMPT_FIELDS} }
-      }
-    `, { id });
-    return data.refreshSellerVerification;
+        refreshSellerVerification(id: $id) { ${VERIFICATION_FIELDS} }
+      }`, { id });
+    return mapVerification(data.refreshSellerVerification);
   },
   async getStatus() {
     const data = await graphqlRequest<{ mySellerVerification: ApiVerification | null }>(`
@@ -71,7 +58,7 @@ export const verificationService = {
         countryCode: input.countryCode,
         legalName: input.fullName,
         birthDate: input.birthDate,
-        consent: input.consent ?? false,
+        consent: input.consent || false,
       },
     });
     return mapVerification(data.submitSellerVerification);
