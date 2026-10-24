@@ -17,6 +17,6 @@ export function ListingPromotionBadges({ listing, className = "" }: {
   ].filter((badge) => badge.active);
   if (!badges.length) return null;
   return <div className={`flex flex-wrap gap-1 ${className}`}>
-    {badges.map((badge) => <span key={badge.label} className={`rounded-md px-2 py-1 text-[10px] font-bold leading-tight shadow-sm ${badge.color}`}>{badge.label}</span>)}
+    {badges.map((badge) => <span key={badge.label} className={`min-w-0 max-w-full rounded-md px-2 py-1 [overflow-wrap:anywhere] text-[10px] font-bold leading-tight shadow-sm ${badge.color}`}>{badge.label}</span>)}
   </div>;
 }

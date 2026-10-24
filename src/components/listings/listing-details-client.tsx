@@ -393,13 +393,15 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
             <article className="mt-4 rounded-xl border bg-white p-4 sm:p-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <ListingPromotionBadges listing={listing} />
                   <h1 className="mt-2 text-xl font-black leading-tight text-slate-950 sm:text-2xl">
                     {listing.title}
                   </h1>
-                  <p className="mt-2 text-2xl font-black text-brand-700">
-                    {formatMoney(listing.price)}
-                  </p>
+                  <div className="mt-2 flex items-center gap-3">
+                    <p className="text-2xl font-black text-brand-700">
+                      {formatMoney(listing.price)}
+                    </p>
+                    <ListingPromotionBadges listing={listing} className="min-w-0 justify-end text-right" />
+                  </div>
                 </div>
                 {hydrated && !isOwnListing && <Button
                   variant="outline"

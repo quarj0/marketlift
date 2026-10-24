@@ -222,11 +222,13 @@ export default function SellerListings() {
                           <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-600">
                             {t(`selling.status.${listing.status}`)}
                           </span>
-                          <ListingPromotionBadges listing={listing} />
                         </div>
-                        <p className="mt-1 text-sm font-black text-brand-700">
-                          {formatMoney(listing.price)}
-                        </p>
+                        <div className="mt-1 flex items-start justify-between gap-2">
+                          <p className="shrink-0 text-sm font-black text-brand-700">
+                            {formatMoney(listing.price)}
+                          </p>
+                          <ListingPromotionBadges listing={listing} className="min-w-0 justify-end text-right" />
+                        </div>
                         <p className="mt-1.5 text-[11px] leading-5 text-slate-500 sm:text-xs">
                           {t("selling.listings.stats", {
                             views: listing.views,

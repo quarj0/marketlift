@@ -114,13 +114,15 @@ export function ListingCard({
             )}
           </button>}
 
-          <ListingPromotionBadges listing={listing} className="pointer-events-none absolute bottom-2 left-2 right-2" />
         </div>
 
         <div className="p-2.5 sm:p-3">
-          <p className="text-base font-black tracking-tight text-slate-950 sm:text-lg">
-            {formatMoney(listing.price)}
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="shrink-0 text-base font-black tracking-tight text-slate-950 sm:text-lg">
+              {formatMoney(listing.price)}
+            </p>
+            <ListingPromotionBadges listing={listing} className="min-w-0 justify-end text-right" />
+          </div>
           <Link
             href={`/listing/${listing.slug}`}
             className={`mt-1 line-clamp-2 block font-semibold leading-5 text-slate-800 hover:text-brand-700 ${list ? "text-base" : "min-h-9 text-xs sm:min-h-10 sm:text-sm"}`}
