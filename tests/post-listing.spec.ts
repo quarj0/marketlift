@@ -33,6 +33,7 @@ test('seller can complete and submit a service listing from the posting form', a
   await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
   await page.getByRole('button', { name: /Continuar|Continue/, exact: true }).click();
   await page.locator('textarea[name="description"]').fill('TEST ONLY: checking that a seller can submit a complete listing through the posting form.');
+  await page.getByRole('button', { name: /Continuar|Continue/, exact: true }).click();
   await page.getByRole('button', { name: /Publicar anúncio|Publish listing|Post ad/ }).click();
   await expect.poll(() => submissions.length).toBe(1);
   await expect(page.getByRole('heading', { name: /publicado|published/i })).toBeVisible();
@@ -84,6 +85,7 @@ for (const directStorageBlocked of [false, true]) {
     await next.click();
     await page.locator('textarea[name="description"]').fill('TEST ONLY: checking a product listing with three photos through the upload and publish flow.');
     await page.locator('input[name="price"]').fill('50');
+    await page.getByRole('button', { name: /Continuar|Continue/, exact: true }).click();
     await page.getByRole('button', { name: /Publicar anúncio|Publish listing|Post ad/ }).click();
     await expect.poll(() => submissions.length).toBe(1);
     await expect(page.getByRole('heading', { name: /publicado|published/i })).toBeVisible();

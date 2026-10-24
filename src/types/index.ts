@@ -140,6 +140,8 @@ export interface Category {
   icon: string;
   imageUrl?: string;
   active?: boolean;
+  minimumImages?: number;
+  searchKeywords?: string[];
   subcategories?: Category[];
 }
 

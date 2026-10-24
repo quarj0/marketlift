@@ -189,7 +189,7 @@ export default function NewListingPage() {
   const { user } = useAuth();
   const { t, tr, locale, categoryName: localizedCategoryName } = useLocale();
   const { market, formatMoney, listingMediaPolicy } = useMarket();
-  const steps = [t('selling.new.step.basic'), t('selling.new.step.review')];
+  const steps = locale === 'pt-BR' ? ['Item e fotos', 'Detalhes e preço', 'Revisar'] : ['Item and photos', 'Details and price', 'Review'];
   const schema = useMemo(() => z.object({
     category: z.string().min(1, t('selling.new.validation.category')),
     title: z.string().min(8, t('selling.new.validation.title')).max(90),
@@ -315,6 +315,23 @@ export default function NewListingPage() {
   };
 
   const next = async () => {
+    if (step === 1) {
+      const valid = await form.trigger(['description', 'price', 'condition']);
+      if (!valid || !categoryConfig) return;
+      if (categoryConfig.pricing.mode === 'required' && Number(form.getValues('price')) <= 0) {
+        form.setError('price', { type: 'manual', message: t('selling.new.validation.pricePositive') });
+        return;
+      }
+      const errors = validateCategoryAttributes(categoryConfig, attributes, t, tr);
+      setAttributeErrors(errors);
+      if (Object.keys(errors).length) {
+        document.getElementById(`category-field-${Object.keys(errors)[0]}`)?.focus();
+        return;
+      }
+      setStep(2);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     const valid = await form.trigger(['title', 'category', 'state', 'city', 'district']);
     if (!valid) return;
     if (photos.length < minPhotos) {
@@ -501,7 +518,7 @@ export default function NewListingPage() {
   };
 
   const submit = form.handleSubmit((data) => {
-    if (step !== 1) return;
+    if (step !== 2) return;
     if (photos.length < minPhotos) {
       setPhotoError(t('selling.new.validation.minimumPhotosPublish', { count: minPhotos }));
       setStep(0);
@@ -633,6 +650,7 @@ export default function NewListingPage() {
                   <h2 className="mt-5 text-sm font-bold">{t('selling.new.chooseCategory')} <span aria-hidden="true" className="text-red-600">*</span></h2>
                   <CategoryPicker
                     categories={categories}
+                    title={values.title}
                     selectedId={values.category}
                     onSelect={chooseCategory}
                     categoryName={localizedCategoryName}
@@ -773,7 +791,7 @@ export default function NewListingPage() {
                   <p className="mt-1 text-sm text-slate-500">{t('selling.new.photosBody')}</p>
                   <p className="mt-2 text-xs font-semibold text-slate-500">
                     {minPhotos > 0
-                      ? t('selling.new.photoRequirements', { minimum: minPhotos, width: MIN_PHOTO_WIDTH })
+                      ? (locale === 'pt-BR' ? `Este item precisa de pelo menos ${minPhotos} foto${minPhotos === 1 ? '' : 's'} nítida${minPhotos === 1 ? '' : 's'} (mínimo ${MIN_PHOTO_WIDTH}px). Mostre ângulos diferentes e eventuais defeitos.` : `This item needs at least ${minPhotos} clear photo${minPhotos === 1 ? '' : 's'} (minimum ${MIN_PHOTO_WIDTH}px). Show different views and any defects.`)
                       : locale === 'pt-BR' ? 'Fotos opcionais nesta categoria.' : 'Photos are optional for this category.'}
                   </p>
                   {photoError && (
@@ -878,8 +896,8 @@ export default function NewListingPage() {
                 </section>
               )}
 
-              {step === 1 && (
-                <section className="mt-8 border-t pt-8">
+              {step === 2 && (
+                <section>
                   <h2 className="text-xl font-black">{t('selling.new.reviewTitle')}</h2>
                   <div className="mt-5 overflow-hidden rounded-2xl border">
                     <div className="grid md:grid-cols-[280px_1fr]">
@@ -942,8 +960,8 @@ export default function NewListingPage() {
                 <Button type="button" variant="outline" disabled={step === 0 || mutation.isPending} onClick={() => setStep((current) => Math.max(0, current - 1))}>
                   <ArrowLeft className="size-4" /> {t('common.back')}
                 </Button>
-                {step < 1 && (
-                  <Button type="button" disabled={mutation.isPending || categoryQuery.isLoading || !canContinue} onClick={next}>
+                {step < 2 && (
+                  <Button type="button" disabled={mutation.isPending || categoryQuery.isLoading || (step === 0 && !canContinue)} onClick={next}>
                     {t('common.continue')} <ArrowRight className="size-4" />
                   </Button>
                 )}

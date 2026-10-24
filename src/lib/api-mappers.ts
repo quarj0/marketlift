@@ -81,6 +81,8 @@ export type ApiCategorySummary = {
   icon?: string | null;
   imageUrl?: string | null;
   active?: boolean | null;
+  minimumImages?: number | null;
+  searchKeywords?: string[] | null;
   subcategories?: ApiCategorySummary[] | null;
 };
 
@@ -90,6 +92,8 @@ export type ApiCategory = {
   icon?: string | null;
   imageUrl?: string | null;
   active?: boolean | null;
+  minimumImages?: number | null;
+  searchKeywords?: string[] | null;
   subcategories?: ApiCategorySummary[] | null;
   schemaVersion?: number | null;
   description?: string | null;
@@ -389,6 +393,8 @@ function mapCategorySummary(raw: ApiCategorySummary): Category {
     icon: raw.icon || "Tag",
     imageUrl: raw.imageUrl ? resolveApiUrl(raw.imageUrl) : undefined,
     active: raw.active !== false,
+    minimumImages: raw.minimumImages ?? undefined,
+    searchKeywords: raw.searchKeywords ?? [],
     subcategories: (raw.subcategories || [])
       .filter((child) => child.active !== false)
       .map(mapCategorySummary),
@@ -404,6 +410,8 @@ export function mapCategory(raw: ApiCategory): CategoryConfiguration {
     schemaVersion: Number(raw.schemaVersion || 1),
     description: raw.description || "",
     active: raw.active !== false,
+    minimumImages: raw.minimumImages ?? undefined,
+    searchKeywords: raw.searchKeywords ?? [],
     subcategories: (raw.subcategories || [])
       .filter((sub) => sub.active !== false)
       .map(mapCategorySummary),

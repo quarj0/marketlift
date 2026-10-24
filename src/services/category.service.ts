@@ -3,9 +3,20 @@ import { mapCategory, type ApiCategory } from "@/lib/api-mappers";
 import { CATEGORY_FIELDS } from "@/lib/graphql-fragments";
 import type { CategoryConfiguration } from "@/types";
 
+// During a rolling backend release, older schemas lack posting metadata.
+// Keep discovery working until the API has been upgraded.
+async function categoryRequest<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
+  try {
+    return await graphqlRequest<T>(query, variables);
+  } catch (error) {
+    if (!(error instanceof Error) || !/Cannot query field ["'](?:minimumImages|searchKeywords)["']/.test(error.message)) throw error;
+    return graphqlRequest<T>(query.replace(/\b(?:minimumImages|searchKeywords)\b/g, ''), variables);
+  }
+}
+
 export const categoryService = {
   async getCategories() {
-    const data = await graphqlRequest<{ categories: ApiCategory[] }>(
+    const data = await categoryRequest<{ categories: ApiCategory[] }>(
       `query Categories { categories { ${CATEGORY_FIELDS} } }`,
     );
     return data.categories.map(mapCategory);
@@ -14,7 +25,7 @@ export const categoryService = {
   async getConfiguration(
     categoryId: string,
   ): Promise<CategoryConfiguration | null> {
-    const data = await graphqlRequest<{ category: ApiCategory | null }>(
+    const data = await categoryRequest<{ category: ApiCategory | null }>(
       `query Category($id: String!) { category(id: $id) { ${CATEGORY_FIELDS} } }`,
       { id: categoryId },
     );
