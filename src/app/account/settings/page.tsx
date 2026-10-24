@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
 import { accountService } from "@/services/account.service";
+import { webPushErrorMessage } from "@/lib/web-push-errors";
 import { webPushService } from "@/services/web-push.service";
 import type { AccountSettings } from "@/types";
 
@@ -118,7 +119,8 @@ function SettingsForm({
 }) {
   const queryClient = useQueryClient();
   const { t, locale, setLocale } = useLocale();
-  const { market } = useMarket();
+  const { market, capabilities } = useMarket();
+  const pushConfigured = capabilities?.webPush?.enabled !== false;
 
   const [form, setForm] = useState<AccountSettings>(initialSettings);
   const [saved, setSaved] = useState(false);
@@ -221,6 +223,7 @@ function SettingsForm({
 
     try {
       if (value) {
+        if (!pushConfigured) throw new Error("Web Push is not configured on the Marketlift API.");
         await webPushService.enable();
       }
 
@@ -231,16 +234,7 @@ function SettingsForm({
       await refreshPushDeviceStatus(false);
     } catch (error) {
       setForm((current) => ({ ...current, [key]: previous }));
-      const message = error instanceof Error ? error.message.toLowerCase() : "";
-      setNotificationNotice(
-        locale === "pt-BR"
-          ? message.includes("permission")
-            ? "As notificações estão bloqueadas neste navegador. Permita notificações nas configurações do site e tente novamente."
-            : "Não foi possível ativar as notificações neste dispositivo. Tente novamente."
-          : message.includes("permission")
-            ? "Notifications are blocked in this browser. Allow them in the site settings and try again."
-            : "Browser notifications could not be enabled on this device. Please try again.",
-      );
+      setNotificationNotice(webPushErrorMessage(error, locale));
       await refreshPushDeviceStatus(false);
     } finally {
       setPending(key, false);
@@ -255,16 +249,7 @@ function SettingsForm({
       await webPushService.enable();
       await refreshPushDeviceStatus(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message.toLowerCase() : "";
-      setNotificationNotice(
-        locale === "pt-BR"
-          ? message.includes("permission")
-            ? "As notificações estão bloqueadas neste navegador. Altere a permissão do site nas configurações do navegador."
-            : "Não foi possível registrar este dispositivo para notificações."
-          : message.includes("permission")
-            ? "Notifications are blocked in this browser. Change this site's notification permission in your browser settings."
-            : "This device could not be registered for browser notifications.",
-      );
+      setNotificationNotice(webPushErrorMessage(error, locale));
     } finally {
       setPending("pushDevice", false);
     }
@@ -363,6 +348,7 @@ function SettingsForm({
           />
         </div>
 
+        {!pushConfigured && <p className="mt-3 text-xs text-amber-800" role="status">{locale === 'pt-BR' ? 'As notificações deste dispositivo ainda não estão configuradas no servidor. Suas preferências foram mantidas.' : 'Device notifications are not configured on the server yet. Your preferences have been kept.'}</p>}
         {notificationNotice && (
           <p className="mt-3 text-xs font-medium text-slate-600" role="status">
             {notificationNotice}
@@ -403,7 +389,7 @@ function SettingsForm({
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={isPending("pushDevice")}
+                  disabled={isPending("pushDevice") || !pushConfigured}
                   onClick={() => void enablePushOnThisDevice()}
                 >
                   {locale === "pt-BR" ? "Ativar neste dispositivo" : "Enable on this device"}
