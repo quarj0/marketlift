@@ -615,7 +615,7 @@ export default function NewListingPage() {
           <p className="mt-1 text-slate-500">{t('selling.new.body')}</p>
         </div>
 
-        <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
           <div className="min-w-0 max-w-xl">
             <div className="mb-3 flex items-center justify-between gap-3">

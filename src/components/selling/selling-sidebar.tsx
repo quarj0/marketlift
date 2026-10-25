@@ -98,11 +98,11 @@ export function SellingSidebar() {
 
   return (
     <>
-      <div className="lg:hidden">
+      <div className="min-w-0 lg:hidden">
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3 text-left shadow-sm focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3 text-left shadow-sm focus-visible:ring-2 focus-visible:ring-brand-500"
           aria-haspopup="dialog"
           aria-expanded={open}
         >

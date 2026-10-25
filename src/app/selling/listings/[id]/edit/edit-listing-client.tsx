@@ -191,7 +191,7 @@ export function EditListingClient() {
           <p className="mt-1 text-slate-500">{t("selling.edit.body")}</p>
         </div>
 
-        <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
 
           {listingQuery.isLoading ? (
@@ -210,7 +210,7 @@ export function EditListingClient() {
               </Button>
             </section>
           ) : (
-            <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-4">
+            <section className="min-w-0 rounded-2xl border bg-white p-5 shadow-sm sm:p-4">
               <div className="mb-5 space-y-2">
                 <h2 className="text-sm font-bold">{locale === "pt-BR" ? "Categoria" : "Category"}</h2>
                 <CategoryPicker categories={categoriesQuery.data ?? []} title={form.title} selectedId={activeCategoryId} selectedLabel={categoryQuery.data ? categoryName(categoryQuery.data.id, categoryQuery.data.name) : undefined} categoryName={categoryName} onSelect={(id) => {

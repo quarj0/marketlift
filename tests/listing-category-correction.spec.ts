@@ -133,3 +133,30 @@ test('save button tolerates translation replacing its text node', async ({ page 
   await expect.poll(() => state.updates.length).toBe(2);
   expect(errors).toEqual([]);
 });
+
+for (const width of [320, 360, 412]) {
+  test(`long category paths do not widen the editor at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({width, height: 915});
+    await setup(page);
+    await page.route('http://127.0.0.1:8123/graphql/**', async route => {
+      const query = route.request().postDataJSON()?.query || '';
+      if (query.includes('query Categories {')) {
+        const leaf = {id:'other',name:'Flash drives and portable storage accessories',active:true,subcategories:[]};
+        const storage = {id:'storage-test',name:'Storage devices and accessories',active:true,subcategories:[leaf]};
+        const computers = {id:'computers-test',name:'Computers and computer accessories',active:true,subcategories:[storage]};
+        return respond(route,{data:{categories:[computers]}});
+      }
+      return route.fallback();
+    });
+    await page.goto('/selling/listings/drive/edit');
+    const category = page.getByRole('button',{name:/Computers and computer accessories.*Storage devices/});
+    await expect(category).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await category.click();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.getByRole('button',{name:/Fechar categorias|Close categories/}).click();
+    await page.getByRole('textbox',{name:/^(Título|Title)$/}).focus();
+    expect(await page.evaluate(()=>window.scrollX)).toBe(0);
+    await page.screenshot({path:test.info().outputPath('category-width.png')});
+  });
+}

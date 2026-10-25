@@ -94,15 +94,15 @@ export function CategoryPicker({ categories, title = "", selectedId, selectedLab
   }
 
   return (
-    <div className="relative mt-3" ref={container}>
+    <div className="relative mt-3 min-w-0 max-w-full" ref={container}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls="marketlift-category-options"
         onClick={toggle}
-        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-left text-sm shadow-sm transition hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+        className="flex min-h-12 w-full min-w-0 max-w-full items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-left text-sm shadow-sm transition hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
       >
-        <span className={selected ? "min-w-0 truncate font-semibold text-slate-900" : "text-slate-500"}>{label}</span>
+        <span title={label} className={selected || selectedLabel ? "min-w-0 flex-1 truncate font-semibold text-slate-900" : "text-slate-500"}>{label}</span>
         <ChevronDown className={`size-4 shrink-0 text-slate-500 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 
@@ -120,7 +120,7 @@ export function CategoryPicker({ categories, title = "", selectedId, selectedLab
       {open && (
         <div
           id="marketlift-category-options"
-          className="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+          className="absolute z-30 mt-2 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
         >
           <div className="flex items-center gap-2 border-b border-slate-100 p-3">
             <Search className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
