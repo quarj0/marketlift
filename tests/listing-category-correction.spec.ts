@@ -75,3 +75,36 @@ test("missing edit fields explain why saving is blocked", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: /bairro|neighborhood/ })).toBeVisible();
   expect(state.updates).toHaveLength(0);
 });
+
+for (const width of [360, 412]) {
+  test(`Chrome mobile editor stays readable and clear of navigation at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 915 });
+    await setup(page);
+    await page.goto('/selling/listings/drive/edit');
+    const title = page.getByRole('textbox', { name: /^(Título|Title)$/ });
+    await expect(title).toBeVisible();
+    await expect(page.locator('header')).toHaveCSS('position', 'relative');
+    await expect(page.locator('header')).toHaveCSS('backdrop-filter', 'none');
+    await expect(title).toHaveCSS('font-size', '16px');
+    await expect(page.getByRole('combobox', { name: /^(Country|País)$/ })).toHaveCSS('font-size', '16px');
+    await expect(page.locator('nav.fixed.bottom-0')).toHaveCount(0);
+    await title.focus();
+    await title.fill('Flash drive edited on Chrome');
+    await page.screenshot({ path: test.info().outputPath('mobile-editor.png'), fullPage: true });
+    await page.getByRole('button', { name: /Salvar alterações|Save changes/ }).scrollIntoViewIfNeeded();
+    expect(await page.locator('header').evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+test('existing category remains named when the category tree is unavailable', async ({ page }) => {
+  await setup(page);
+  await page.route('http://127.0.0.1:8123/graphql/**', async route => {
+    const query = route.request().postDataJSON()?.query || '';
+    if (query.includes('query Categories {')) return respond(route, { data: { categories: [] } });
+    return route.fallback();
+  });
+  await page.goto('/selling/listings/drive/edit');
+  await expect(page.getByRole('button', { name: /^(Other|Outro|Outros)$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Choose a category|Selecione a categoria/ })).toHaveCount(0);
+});

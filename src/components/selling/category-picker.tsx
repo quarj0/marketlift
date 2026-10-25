@@ -13,6 +13,7 @@ type Props = {
   categories: Category[];
   title?: string;
   selectedId?: string;
+  selectedLabel?: string;
   onSelect: (categoryId: string) => void;
   categoryName: (id: string, name: string) => string;
 };
@@ -25,7 +26,7 @@ function normalize(value: string) {
  * Compact, in-form category selector. Only roots use small icons;
  * child categories are plain text, without repeated or misleading photos.
  */
-export function CategoryPicker({ categories, title = "", selectedId, onSelect, categoryName }: Props) {
+export function CategoryPicker({ categories, title = "", selectedId, selectedLabel, onSelect, categoryName }: Props) {
   const { locale } = useLocale();
   const pt = locale === "pt-BR";
   const [open, setOpen] = useState(false);
@@ -40,7 +41,7 @@ export function CategoryPicker({ categories, title = "", selectedId, onSelect, c
   const selected = selectedPath.at(-1);
   const label = selected
     ? selectedPath.map((cat) => categoryName(cat.id, cat.name)).join(" / ")
-    : pt ? "Selecione a categoria" : "Choose a category";
+    : selectedLabel || (pt ? "Selecione a categoria" : "Choose a category");
   const options = path.at(-1)?.subcategories ?? categories;
   const suggested = useMemo(() => suggestCategories(categories, title, categoryName), [categories, title, categoryName]);
   const results = useMemo(() => {

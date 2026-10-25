@@ -31,7 +31,9 @@ export function MobileNav() {
     pathname.startsWith('/register') ||
     pathname.startsWith('/verify') ||
     pathname.startsWith('/forgot-password') ||
-    pathname.startsWith('/reset-password');
+    pathname.startsWith('/reset-password') ||
+    pathname === '/selling/listings/new' ||
+    /^\/selling\/listings\/[^/]+\/edit$/.test(pathname);
 
   if (!authReady || !isAuthenticated || hidden) return null;
 
@@ -51,7 +53,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label={t('mobile.navigation')}
-      className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t bg-white/98 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t bg-white px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(15,23,42,0.08)] lg:hidden"
     >
       {items.map(({ href, label, icon: Icon, primary }) => {
         const active = href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);

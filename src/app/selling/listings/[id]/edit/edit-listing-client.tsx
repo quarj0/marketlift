@@ -213,7 +213,7 @@ export function EditListingClient() {
             <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-4">
               <div className="mb-5 space-y-2">
                 <h2 className="text-sm font-bold">{locale === "pt-BR" ? "Categoria" : "Category"}</h2>
-                <CategoryPicker categories={categoriesQuery.data ?? []} title={form.title} selectedId={activeCategoryId} categoryName={categoryName} onSelect={(id) => {
+                <CategoryPicker categories={categoriesQuery.data ?? []} title={form.title} selectedId={activeCategoryId} selectedLabel={categoryQuery.data ? categoryName(categoryQuery.data.id, categoryQuery.data.name) : undefined} categoryName={categoryName} onSelect={(id) => {
                   if (id === activeCategoryId) return;
                   setSelectedCategoryId(id);
                   setCategoryConfirmed(false);
