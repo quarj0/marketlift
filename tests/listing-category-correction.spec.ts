@@ -108,3 +108,28 @@ test('existing category remains named when the category tree is unavailable', as
   await expect(page.getByRole('button', { name: /^(Other|Outro|Outros)$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Choose a category|Selecione a categoria/ })).toHaveCount(0);
 });
+
+test('save button tolerates translation replacing its text node', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const state = await setup(page);
+  await page.goto('/selling/listings/drive/edit');
+  const save = page.getByRole('button', { name: /Salvar alterações|Save changes/ });
+  await expect(save).toBeEnabled();
+  await save.evaluate(button => {
+    const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    while (walker.nextNode()) if (walker.currentNode.textContent?.trim()) nodes.push(walker.currentNode as Text);
+    for (const node of nodes) {
+      const translated = document.createElement('font');
+      translated.textContent = node.textContent;
+      node.replaceWith(translated);
+    }
+  });
+  await save.click();
+  await expect(page.getByText(/Alterações salvas|Changes saved/)).toBeVisible();
+  expect(state.updates).toHaveLength(1);
+  await save.click();
+  await expect.poll(() => state.updates.length).toBe(2);
+  expect(errors).toEqual([]);
+});

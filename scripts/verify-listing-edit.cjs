@@ -23,6 +23,18 @@ const fixture = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
     if (await optional.count() && await optional.locator('..').getAttribute('open') === null) await optional.click();
     await edit();
     const responsePromise = page.waitForResponse(r => r.url().includes('/graphql/') && (r.request().postData() || '').includes('mutation UpdateListing'), {timeout:20000});
+    if (process.env.MARKETLIFT_EDIT_SIMULATE_TRANSLATION === '1') {
+      await save().evaluate(button => {
+        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) if (walker.currentNode.textContent?.trim()) nodes.push(walker.currentNode);
+        for (const node of nodes) {
+          const translated = document.createElement('font');
+          translated.textContent = node.textContent;
+          node.replaceWith(translated);
+        }
+      });
+    }
     await save().click();
     const response = await responsePromise;
     const payload = await response.json();
