@@ -330,8 +330,8 @@ export function MarketplaceHeader() {
           </DialogDescription>
 
           {user ? (
-            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
-              <span className="grid size-11 place-items-center rounded-full bg-brand-600 text-sm font-black text-white">
+            <div className="mt-4 flex items-center gap-3 border-b border-slate-100 pb-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-black text-white">
                 {initials}
               </span>
               <div className="min-w-0 flex-1">
@@ -354,18 +354,18 @@ export function MarketplaceHeader() {
             </div>
           )}
 
-          <div className="mt-4 rounded-2xl bg-slate-50 p-2">
+          <div className="mt-2 border-b border-slate-100 pb-2">
             <LocationSelector value={location} onChange={setLocation} />
           </div>
 
           <nav
-            className={`mt-5 grid gap-2 ${user ? "grid-cols-2" : "grid-cols-1"}`}
+            className="mt-4 flex flex-col gap-1"
             aria-label={t("nav.openMenu")}
           >
             <Link
               href="/search"
               onClick={() => setMenuOpen(false)}
-              className="flex min-h-12 items-center rounded-xl border px-4 py-3 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
+              className="flex min-h-11 items-center rounded-lg px-3 py-2 hover:bg-slate-50 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
             >
               {t("nav.browseMarketplace")}
             </Link>
@@ -374,7 +374,7 @@ export function MarketplaceHeader() {
               <Link
                 href="/account/saved"
                 onClick={() => setMenuOpen(false)}
-                className="flex min-h-20 items-start justify-between gap-3 rounded-2xl border p-4 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
+                className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-slate-50 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
               >
                 <span>{t("nav.saved")}</span>
 
@@ -390,7 +390,7 @@ export function MarketplaceHeader() {
               <Link
                 href="/messages"
                 onClick={() => setMenuOpen(false)}
-                className="min-h-20 rounded-2xl border p-4 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 hover:bg-slate-50 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
               >
                 {t("nav.messages")}{unreadMessageCount > 0 ? ` (${unreadMessageCount > 99 ? "99+" : unreadMessageCount})` : ""}
               </Link>
@@ -400,7 +400,7 @@ export function MarketplaceHeader() {
               <Link
                 href="/notifications"
                 onClick={() => setMenuOpen(false)}
-                className="min-h-20 rounded-2xl border p-4 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 hover:bg-slate-50 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
               >
                 {t("nav.notifications")}{unreadNotificationCount > 0 ? ` (${unreadNotificationCount > 99 ? "99+" : unreadNotificationCount})` : ""}
               </Link>
@@ -410,7 +410,7 @@ export function MarketplaceHeader() {
               <Link
                 href={canSell ? "/selling" : "/selling/start"}
                 onClick={() => setMenuOpen(false)}
-                className="min-h-20 rounded-2xl border p-4 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 hover:bg-slate-50 text-sm font-bold text-slate-700 focus-visible:ring-2 focus-visible:ring-brand-400"
               >
                 {canSell ? t("nav.selling") : t("nav.startSelling")}
               </Link>
