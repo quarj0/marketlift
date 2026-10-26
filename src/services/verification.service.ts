@@ -46,7 +46,7 @@ export const verificationService = {
     return data.mySellerVerification ? mapVerification(data.mySellerVerification) : null;
   },
 
-  async submit(input: { identityNumber: string; identityType: string; countryCode: string; fullName: string; birthDate: string; consent?: boolean }) {
+  async submit(input: { identityNumber: string; identityType: string; countryCode: string; fullName?: string; firstName?: string; lastName?: string; birthDate: string; consent?: boolean }) {
     const data = await graphqlRequest<{ submitSellerVerification: ApiVerification }>(`
       mutation SubmitSellerVerification($input: VerificationSubmissionInput!) {
         submitSellerVerification(input: $input) { ${VERIFICATION_FIELDS} }
@@ -57,6 +57,8 @@ export const verificationService = {
         identityType: input.identityType,
         countryCode: input.countryCode,
         legalName: input.fullName,
+        ...(input.firstName !== undefined || input.lastName !== undefined
+          ? { firstName: input.firstName, lastName: input.lastName } : {}),
         birthDate: input.birthDate,
         consent: input.consent || false,
       },

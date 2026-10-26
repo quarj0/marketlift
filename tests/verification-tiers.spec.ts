@@ -32,14 +32,15 @@ test('Tier 1 requests only details, requires consent and unlocks the next tier a
   await expect(verify).toBeDisabled();
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Verificar minha identidade|Verify my identity/ })).toHaveCount(0);
-  await page.getByLabel(/Nome completo|Full legal name/).fill('Seller One');
+  await page.getByLabel(/Nome\(s\)|First name/, { exact: true }).fill('Seller Middle');
+  await page.getByLabel(/Sobrenome\(s\)|Last name \(surname\)/, { exact: true }).fill('de One');
   await page.getByLabel('CPF', { exact: true }).fill('529.982.247-25');
   await page.getByLabel(/Data de nascimento|Date of birth/).fill('1992-04-15');
   await page.getByRole('checkbox').first().check();
   await verify.click();
   await expect(page.getByText('***.***.***-25', { exact: false })).toBeVisible();
   expect(submissions).toHaveLength(1);
-  expect(submissions[0]).toMatchObject({ identityNumber: '529.982.247-25', countryCode: 'BR', identityType: 'cpf', consent: true });
+  expect(submissions[0]).toMatchObject({ firstName: 'Seller Middle', lastName: 'de One', identityNumber: '529.982.247-25', countryCode: 'BR', identityType: 'cpf', consent: true });
   await expect(page.getByRole('button', { name: /Verificar minha identidade|Verify my identity/ })).toBeDisabled();
 });
 
@@ -51,6 +52,31 @@ test('callback status does not approve Tier 2 and a malicious hosted URL cannot 
   await page.getByRole('button', { name: /Continuar verificação segura|Continue secure verification/ }).click();
   await expect(page.getByRole('alert').filter({ hasText: /verificação segura|secure verification link/ })).toBeVisible();
   await expect(page).toHaveURL(/\/selling\/verification/);
+});
+
+test('mobile name fields fit the screen and require both given name and surname', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const { submissions } = await setup(page, { tier1: null, tier2: null });
+  await page.goto('/selling/verification');
+  const first = page.getByLabel(/Nome\(s\)|First name/, { exact: true });
+  const last = page.getByLabel(/Sobrenome\(s\)|Last name \(surname\)/, { exact: true });
+  await expect(first).toHaveAttribute('autocomplete', 'given-name');
+  await expect(last).toHaveAttribute('autocomplete', 'family-name');
+  await first.fill('Seller Middle');
+  await page.getByLabel('CPF', { exact: true }).fill('529.982.247-25');
+  await page.getByLabel(/Data de nascimento|Date of birth/).fill('1992-04-15');
+  await page.getByRole('checkbox').first().check();
+  const verify = page.getByRole('button', { name: /Verificar meus dados|Verify my details/ });
+  await verify.click();
+  expect(submissions).toHaveLength(0);
+  await last.fill('   ');
+  await verify.click();
+  expect(submissions).toHaveLength(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await last.fill('de One');
+  await verify.click();
+  await expect.poll(() => submissions.length).toBe(1);
+  expect(submissions[0]).toMatchObject({ firstName: 'Seller Middle', lastName: 'de One' });
 });
 
 test('provider review preserves the seller-details tier and offers no duplicate paid verification', async ({ page }) => {

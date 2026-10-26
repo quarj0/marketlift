@@ -36,7 +36,8 @@ function BrazilVerification() {
   const cache = useQueryClient();
   const query = useQuery({ queryKey: ['seller-verification-overview'], queryFn: verificationService.getOverview, refetchOnWindowFocus: true, staleTime: 0, refetchOnMount: 'always' });
   const [cpf, setCpf] = useState('');
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [detailsConsent, setDetailsConsent] = useState(false);
   const [faceConsent, setFaceConsent] = useState(false);
@@ -48,7 +49,7 @@ function BrazilVerification() {
     cache.invalidateQueries({ queryKey: ['seller-verification'] }),
   ]);
   const submit = useMutation({
-    mutationFn: () => verificationService.submit({ identityNumber: cpf, identityType: 'cpf', countryCode: 'BR', fullName: name, birthDate, consent: detailsConsent }),
+    mutationFn: () => verificationService.submit({ identityNumber: cpf, identityType: 'cpf', countryCode: 'BR', firstName: firstName.trim(), lastName: lastName.trim(), birthDate, consent: detailsConsent }),
     onSuccess: async () => { setCpf(''); await reload(); },
   });
   const refresh = useMutation({ mutationFn: verificationService.refresh, onSuccess: reload });
@@ -94,7 +95,11 @@ function BrazilVerification() {
       <VerificationStatus value={tier1} pt={pt} />
       {verifiedDetails && <p className="mt-3 text-sm text-brand-700">{text('Dados verificados', 'Details verified')} · {tier1.identityMasked}</p>}
       {!verifiedDetails && !detailsOpen && detailsAvailable && <form className="mt-5 space-y-4" onSubmit={(event) => { event.preventDefault(); submit.mutate(); }}>
-        <label className="block text-sm font-bold">{text('Nome completo, como no CPF', 'Full legal name, as registered with your CPF')}<Input className="mt-1" value={name} onChange={e => setName(e.target.value)} maxLength={160} autoComplete="name" required /></label>
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <label className="min-w-0 text-sm font-bold">{text('Nome(s)', 'First name')}<Input className="mt-1" name="firstName" value={firstName} onChange={e => setFirstName(e.target.value)} maxLength={160} autoComplete="given-name" required pattern={'.*\\S.*'} /></label>
+          <label className="min-w-0 text-sm font-bold">{text('Sobrenome(s)', 'Last name (surname)')}<Input className="mt-1" name="lastName" value={lastName} onChange={e => setLastName(e.target.value)} maxLength={160} autoComplete="family-name" required pattern={'.*\\S.*'} /></label>
+        </div>
+        <p className="text-xs text-slate-500">{text('Use os nomes e sobrenomes como registrados no CPF. Inclua todos os nomes adicionais no campo Nome(s) e todos os sobrenomes no campo Sobrenome(s).', 'Enter your names as registered with your CPF. Include all given and middle names in First name, and all family names in Last name (surname).')}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-bold">CPF<Input className="mt-1" value={cpf} onChange={e => setCpf(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" maxLength={14} required /></label>
           <label className="text-sm font-bold">{text('Data de nascimento', 'Date of birth')}<Input className="mt-1" type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} autoComplete="bday" required /></label>
