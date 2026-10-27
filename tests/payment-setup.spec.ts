@@ -11,6 +11,7 @@ async function setup(page: Page, mode = "disabled", sellerEnabled = false) {
     if (query.includes("query MyListings")) return respond(route, { data: { myListings: [{ ...listing("flash-drive", "São Paulo"), title: "Flash Drives", status: "published" }] } });
     if (query.includes("query CategoryCommercePolicy")) return respond(route, { data: { categoryCommercePolicy: { categoryId: "phones", mode, requiresVerifiedSeller: true, shippingAllowed: true, localDeliveryAllowed: true, pickupAllowed: true } } });
     if (query.includes("query ListingCommerce")) return respond(route, { data: { listingCommerce: { mode, sellerCheckoutEnabled: sellerEnabled, checkoutEnabled: false, stockQuantity: 2, fulfillmentMethods: ["pickup"], inspectionAllowed: true, requiresVerifiedSeller: true, reasons: ["seller_payment_identity_required", "seller_payments_not_active"] } } });
+    if (query.includes("query MySellerPayoutSetupOptions")) return respond(route, { data: { mySellerPayoutSetupOptions: { provider: "stripe", payoutMethods: ["bank_account"], onboardingType: "provider_hosted", requiresProviderVerification: true } } });
     if (query.includes("query SellerVerificationOverview")) return respond(route, { data: { sellerVerificationOverview: { tier1: { id: "first", status: "verified" }, tier2: null, detailsAvailable: true, paymentsAvailable: true, paymentIdentityVerified: false } } });
     return respond(route, { data: { categories, mySavedListingIds: [], unreadMessageCount: 0, unreadNotificationCount: 0 } });
   });
@@ -73,6 +74,7 @@ test("payment activation waits beyond the normal API deadline and opens hosted s
   await page.route("http://127.0.0.1:8123/graphql/**", async route => {
     const body = route.request().postDataJSON() as { query: string };
     if (body.query.includes("query SellerVerificationOverview")) return respond(route, { data: { sellerVerificationOverview: { tier1: null, tier2: null, detailsAvailable: true, paymentsAvailable: true, paymentIdentityVerified: true } } });
+    if (body.query.includes("query MySellerPayoutSetupOptions")) return respond(route, { data: { mySellerPayoutSetupOptions: { provider: "stripe", payoutMethods: ["bank_account"], onboardingType: "provider_hosted", requiresProviderVerification: true } } });
     if (body.query.includes("query SellerPaymentAccount")) return respond(route, { data: { mySellerPaymentAccount: null } });
     if (body.query.includes("query SellerWallet")) return respond(route, { data: { mySellerWallet: { pendingCents: 0, availableCents: 0, payoutRequestedCents: 0, paidOutCents: 0, currency: "BRL" } } });
     if (body.query.includes("mutation ActivateSellerPayments")) {
@@ -88,6 +90,8 @@ test("payment activation waits beyond the normal API deadline and opens hosted s
   });
   await page.route("https://connect.stripe.com/**", route => route.fulfill({ contentType: "text/html", body: "Secure payment setup" }));
   await page.goto("/selling/payments");
+  await expect(page.getByText(/Identidade verificada no Marketlift|Identity verified with Marketlift/)).toBeVisible();
+  await expect(page.getByText(/Método de recebimento disponível: conta bancária|Available payout method: bank account/)).toBeVisible();
   const activate = page.getByRole("button", { name: /Ativar pagamentos|Activate payments/ });
   await expect(activate).toBeVisible();
   await page.clock.install();
