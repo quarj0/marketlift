@@ -105,9 +105,11 @@ test("payment activation waits beyond the normal API deadline and opens hosted s
   });
   await page.route("https://connect.stripe.com/**", route => route.fulfill({ contentType: "text/html", body: "Secure payment setup" }));
   await page.goto("/selling/payments");
-  await expect(page.getByText(/Identidade verificada no Marketlift|Identity verified with Marketlift/)).toBeVisible();
-  await expect(page.getByText(/Método disponível: conta bancária|Available method: bank account/)).toBeVisible();
-  const activate = page.getByRole("button", { name: /Ativar pagamentos|Activate payments/ });
+  await expect(page.getByText(/Identidade Nível 2 verificada no Marketlift|Marketlift Tier 2 identity verified/)).toBeVisible();
+  await expect(page.getByText(/Informações adicionais podem ser necessárias|Additional information may be needed/)).toBeVisible();
+  await expect(page.getByText(/Identity verified with Marketlift|Identidade verificada no Marketlift/)).toHaveCount(0);
+  await expect(page.getByText(/Pix will be offered|Pix só será oferecido/)).toHaveCount(0);
+  const activate = page.getByRole("button", { name: /Continuar configuração de pagamentos|Continue payment setup/ });
   await expect(activate).toBeVisible();
   await page.clock.install();
   await activate.click();
