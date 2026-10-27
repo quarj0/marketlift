@@ -17,19 +17,52 @@ async function setup(page: Page, mode = "disabled", sellerEnabled = false) {
   });
 }
 
-test("classified help explains direct payment and purchase protection on click", async ({ page }) => {
+test("online sales hides ineligible classifieds and all internal category-policy copy", async ({ page }) => {
   await setup(page);
   await page.goto("/selling/online-sales");
-  await page.getByText(/Somente classificado|Classified only/, { exact: false }).click();
-  await expect(page.getByText(/não oferece pagamento online nem proteção|does not offer online payment or Marketlift purchase protection/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Nenhum anúncio disponível|No listings available for online checkout/ })).toBeVisible();
+  await expect(page.getByText(/Somente classificado|Classified only|Category protection|Administrators define/)).toHaveCount(0);
 });
 
 test("saved checkout preference stays off while payment setup is pending", async ({ page }) => {
   await setup(page, "optional", false);
   await page.goto("/selling/online-sales");
-  await expect(page.getByRole("checkbox").first()).not.toBeChecked();
-  await expect(page.getByRole("link", { name: /Concluir verificação|Complete identity verification/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Concluir ativação|Complete Stripe setup/ })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Aceitar compras online|Accept online purchases/ })).not.toBeChecked();
+  await expect(page.getByRole("link", { name: /Verificar identidade|Verify identity/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Configurar recebimentos|Set up payouts/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Salvar alterações|Save changes/ })).toBeDisabled();
+  await expect(page.getByText(/Administrators define|Category protection|Optional checkout|Checkout opcional/)).toHaveCount(0);
+});
+
+test("eligible listings share a single atomic save and return to My Listings", async ({ page }) => {
+  await setup(page, "optional", false);
+  const saved: Array<Record<string, unknown>> = [];
+  await page.route("http://127.0.0.1:8123/graphql/**", (route) => {
+    const payload = route.request().postDataJSON() as { query: string; variables?: { configurations?: Array<Record<string, unknown>> } };
+    if (payload.query.includes("query MyListings")) {
+      return respond(route, { data: { myListings: [
+        { ...listing("flash-drive", "São Paulo"), title: "Flash Drive", status: "published" },
+        { ...listing("keyboard", "São Paulo"), title: "Keyboard", status: "published" },
+      ] } });
+    }
+    if (payload.query.includes("mutation ConfigureListingsCommerce")) {
+      saved.push(...(payload.variables?.configurations || []));
+      return respond(route, { data: { configureListingsCommerce: true } });
+    }
+    return route.fallback();
+  });
+  await page.goto("/selling/online-sales");
+  await expect(page.getByRole("heading", { name: /Anúncios disponíveis para venda online|Listings available for online sales/ })).toBeVisible();
+  const toggles = page.getByRole("checkbox", { name: /Aceitar compras online|Accept online purchases/ });
+  await expect(toggles).toHaveCount(2);
+  await toggles.nth(0).check();
+  await toggles.nth(1).check();
+  await expect(page.getByRole("button", { name: /Salvar alterações|Save changes/ })).toHaveCount(1);
+  await page.getByRole("button", { name: /Salvar alterações|Save changes/ }).click();
+  await expect(page).toHaveURL(/\/selling\/listings\?onlineSales=saved/);
+  expect(saved).toHaveLength(2);
+  expect(saved.every((item) => item.checkoutEnabled === true)).toBe(true);
+  await expect(page.getByRole("status").filter({ hasText: /Configurações de vendas online salvas|Online sales settings saved/ })).toBeVisible();
 });
 
 test("payment identity requires consent before starting a hosted verification", async ({ page }) => {
