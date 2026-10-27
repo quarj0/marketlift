@@ -119,3 +119,66 @@ test("payment activation waits beyond the normal API deadline and opens hosted s
   await release?.();
   await expect(page).toHaveURL("https://connect.stripe.com/setup/test");
 });
+
+
+test("Stripe onboarding return shows under review, not the activation loop", async ({ page }) => {
+  await setup(page);
+  await page.route("http://127.0.0.1:8123/graphql/**", (route) => {
+    const body = route.request().postDataJSON() as { query: string };
+    if (body.query.includes("query SellerVerificationOverview")) return respond(route, { data: { sellerVerificationOverview: { paymentIdentityVerified: true } } });
+    if (body.query.includes("query MySellerPayoutSetupOptions")) return respond(route, { data: { mySellerPayoutSetupOptions: { provider: "stripe", payoutMethods: ["bank_account"], onboardingType: "provider_hosted", requiresProviderVerification: true } } });
+    if (body.query.includes("query SellerPaymentAccount")) return respond(route, { data: { mySellerPaymentAccount: { provider: "stripe", recipientId: "acct_test_review", status: "pending", setupState: "under_review", payoutsEnabled: false, kycUrl: null } } });
+    if (body.query.includes("query SellerWallet")) return respond(route, { data: { mySellerWallet: { pendingCents: 0, availableCents: 0, payoutRequestedCents: 0, paidOutCents: 0, currency: "BRL" } } });
+    return route.fallback();
+  });
+  await page.goto("/selling/payments?stripe=return&accountId=acct_test_review");
+  await expect(page.getByRole("heading", { name: /Configuração em análise|Payment setup under review/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Continuar configuração de pagamentos|Continue payment setup/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Atualizar status|Refresh status/ })).toBeVisible();
+});
+
+test("Stripe onboarding return requesting details shows action required", async ({ page }) => {
+  await setup(page);
+  await page.route("http://127.0.0.1:8123/graphql/**", (route) => {
+    const body = route.request().postDataJSON() as { query: string };
+    if (body.query.includes("query SellerVerificationOverview")) return respond(route, { data: { sellerVerificationOverview: { paymentIdentityVerified: true } } });
+    if (body.query.includes("query MySellerPayoutSetupOptions")) return respond(route, { data: { mySellerPayoutSetupOptions: { provider: "stripe", payoutMethods: ["bank_account"], onboardingType: "provider_hosted", requiresProviderVerification: true } } });
+    if (body.query.includes("query SellerPaymentAccount")) return respond(route, { data: { mySellerPaymentAccount: { provider: "stripe", recipientId: "acct_test_action", status: "restricted", setupState: "action_required", payoutsEnabled: false } } });
+    if (body.query.includes("query SellerWallet")) return respond(route, { data: { mySellerWallet: { pendingCents: 0, availableCents: 0, payoutRequestedCents: 0, paidOutCents: 0, currency: "BRL" } } });
+    return route.fallback();
+  });
+  await page.goto("/selling/payments?stripe=return");
+  await expect(page.getByRole("heading", { name: /Informações adicionais necessárias|Additional information required/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Continuar configuração de pagamentos|Continue payment setup/ })).toBeVisible();
+});
+
+test("approved Stripe recipient displays payout-ready confirmation", async ({ page }) => {
+  await setup(page);
+  await page.route("http://127.0.0.1:8123/graphql/**", (route) => {
+    const body = route.request().postDataJSON() as { query: string };
+    if (body.query.includes("query SellerVerificationOverview")) return respond(route, { data: { sellerVerificationOverview: { paymentIdentityVerified: true } } });
+    if (body.query.includes("query MySellerPayoutSetupOptions")) return respond(route, { data: { mySellerPayoutSetupOptions: { provider: "stripe", payoutMethods: ["bank_account"], onboardingType: "provider_hosted", requiresProviderVerification: true } } });
+    if (body.query.includes("query SellerPaymentAccount")) return respond(route, { data: { mySellerPaymentAccount: { provider: "stripe", recipientId: "acct_test_approved", status: "active", setupState: "approved", payoutsEnabled: true, payoutDestinationMasked: "Stripe Connect" } } });
+    if (body.query.includes("query SellerWallet")) return respond(route, { data: { mySellerWallet: { pendingCents: 0, availableCents: 0, payoutRequestedCents: 0, paidOutCents: 0, currency: "BRL" } } });
+    return route.fallback();
+  });
+  await page.goto("/selling/payments?stripe=return");
+  await expect(page.getByText(/Configuração de pagamentos aprovada|Payment setup approved/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Continuar configuração de pagamentos|Continue payment setup/ })).toHaveCount(0);
+});
+
+test("explicit provider rejection cannot be displayed as under review or approved", async ({ page }) => {
+  await setup(page);
+  await page.route("http://127.0.0.1:8123/graphql/**", (route) => {
+    const body = route.request().postDataJSON() as { query: string };
+    if (body.query.includes("query SellerVerificationOverview")) return respond(route, { data: { sellerVerificationOverview: { paymentIdentityVerified: true } } });
+    if (body.query.includes("query MySellerPayoutSetupOptions")) return respond(route, { data: { mySellerPayoutSetupOptions: { provider: "stripe", payoutMethods: ["bank_account"], onboardingType: "provider_hosted", requiresProviderVerification: true } } });
+    if (body.query.includes("query SellerPaymentAccount")) return respond(route, { data: { mySellerPaymentAccount: { provider: "stripe", recipientId: "acct_test_rejected", status: "rejected", setupState: "rejected", payoutsEnabled: false } } });
+    if (body.query.includes("query SellerWallet")) return respond(route, { data: { mySellerWallet: { pendingCents: 0, availableCents: 0, payoutRequestedCents: 0, paidOutCents: 0, currency: "BRL" } } });
+    return route.fallback();
+  });
+  await page.goto("/selling/payments?stripe=return");
+  await expect(page.getByRole("heading", { name: /Configuração não aprovada|Payment setup not approved/ })).toBeVisible();
+  await expect(page.getByText(/Payment setup under review|Configuração em análise/)).toHaveCount(0);
+  await expect(page.getByText(/Payment setup approved|Configuração de pagamentos aprovada/)).toHaveCount(0);
+});

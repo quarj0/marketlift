@@ -40,10 +40,21 @@ export type CategoryCommercePolicy = {
   pickupAllowed: boolean;
 };
 
+export type SellerPaymentSetupState =
+  | "not_started"
+  | "pending"
+  | "under_review"
+  | "action_required"
+  | "approved"
+  | "restricted"
+  | "rejected";
+
 export type SellerPaymentAccount = {
   provider: string;
   recipientId?: string | null;
   status: "not_started" | "pending" | "active" | "restricted" | "rejected";
+  // Provider-verified result; optional only for compatibility while deploying.
+  setupState?: SellerPaymentSetupState;
   payoutMethod?: string | null;
   payoutDestinationMasked?: string | null;
   payoutsEnabled: boolean;
@@ -311,7 +322,7 @@ export const commerceService = {
       mySellerPaymentAccount: SellerPaymentAccount | null;
     }>(`
       query SellerPaymentAccount {
-        mySellerPaymentAccount { provider recipientId status payoutMethod payoutDestinationMasked payoutsEnabled kycUrl }
+        mySellerPaymentAccount { provider recipientId status setupState payoutMethod payoutDestinationMasked payoutsEnabled kycUrl }
       }
     `);
     return data.mySellerPaymentAccount;
@@ -357,7 +368,7 @@ export const commerceService = {
       `
       mutation ActivateSellerPayments($recipient: JSON!, $payoutMethod: String!) {
         activateSellerPayments(recipient: $recipient, payoutMethod: $payoutMethod) {
-          provider recipientId status payoutMethod payoutDestinationMasked payoutsEnabled kycUrl
+          provider recipientId status setupState payoutMethod payoutDestinationMasked payoutsEnabled kycUrl
         }
       }
     `,
