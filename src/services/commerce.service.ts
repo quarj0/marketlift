@@ -4,6 +4,20 @@ export type CommerceMode = "disabled" | "optional" | "enabled";
 export type FulfillmentMethod = "shipping" | "local_delivery" | "pickup";
 export type CommercePaymentMethod = "pix" | "card";
 
+export type OnlineSaleConfiguration = {
+  listingId: string;
+  checkoutEnabled: boolean;
+  stockQuantity: number;
+  shippingEnabled: boolean;
+  localDeliveryEnabled: boolean;
+  pickupEnabled: boolean;
+  packageWeightGrams?: number | null;
+  packageLengthCm?: number | null;
+  packageWidthCm?: number | null;
+  packageHeightCm?: number | null;
+};
+
+
 export type ListingCommerce = {
   mode: CommerceMode;
   checkoutEnabled: boolean;
@@ -389,6 +403,17 @@ export const commerceService = {
       mutation WithdrawSellerBalance { withdrawSellerBalance { transferId amountCents status } }
     `);
     return data.withdrawSellerBalance;
+  },
+
+  async configureOnlineSales(configurations: OnlineSaleConfiguration[]) {
+    if (!configurations.length) return true;
+    const data = await graphqlRequest<{ configureListingsCommerce: boolean }>(
+      `mutation ConfigureListingsCommerce($configurations:[ListingCheckoutConfigurationInput!]!) {
+        configureListingsCommerce(configurations:$configurations)
+      }`,
+      { configurations },
+    );
+    return data.configureListingsCommerce;
   },
 
   async configureListing(input: {

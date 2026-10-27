@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ListingPromotionBadges } from "@/components/listings/listing-promotion-badges";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { SellingSidebar } from "@/components/selling/selling-sidebar";
+import { OnlineSalesSavedNotice } from "@/components/selling/online-sales-saved-notice";
 import { PromotionPaymentReturn } from "@/components/payments/promotion-payment-return";
 import { PromotionModal } from "@/components/payments/promotion-modal";
 import { sellingService } from "@/services/selling.service";
@@ -108,6 +109,7 @@ export default function SellerListings() {
           </Button>
         </div>
 
+        <Suspense fallback={null}><OnlineSalesSavedNotice /></Suspense>
         <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
           <section

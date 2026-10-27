@@ -67,6 +67,38 @@ test("buyers retain seller contact and offer controls", async ({ page }) => {
 });
 
 
+test("buyers see only Buy now when online checkout is available", async ({ page }) => {
+  await setup(page, false);
+  await page.route("http://127.0.0.1:8123/graphql/**", (route) => {
+    const body = route.request().postDataJSON() as { query: string };
+    if (!body.query.includes("query ListingCommerce(")) return route.fallback();
+    return respond(route, { data: { listingCommerce: {
+      mode: "optional", checkoutEnabled: true, sellerCheckoutEnabled: true,
+      inspectionAllowed: true, stockQuantity: 5, fulfillmentMethods: ["pickup"],
+      reasons: [], requiresVerifiedSeller: true,
+    } } });
+  });
+  await page.goto("/listing/samsung-drive");
+  await expect(page.getByRole("link", { name: /Comprar agora|Buy now/ })).toBeVisible();
+  await expect(page.getByText(/Optional checkout|Checkout opcional|Prefer to inspect first|Prefere ver o item primeiro/)).toHaveCount(0);
+});
+
+test("buyers see no purchase action when online checkout is unavailable", async ({ page }) => {
+  await setup(page, false);
+  await page.route("http://127.0.0.1:8123/graphql/**", (route) => {
+    const body = route.request().postDataJSON() as { query: string };
+    if (!body.query.includes("query ListingCommerce(")) return route.fallback();
+    return respond(route, { data: { listingCommerce: {
+      mode: "disabled", checkoutEnabled: false, sellerCheckoutEnabled: false,
+      inspectionAllowed: true, stockQuantity: 0, fulfillmentMethods: [],
+      reasons: ["category_classified_only"], requiresVerifiedSeller: true,
+    } } });
+  });
+  await page.goto("/listing/samsung-drive");
+  await expect(page.getByRole("link", { name: /Comprar agora|Buy now/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Enviar mensagem|Message seller/ }).first()).toBeVisible();
+});
+
 test("missing edit fields explain why saving is blocked", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/selling/listings/drive/edit");
