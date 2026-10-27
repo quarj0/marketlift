@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImageIcon, Loader2, Save, ShoppingBag } from "lucide-react";
 
+import { userFacingError } from "@/lib/api-error-messages";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { MarketFeatureGate } from "@/components/feedback/market-feature-gate";
 import { SellingSidebar } from "@/components/selling/selling-sidebar";
@@ -265,7 +266,7 @@ function EligibleOnlineSalesEditor({ items }: { items: EligibleListing[] }) {
       <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4">
         {(validation || save.isError) && (
           <p role="alert" className="mb-3 text-sm text-red-700">
-            {validation || (save.error instanceof Error ? save.error.message : (pt ? "Não foi possível salvar." : "Could not save your changes."))}
+            {validation || userFacingError(save.error, locale, pt ? "Não foi possível salvar as alterações." : "Could not save your changes.")}
           </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
