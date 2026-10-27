@@ -63,10 +63,21 @@ export const socialService = {
   },
 
   async getSavedIds() {
-    const data = await graphqlRequest<{ mySavedListings: Array<{ id: string }> }>(`
-      query MySavedListingIds { mySavedListings { id } }
-    `);
-    return (data.mySavedListings || []).map((listing) => String(listing.id));
+    try {
+      const data = await graphqlRequest<{ mySavedListingIds: string[] }>(`
+        query MySavedListingIds { mySavedListingIds }
+      `);
+      return (data.mySavedListingIds || []).map(String);
+    } catch (error) {
+      // A temporarily older dev backend may not yet have the lightweight
+      // field. Fall back narrowly without swallowing real authorization or
+      // network failures.
+      if (!(error instanceof Error) || !/Cannot query field ['"]mySavedListingIds['"]/.test(error.message)) throw error;
+      const data = await graphqlRequest<{ mySavedListings: Array<{ id: string }> }>(`
+        query LegacyMySavedListingIds { mySavedListings { id } }
+      `);
+      return (data.mySavedListings || []).map((listing) => String(listing.id));
+    }
   },
 
   async saveListing(id: string) {
