@@ -25,6 +25,9 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
     queryKey: ['seller-follow-state', sellerId],
     queryFn: () => socialService.getSellerFollowState(sellerId),
     enabled: isAuthenticated && !isOwnProfile,
+    // The server-rendered seller profile already includes isFollowed.
+    // Avoid a duplicate status request just to initialize the button.
+    initialData: initialFollowing,
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
