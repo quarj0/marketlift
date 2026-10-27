@@ -46,7 +46,7 @@ export function SellerPaymentsClient() {
     // A return from hosted setup is not confirmation. Re-read the live account.
     refetchOnMount: "always",
     refetchInterval: (query) =>
-      query.state.data?.setupState === "under_review" ? 30_000 : false,
+      ["under_review", "pending"].includes(query.state.data?.setupState ?? "") ? 30_000 : false,
   });
   const optionsQuery = useQuery({
     queryKey: ["seller-payout-setup-options"],
