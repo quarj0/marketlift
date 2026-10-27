@@ -108,6 +108,7 @@ function EligibleOnlineSalesEditor({ items }: { items: EligibleListing[] }) {
         queryClient.invalidateQueries({ queryKey: ["selling-listings"] }),
         queryClient.invalidateQueries({ queryKey: ["seller-commerce"] }),
         queryClient.invalidateQueries({ queryKey: ["listing-commerce"] }),
+        queryClient.invalidateQueries({ queryKey: ["online-sales-eligible"] }),
       ]);
       router.replace("/selling/listings?onlineSales=saved");
     },
@@ -302,6 +303,8 @@ export default function OnlineSalesPage() {
   const eligibleQuery = useQuery({
     queryKey: ["online-sales-eligible", listingKey],
     enabled: publishedListings.length > 0,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     queryFn: async (): Promise<EligibleListing[]> => {
       const categories = [...new Set(publishedListings.map((listing) => listing.category))];
       const policies = await Promise.all(categories.map(async (category) => ({
@@ -309,7 +312,7 @@ export default function OnlineSalesPage() {
         policy: await commerceService.getCategoryPolicy(category),
       })));
       const policyByCategory = new Map(policies.map(({ category, policy }) => [category, policy]));
-      const eligible = publishedListings.filter((listing) => policyByCategory.get(listing.category)?.mode !== "disabled");
+      const eligible = publishedListings.filter((listing) => ["optional", "enabled"].includes(policyByCategory.get(listing.category)?.mode ?? ""));
       return Promise.all(eligible.map(async (listing) => ({
         listing,
         policy: policyByCategory.get(listing.category)!,
@@ -346,7 +349,7 @@ export default function OnlineSalesPage() {
                 </div>
               )}
               {eligibleQuery.isSuccess && eligibleQuery.data.length > 0 && (
-                <EligibleOnlineSalesEditor key={listingKey} items={eligibleQuery.data} />
+                <EligibleOnlineSalesEditor key={eligibleQuery.data.map(({ listing, commerce }) => [listing.id, commerce.sellerCheckoutEnabled, commerce.stockQuantity, commerce.fulfillmentMethods.join(","), commerce.packageWeightGrams, commerce.packageLengthCm, commerce.packageWidthCm, commerce.packageHeightCm].join(":")).join("|")} items={eligibleQuery.data} />
               )}
             </MarketFeatureGate>
           </section>
