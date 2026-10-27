@@ -68,6 +68,21 @@ test("pending orders resume only a Stripe-hosted checkout", async ({ page }) => 
   await expect(page.getByRole("link", { name: /Continuar pagamento seguro|Continue secure payment/ })).toHaveCount(0);
 });
 
+test("Tier 2 identity is checked before payout queries are made", async ({ page }) => {
+  await setup(page);
+  const payoutQueries: string[] = [];
+  await page.route("http://127.0.0.1:8123/graphql/**", (route) => {
+    const body = route.request().postDataJSON() as { query: string };
+    if (/query (SellerPaymentAccount|MySellerPayoutSetupOptions|SellerWallet)/.test(body.query)) {
+      payoutQueries.push(body.query);
+    }
+    return route.fallback();
+  });
+  await page.goto("/selling/payments");
+  await expect(page.getByRole("link", { name: /Verificar identidade|Verify identity/ })).toBeVisible();
+  expect(payoutQueries).toHaveLength(0);
+});
+
 test("payment activation waits beyond the normal API deadline and opens hosted setup", async ({ page }) => {
   await setup(page);
   let release: (() => Promise<void>) | undefined;
@@ -91,7 +106,7 @@ test("payment activation waits beyond the normal API deadline and opens hosted s
   await page.route("https://connect.stripe.com/**", route => route.fulfill({ contentType: "text/html", body: "Secure payment setup" }));
   await page.goto("/selling/payments");
   await expect(page.getByText(/Identidade verificada no Marketlift|Identity verified with Marketlift/)).toBeVisible();
-  await expect(page.getByText(/Método de recebimento disponível: conta bancária|Available payout method: bank account/)).toBeVisible();
+  await expect(page.getByText(/Método disponível: conta bancária|Available method: bank account/)).toBeVisible();
   const activate = page.getByRole("button", { name: /Ativar pagamentos|Activate payments/ });
   await expect(activate).toBeVisible();
   await page.clock.install();

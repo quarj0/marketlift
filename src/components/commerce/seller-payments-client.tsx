@@ -32,29 +32,34 @@ export function SellerPaymentsClient() {
     user?.countryCode === "BR" &&
     commerceEnabledForMarket(user?.countryCode);
 
-  const accountQuery = useQuery({
-    queryKey: ["seller-payment-account"],
-    queryFn: commerceService.getSellerPaymentAccount,
-    enabled: paymentsEnabled,
-  });
-  const optionsQuery = useQuery({
-    queryKey: ["seller-payout-setup-options"],
-    queryFn: commerceService.getSellerPayoutSetupOptions,
-    enabled: paymentsEnabled,
-  });
   const identityQuery = useQuery({
     queryKey: ["seller-verification-overview"],
     queryFn: verificationService.getOverview,
     enabled: paymentsEnabled,
   });
+  const identityVerified = identityQuery.data?.paymentIdentityVerified === true;
+  const canReadPayouts = paymentsEnabled && identityVerified;
+  const accountQuery = useQuery({
+    queryKey: ["seller-payment-account"],
+    queryFn: commerceService.getSellerPaymentAccount,
+    enabled: canReadPayouts,
+  });
+  const optionsQuery = useQuery({
+    queryKey: ["seller-payout-setup-options"],
+    queryFn: commerceService.getSellerPayoutSetupOptions,
+    enabled: canReadPayouts,
+  });
   const walletQuery = useQuery({
     queryKey: ["seller-wallet"],
     queryFn: commerceService.getSellerWallet,
-    enabled: paymentsEnabled,
+    enabled: canReadPayouts,
   });
+  const payoutMethod = optionsQuery.data?.payoutMethods.includes("bank_account")
+    ? "bank_account"
+    : optionsQuery.data?.payoutMethods[0] ?? "";
 
   const activate = useMutation({
-    mutationFn: () => commerceService.activateSellerPayments({}, "bank_account"),
+    mutationFn: () => commerceService.activateSellerPayments({}, payoutMethod),
     onSuccess: (account) => {
       queryClient.invalidateQueries({ queryKey: ["seller-payment-account"] });
       if (account.kycUrl) {
@@ -75,7 +80,7 @@ export function SellerPaymentsClient() {
 
   if (identityQuery.isLoading) return <PageLoading label={locale === "pt-BR" ? "Verificando identidade…" : "Checking identity…"} />;
   if (identityQuery.isError) return <InlineError title={locale === "pt-BR" ? "Verificação indisponível" : "Verification unavailable"} description={locale === "pt-BR" ? "Tente novamente." : "Please try again."} onRetry={() => identityQuery.refetch()} />;
-  if (!identityQuery.data?.paymentIdentityVerified) return <section className="rounded-2xl border bg-white p-4">
+  if (!identityVerified) return <section className="rounded-2xl border bg-white p-4">
     <h2 className="text-xl font-black">{locale === "pt-BR" ? "Verifique sua identidade para receber pagamentos" : "Verify your identity to receive payments"}</h2>
     <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua a verificação de identidade Nível 2 uma única vez no Marketlift. Depois, configure sua conta bancária para receber pagamentos. O provedor poderá solicitar informações adicionais quando exigidas por lei." : "Complete Marketlift Tier 2 identity verification once, then set up your bank account to receive payouts. The payment provider may request additional information where legally required."}</p>
     <Link href="/selling/verification" className="mt-4 inline-block font-bold text-brand-700 underline">{locale === "pt-BR" ? "Verificar identidade" : "Verify identity"}</Link>
@@ -124,7 +129,7 @@ export function SellerPaymentsClient() {
   if (onboardingRequired) {
     return (
       <div className="space-y-5">
-        <PaymentIdentityNotice />
+        <PaymentIdentityNotice verified={identityVerified} />
         <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">
           <div className="flex gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700">
@@ -155,8 +160,12 @@ export function SellerPaymentsClient() {
             </p>
             <p className="mt-2 text-xs text-slate-500">
               {locale === "pt-BR"
-                ? "Método de recebimento disponível: conta bancária. Pix será disponibilizado somente quando houver suporte do provedor."
-                : "Available payout method: bank account. Pix payouts will appear only when the payment provider supports them."}
+                ? optionsQuery.data?.payoutMethods.includes("pix")
+                  ? "Métodos disponíveis: Pix e conta bancária, conforme as opções do provedor."
+                  : "Método disponível: conta bancária. Pix só será oferecido quando o provedor permitir."
+                : optionsQuery.data?.payoutMethods.includes("pix")
+                  ? "Available methods: Pix and bank account, subject to provider support."
+                  : "Available method: bank account. Pix will be offered only when the provider supports it."}
             </p>
           </div>
 
@@ -177,7 +186,7 @@ export function SellerPaymentsClient() {
           <Button
             type="button"
             className="mt-5 w-full sm:w-auto"
-            disabled={activate.isPending || !optionsQuery.data?.payoutMethods.includes("bank_account")}
+            disabled={activate.isPending || !payoutMethod}
             onClick={() => activate.mutate()}
           >
             {activate.isPending ? (
@@ -210,7 +219,7 @@ export function SellerPaymentsClient() {
 
   return (
     <div className="space-y-5">
-        <PaymentIdentityNotice />
+        <PaymentIdentityNotice verified={identityVerified} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border bg-white p-5 shadow-sm">
           <p className="text-xs font-black uppercase text-slate-400">
