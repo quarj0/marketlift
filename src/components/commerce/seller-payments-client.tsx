@@ -43,6 +43,10 @@ export function SellerPaymentsClient() {
     queryKey: ["seller-payment-account"],
     queryFn: commerceService.getSellerPaymentAccount,
     enabled: canReadPayouts,
+    // A return from hosted setup is not confirmation. Re-read the live account.
+    refetchOnMount: "always",
+    refetchInterval: (query) =>
+      query.state.data?.setupState === "under_review" ? 30_000 : false,
   });
   const optionsQuery = useQuery({
     queryKey: ["seller-payout-setup-options"],
@@ -118,6 +122,48 @@ export function SellerPaymentsClient() {
 
   const account = accountQuery.data;
   const wallet = walletQuery.data;
+  const setupState = account?.setupState ??
+    (!account?.recipientId ? "not_started" :
+      account.payoutsEnabled && account.status === "active" ? "approved" :
+      account.status === "rejected" ? "rejected" :
+      account.status === "restricted" ? "restricted" : "pending");
+  const reviewing = setupState === "under_review";
+  const statusTitle =
+    setupState === "under_review"
+      ? locale === "pt-BR" ? "Configuração em análise" : "Payment setup under review"
+      : setupState === "action_required"
+        ? locale === "pt-BR" ? "Informações adicionais necessárias" : "Additional information required"
+        : setupState === "restricted"
+          ? locale === "pt-BR" ? "Recebimentos indisponíveis" : "Payouts currently unavailable"
+          : setupState === "rejected"
+            ? locale === "pt-BR" ? "Configuração não aprovada" : "Payment setup not approved"
+            : setupState === "pending"
+              ? locale === "pt-BR" ? "Configuração em andamento" : "Payment setup in progress"
+              : locale === "pt-BR" ? "Ativar Marketlift Payments" : "Activate Marketlift Payments";
+  const statusDescription =
+    setupState === "under_review"
+      ? locale === "pt-BR"
+        ? "Suas informações estão em análise pelo provedor de pagamentos. Consulte o status aqui."
+        : "Your payment provider is reviewing your information. Check the status here."
+      : setupState === "action_required"
+        ? locale === "pt-BR"
+          ? "O provedor de pagamentos precisa de mais informações para liberar os recebimentos."
+          : "Your payment provider needs more information before payouts can be enabled."
+        : setupState === "restricted"
+          ? locale === "pt-BR"
+            ? "O provedor restringiu os recebimentos. Confira sua configuração para saber quais etapas faltam."
+            : "Your provider has restricted payouts. Review your setup for any outstanding steps."
+          : setupState === "rejected"
+            ? locale === "pt-BR"
+              ? "O provedor não aprovou sua configuração. Revise os detalhes ou procure o suporte."
+              : "Your provider did not approve the setup. Review the details or contact support."
+            : setupState === "pending"
+              ? locale === "pt-BR"
+                ? "Estamos aguardando a confirmação do provedor. Atualize o status ou continue a configuração."
+                : "We're waiting for provider confirmation. Check the status or continue setup."
+              : locale === "pt-BR"
+                ? "Informações adicionais podem ser necessárias para concluir a configuração dos pagamentos."
+                : "Additional information may be needed to complete payment setup.";
   const onboardingRequired =
     !account ||
     account.status === "not_started" ||
@@ -136,16 +182,8 @@ export function SellerPaymentsClient() {
               <WalletCards className="size-5" />
             </span>
             <div>
-              <h2 className="text-xl font-black">
-                {locale === "pt-BR"
-                  ? "Ativar Marketlift Payments"
-                  : "Activate Marketlift Payments"}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                {locale === "pt-BR"
-                  ? "Informações adicionais podem ser necessárias para concluir a configuração dos pagamentos."
-                  : "Additional information may be needed to complete payment setup."}
-              </p>
+              <h2 className="text-xl font-black" role="status">{statusTitle}</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{statusDescription}</p>
             </div>
           </div>
 
@@ -155,6 +193,7 @@ export function SellerPaymentsClient() {
             </p>
           )}
 
+          {!reviewing && (
           <Button
             type="button"
             className="mt-5 w-full sm:w-auto"
@@ -170,12 +209,25 @@ export function SellerPaymentsClient() {
               ? locale === "pt-BR"
                 ? "Abrindo cadastro seguro..."
                 : "Opening secure setup..."
-              : locale === "pt-BR"
-                ? "Continuar configuração de pagamentos"
-                : "Continue payment setup"}
+              : setupState === "restricted" || setupState === "rejected"
+                ? locale === "pt-BR" ? "Revisar configuração" : "Review payment setup"
+                : locale === "pt-BR"
+                  ? "Continuar configuração de pagamentos"
+                  : "Continue payment setup"}
           </Button>
-
-
+          )}
+          {(reviewing || setupState === "pending") && (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-3 w-full sm:ml-3 sm:w-auto"
+              disabled={accountQuery.isFetching}
+              onClick={() => void accountQuery.refetch()}
+            >
+              {accountQuery.isFetching && <Loader2 className="size-4 animate-spin" />}
+              {locale === "pt-BR" ? "Atualizar status" : "Refresh status"}
+            </Button>
+          )}
         </div>
       </div>
     );
@@ -183,7 +235,13 @@ export function SellerPaymentsClient() {
 
   return (
     <div className="space-y-5">
-        <PaymentIdentityNotice verified={identityVerified} />
+      <PaymentIdentityNotice verified={identityVerified} />
+      <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+        <BadgeCheck className="size-4 shrink-0" aria-hidden="true" />
+        {locale === "pt-BR"
+          ? "Configuração de pagamentos aprovada. Recebimentos habilitados."
+          : "Payment setup approved. Payouts enabled."}
+      </p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border bg-white p-5 shadow-sm">
           <p className="text-xs font-black uppercase text-slate-400">
