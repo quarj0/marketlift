@@ -13,7 +13,7 @@ const errors: Record<string, [string, string]> = {
   cancelled: ["Google sign-in was cancelled. You can try again.", "O acesso com o Google foi cancelado. Você pode tentar novamente."],
   expired: ["Your Google sign-in expired. Please try again.", "Seu acesso com o Google expirou. Tente novamente."],
   existing_account: ["An account already uses this email. Sign in with your existing password or use password reset to recover it, and verify your email before trying Google again.", "Já existe uma conta com este e-mail. Entre com sua senha atual ou recupere-a e verifique seu e-mail antes de tentar o Google novamente."],
-  admin_login_required: ["Use the admin console to sign in to an administrator account.", "Use o painel administrativo para acessar uma conta de administrador."],
+  admin_login_required: ["This sign-in was started in the admin console. To use Marketlift as a shopper or seller, sign in here.", "Este acesso foi iniciado no painel administrativo. Para usar o Marketlift como comprador ou vendedor, entre aqui."],
   account_unavailable: ["This account is unavailable. Contact support for help.", "Esta conta está indisponível. Entre em contato com o suporte."],
   registration_closed: ["New registrations are temporarily unavailable.", "Novos cadastros estão temporariamente indisponíveis."],
   terms_required: ["Accept the terms and privacy policy to continue.", "Aceite os termos e a política de privacidade para continuar."],
