@@ -182,7 +182,7 @@ export function SellerPaymentsClient() {
               <WalletCards className="size-5" />
             </span>
             <div>
-              <h2 className="text-xl font-black" role="status">{statusTitle}</h2>
+              <h2 className="text-xl font-black">{statusTitle}</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">{statusDescription}</p>
             </div>
           </div>
