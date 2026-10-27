@@ -77,7 +77,7 @@ export function SellerPaymentsClient() {
   if (identityQuery.isError) return <InlineError title={locale === "pt-BR" ? "Verificação indisponível" : "Verification unavailable"} description={locale === "pt-BR" ? "Tente novamente." : "Please try again."} onRetry={() => identityQuery.refetch()} />;
   if (!identityQuery.data?.paymentIdentityVerified) return <section className="rounded-2xl border bg-white p-4">
     <h2 className="text-xl font-black">{locale === "pt-BR" ? "Verifique sua identidade para receber pagamentos" : "Verify your identity to receive payments"}</h2>
-    <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua o Nível 2 antes de ativar pagamentos e saques. Depois, finalize o cadastro de pagamentos." : "Complete Tier 2 before activating payments and withdrawals, then finish payment setup."}</p>
+    <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua a verificação de identidade Nível 2 uma única vez no Marketlift. Depois, configure sua conta bancária para receber pagamentos. O provedor poderá solicitar informações adicionais quando exigidas por lei." : "Complete Marketlift Tier 2 identity verification once, then set up your bank account to receive payouts. The payment provider may request additional information where legally required."}</p>
     <Link href="/selling/verification" className="mt-4 inline-block font-bold text-brand-700 underline">{locale === "pt-BR" ? "Verificar identidade" : "Verify identity"}</Link>
   </section>;
 
