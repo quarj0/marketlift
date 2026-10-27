@@ -65,6 +65,20 @@ test("eligible listings share a single atomic save and return to My Listings", a
   await expect(page.getByRole("status").filter({ hasText: /Configurações de vendas online salvas|Online sales settings saved/ })).toBeVisible();
 });
 
+test("server schema mismatch on save displays a friendly message, not GraphQL internals", async ({ page }) => {
+  await setup(page, "optional", false);
+  await page.route("http://127.0.0.1:8123/graphql/**", (route) => {
+    const body = route.request().postDataJSON() as { query: string };
+    if (!body.query.includes("mutation ConfigureListingsCommerce")) return route.fallback();
+    return respond(route, { errors: [{ message: "Unknown type 'ListingCheckoutConfigurationInput'. Did you mean 'MarketConfigurationInput'?" }] });
+  });
+  await page.goto("/selling/online-sales");
+  await page.getByRole("checkbox", { name: /Aceitar compras online|Accept online purchases/ }).check();
+  await page.getByRole("button", { name: /Salvar alterações|Save changes/ }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /Não foi possível salvar|Could not save/ })).toBeVisible();
+  await expect(page.getByText(/Unknown type|ListingCheckoutConfigurationInput|Did you mean/)).toHaveCount(0);
+});
+
 test("payment identity requires consent before starting a hosted verification", async ({ page }) => {
   await setup(page);
   let receivedConsent = false;
