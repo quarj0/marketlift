@@ -339,6 +339,7 @@ export const commerceService = {
       }
     `,
       { recipient, payoutMethod: "bank_account" },
+      { timeoutMs: 30_000 },
     );
     return data.activateSellerPayments;
   },

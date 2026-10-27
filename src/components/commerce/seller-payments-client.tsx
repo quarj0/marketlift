@@ -72,7 +72,7 @@ export function SellerPaymentsClient() {
   if (identityQuery.isError) return <InlineError title={locale === "pt-BR" ? "Verificação indisponível" : "Verification unavailable"} description={locale === "pt-BR" ? "Tente novamente." : "Please try again."} onRetry={() => identityQuery.refetch()} />;
   if (!identityQuery.data?.paymentIdentityVerified) return <section className="rounded-2xl border bg-white p-4">
     <h2 className="text-xl font-black">{locale === "pt-BR" ? "Verifique sua identidade para receber pagamentos" : "Verify your identity to receive payments"}</h2>
-    <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua o Nível 2 antes de ativar pagamentos e saques. Depois, finalize o cadastro de pagamentos da Stripe." : "Complete Tier 2 before activating payments and withdrawals, then finish Stripe payment onboarding."}</p>
+    <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua o Nível 2 antes de ativar pagamentos e saques. Depois, finalize o cadastro de pagamentos." : "Complete Tier 2 before activating payments and withdrawals, then finish payment setup."}</p>
     <Link href="/selling/verification" className="mt-4 inline-block font-bold text-brand-700 underline">{locale === "pt-BR" ? "Verificar identidade" : "Verify identity"}</Link>
   </section>;
 
@@ -132,8 +132,8 @@ export function SellerPaymentsClient() {
               </h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 {locale === "pt-BR"
-                  ? "A verificação e os dados bancários são coletados com segurança pelo Stripe Connect. O Stripe valida CPF/CNPJ, identidade e requisitos de pagamento; o Marketlift não armazena seus documentos ou dados bancários completos."
-                  : "Verification and bank details are collected securely by Stripe Connect. Stripe verifies CPF/CNPJ, identity and payment requirements; Marketlift does not store your full identity documents or bank details."}
+                  ? "Conclua o cadastro seguro com nosso provedor de pagamentos. O Marketlift não armazena seus documentos de identidade ou dados bancários completos."
+                  : "Complete secure setup with our payment provider. Marketlift does not store your full identity documents or bank details."}
               </p>
             </div>
           </div>
@@ -141,8 +141,8 @@ export function SellerPaymentsClient() {
           {account?.status === "restricted" && (
             <p className="mt-4 text-sm text-slate-600">
               {locale === "pt-BR"
-                ? "O Stripe precisa de informações adicionais antes de liberar seus recebimentos."
-                : "Stripe needs additional information before payouts can be enabled."}
+                ? "São necessárias informações adicionais antes de liberar seus recebimentos."
+                : "Additional information is needed before payouts can be enabled."}
             </p>
           )}
 
@@ -165,21 +165,21 @@ export function SellerPaymentsClient() {
             )}
             {activate.isPending
               ? locale === "pt-BR"
-                ? "Abrindo Stripe..."
-                : "Opening Stripe..."
+                ? "Abrindo cadastro seguro..."
+                : "Opening secure setup..."
               : account
                 ? locale === "pt-BR"
-                  ? "Continuar verificação no Stripe"
-                  : "Continue verification on Stripe"
+                  ? "Continuar cadastro de pagamentos"
+                  : "Continue payment setup"
                 : locale === "pt-BR"
-                  ? "Verificar e ativar com Stripe"
-                  : "Verify and activate with Stripe"}
+                  ? "Ativar pagamentos"
+                  : "Activate payments"}
           </Button>
 
           <p className="mt-3 text-xs leading-5 text-slate-500">
             {locale === "pt-BR"
-              ? "Vendedores pessoa física e empresa seguem o fluxo apropriado do Stripe Connect."
-              : "Individual and business sellers are routed through the appropriate Stripe Connect onboarding flow."}
+              ? "O cadastro é adaptado para vendedores pessoa física e empresas."
+              : "Setup is tailored to individual and business sellers."}
           </p>
         </div>
       </div>
@@ -240,10 +240,10 @@ export function SellerPaymentsClient() {
                   : "Payout account"}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                {account?.payoutDestinationMasked || "Stripe Connect"}
+                {(account?.payoutDestinationMasked && account.payoutDestinationMasked !== "Stripe Connect") ? account.payoutDestinationMasked : (locale === "pt-BR" ? "Conta conectada" : "Connected account")}
               </p>
               <p className="mt-1 text-xs font-black uppercase text-brand-700">
-                Stripe Connect · {account?.status}
+                {account?.status}
               </p>
             </div>
           </div>
@@ -252,8 +252,8 @@ export function SellerPaymentsClient() {
 
         <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600">
           {locale === "pt-BR"
-            ? "O saldo só fica disponível depois da confirmação de entrega e do período de proteção do comprador. Ao sacar, o Marketlift libera os recursos para sua conta conectada do Stripe."
-            : "Funds become available only after delivery confirmation and the buyer-protection period. Withdrawing releases the funds to your connected Stripe account."}
+            ? "O saldo só fica disponível depois da confirmação de entrega e do período de proteção do comprador. Ao sacar, o Marketlift libera os recursos para sua conta de pagamentos conectada."
+            : "Funds become available only after delivery confirmation and the buyer-protection period. Withdrawing releases the funds to your connected payment account."}
         </p>
 
         <Button

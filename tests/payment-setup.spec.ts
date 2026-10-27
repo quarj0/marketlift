@@ -66,3 +66,35 @@ test("pending orders resume only a Stripe-hosted checkout", async ({ page }) => 
   await expect(page.getByText("ML-TEST")).toBeVisible();
   await expect(page.getByRole("link", { name: /Continuar pagamento seguro|Continue secure payment/ })).toHaveCount(0);
 });
+
+test("payment activation waits beyond the normal API deadline and opens hosted setup", async ({ page }) => {
+  await setup(page);
+  let release: (() => Promise<void>) | undefined;
+  await page.route("http://127.0.0.1:8123/graphql/**", async route => {
+    const body = route.request().postDataJSON() as { query: string };
+    if (body.query.includes("query SellerVerificationOverview")) return respond(route, { data: { sellerVerificationOverview: { tier1: null, tier2: null, detailsAvailable: true, paymentsAvailable: true, paymentIdentityVerified: true } } });
+    if (body.query.includes("query SellerPaymentAccount")) return respond(route, { data: { mySellerPaymentAccount: null } });
+    if (body.query.includes("query SellerWallet")) return respond(route, { data: { mySellerWallet: { pendingCents: 0, availableCents: 0, payoutRequestedCents: 0, paidOutCents: 0, currency: "BRL" } } });
+    if (body.query.includes("mutation ActivateSellerPayments")) {
+      await new Promise<void>(resolve => {
+        release = async () => {
+          await respond(route, { data: { activateSellerPayments: { provider: "stripe", recipientId: "acct_test", status: "pending", payoutsEnabled: false, kycUrl: "https://connect.stripe.com/setup/test" } } });
+          resolve();
+        };
+      });
+      return;
+    }
+    return route.fallback();
+  });
+  await page.route("https://connect.stripe.com/**", route => route.fulfill({ contentType: "text/html", body: "Secure payment setup" }));
+  await page.goto("/selling/payments");
+  const activate = page.getByRole("button", { name: /Ativar pagamentos|Activate payments/ });
+  await expect(activate).toBeVisible();
+  await page.clock.install();
+  await activate.click();
+  await expect.poll(() => Boolean(release)).toBe(true);
+  await page.clock.runFor(16_000);
+  await expect(page.getByRole("button", { name: /Abrindo cadastro seguro|Opening secure setup/ })).toBeDisabled();
+  await release?.();
+  await expect(page).toHaveURL("https://connect.stripe.com/setup/test");
+});

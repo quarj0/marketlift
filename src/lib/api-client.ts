@@ -1,6 +1,6 @@
 import { apiResponseErrorMessage, requestFailureMessage } from "./api-error-messages";
 
-async function requestFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+async function requestFetch(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 15_000) {
   // AbortSignal.any() is unavailable on Safari/iOS before 17.4. Compose
   // external cancellation and our deadline using the older AbortController API.
   const controller = new AbortController();
@@ -15,7 +15,7 @@ async function requestFetch(input: RequestInfo | URL, init: RequestInit = {}) {
   const deadline = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, 15_000);
+  }, timeoutMs);
   try {
     return await fetch(input, { ...init, signal: controller.signal });
   } catch (error) {
@@ -167,15 +167,16 @@ function withoutUnsupportedPromotionFields(query: string, errors?: GraphQLErrorP
 export async function graphqlRequest<T>(
   query: string,
   variables: Record<string, unknown> = {},
+  options: { timeoutMs?: number } = {},
 ): Promise<T> {
   // Anonymous server reads use GET, avoiding a redundant CSRF round trip.
   // Cached callers never forward request cookies or user-specific headers.
   if (typeof document === "undefined" && /^\s*(query\b|\{)/.test(query)) {
     const params = new URLSearchParams({ query, variables: JSON.stringify(variables) });
-    const response = await requestFetch(resolveApiUrl(`/graphql/?${params}`), { headers: { Accept: "application/json" }, credentials: "omit", cache: "no-store" });
+    const response = await requestFetch(resolveApiUrl(`/graphql/?${params}`), { headers: { Accept: "application/json" }, credentials: "omit", cache: "no-store" }, options.timeoutMs);
     const payload = await response.json().catch(() => null) as { data?: T; errors?: GraphQLErrorPayload[] } | null;
     const compatible = withoutUnsupportedPromotionFields(query, payload?.errors);
-    if (compatible) return graphqlRequest<T>(compatible, variables);
+    if (compatible) return graphqlRequest<T>(compatible, variables, options);
     if (!response.ok) throw new MarketliftApiError(apiResponseErrorMessage(payload?.errors || payload, response.status), { status: response.status });
     if (payload?.errors?.length) throw new MarketliftApiError(payload.errors[0].message, payload.errors[0].extensions);
     if (!payload?.data) throw new MarketliftApiError("The API returned no data.");
@@ -246,7 +247,7 @@ export async function graphqlRequest<T>(
         : {}),
     },
     body: JSON.stringify({ query, variables }),
-  });
+  }, options.timeoutMs);
 
   const payload = (await response.json().catch(() => null)) as {
     data?: T;
@@ -254,7 +255,7 @@ export async function graphqlRequest<T>(
   } | null;
 
   const compatible = withoutUnsupportedPromotionFields(query, payload?.errors);
-  if (compatible) return graphqlRequest<T>(compatible, variables);
+  if (compatible) return graphqlRequest<T>(compatible, variables, options);
   if (!response.ok) {
     throw new MarketliftApiError(apiResponseErrorMessage(payload?.errors || payload, response.status), {
       status: response.status,
