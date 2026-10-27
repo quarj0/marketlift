@@ -50,6 +50,13 @@ export type SellerPaymentAccount = {
   kycUrl?: string | null;
 };
 
+export type SellerPayoutSetupOptions = {
+  provider: string;
+  payoutMethods: Array<"bank_account" | "pix">;
+  onboardingType: "provider_hosted" | "embedded";
+  requiresProviderVerification: boolean;
+};
+
 export type SellerWallet = {
   pendingCents: number;
   availableCents: number;
@@ -310,6 +317,19 @@ export const commerceService = {
     return data.mySellerPaymentAccount;
   },
 
+  async getSellerPayoutSetupOptions() {
+    const data = await graphqlRequest<{
+      mySellerPayoutSetupOptions: SellerPayoutSetupOptions;
+    }>(`
+      query MySellerPayoutSetupOptions {
+        mySellerPayoutSetupOptions {
+          provider payoutMethods onboardingType requiresProviderVerification
+        }
+      }
+    `);
+    return data.mySellerPayoutSetupOptions;
+  },
+
   async getSellerWallet() {
     const data = await graphqlRequest<{ mySellerWallet: SellerWallet }>(`
       query SellerWallet { mySellerWallet { pendingCents availableCents payoutRequestedCents paidOutCents currency } }
@@ -327,7 +347,10 @@ export const commerceService = {
     return data.mySellerOrders || [];
   },
 
-  async activateSellerPayments(recipient: Record<string, unknown>) {
+  async activateSellerPayments(
+    recipient: Record<string, unknown> = {},
+    payoutMethod: "bank_account" | "pix" = "bank_account",
+  ) {
     const data = await graphqlRequest<{
       activateSellerPayments: SellerPaymentAccount;
     }>(
@@ -338,7 +361,7 @@ export const commerceService = {
         }
       }
     `,
-      { recipient, payoutMethod: "bank_account" },
+      { recipient, payoutMethod },
       { timeoutMs: 30_000 },
     );
     return data.activateSellerPayments;
