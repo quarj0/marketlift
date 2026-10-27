@@ -56,11 +56,12 @@ export function useSavedListingAction(listingId: string) {
 
   return {
     saved,
-    isLoading: isAuthenticated && !query.data && query.isPending,
+    isLoading: isAuthenticated && query.isLoading,
     isPending: inFlight > 0 || mutation.isPending,
-    error: mutation.error,
+    error: mutation.error ?? query.error,
     toggle: () => {
-      if (!isAuthenticated || !listingId || inFlight || (!query.data && query.isPending)) return;
+      if (!isAuthenticated || !listingId || inFlight || query.isLoading) return;
+      if (query.isError) { void query.refetch(); return; }
       mutation.mutate(!saved);
     },
   };
