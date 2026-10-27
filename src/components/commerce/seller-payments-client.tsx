@@ -37,6 +37,11 @@ export function SellerPaymentsClient() {
     queryFn: commerceService.getSellerPaymentAccount,
     enabled: paymentsEnabled,
   });
+  const optionsQuery = useQuery({
+    queryKey: ["seller-payout-setup-options"],
+    queryFn: commerceService.getSellerPayoutSetupOptions,
+    enabled: paymentsEnabled,
+  });
   const identityQuery = useQuery({
     queryKey: ["seller-verification-overview"],
     queryFn: verificationService.getOverview,
@@ -49,7 +54,7 @@ export function SellerPaymentsClient() {
   });
 
   const activate = useMutation({
-    mutationFn: () => commerceService.activateSellerPayments({}),
+    mutationFn: () => commerceService.activateSellerPayments({}, "bank_account"),
     onSuccess: (account) => {
       queryClient.invalidateQueries({ queryKey: ["seller-payment-account"] });
       if (account.kycUrl) {
@@ -72,11 +77,11 @@ export function SellerPaymentsClient() {
   if (identityQuery.isError) return <InlineError title={locale === "pt-BR" ? "Verificação indisponível" : "Verification unavailable"} description={locale === "pt-BR" ? "Tente novamente." : "Please try again."} onRetry={() => identityQuery.refetch()} />;
   if (!identityQuery.data?.paymentIdentityVerified) return <section className="rounded-2xl border bg-white p-4">
     <h2 className="text-xl font-black">{locale === "pt-BR" ? "Verifique sua identidade para receber pagamentos" : "Verify your identity to receive payments"}</h2>
-    <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua o Nível 2 antes de ativar pagamentos e saques. Depois, finalize o cadastro de pagamentos." : "Complete Tier 2 before activating payments and withdrawals, then finish payment setup."}</p>
+    <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua a verificação de identidade Nível 2 uma única vez no Marketlift. Depois, configure sua conta bancária para receber pagamentos. O provedor poderá solicitar informações adicionais quando exigidas por lei." : "Complete Marketlift Tier 2 identity verification once, then set up your bank account to receive payouts. The payment provider may request additional information where legally required."}</p>
     <Link href="/selling/verification" className="mt-4 inline-block font-bold text-brand-700 underline">{locale === "pt-BR" ? "Verificar identidade" : "Verify identity"}</Link>
   </section>;
 
-  if (accountQuery.isLoading || walletQuery.isLoading) {
+  if (accountQuery.isLoading || walletQuery.isLoading || optionsQuery.isLoading) {
     return (
       <PageLoading
         label={
@@ -88,7 +93,7 @@ export function SellerPaymentsClient() {
     );
   }
 
-  if (accountQuery.isError || walletQuery.isError) {
+  if (accountQuery.isError || walletQuery.isError || optionsQuery.isError) {
     return (
       <InlineError
         title={
@@ -100,6 +105,7 @@ export function SellerPaymentsClient() {
         onRetry={() => {
           accountQuery.refetch();
           walletQuery.refetch();
+          optionsQuery.refetch();
         }}
       />
     );
@@ -132,10 +138,26 @@ export function SellerPaymentsClient() {
               </h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 {locale === "pt-BR"
-                  ? "Conclua o cadastro seguro com nosso provedor de pagamentos. O Marketlift não armazena seus documentos de identidade ou dados bancários completos."
-                  : "Complete secure setup with our payment provider. Marketlift does not store your full identity documents or bank details."}
+                  ? "Sua verificação de identidade de Nível 2 já está concluída no Marketlift. Agora, configure o recebimento bancário seguro. O provedor poderá solicitar informações adicionais quando exigidas pelas regras financeiras."
+                  : "Your Marketlift Tier 2 identity verification is complete. Now set up secure bank payouts. The payment provider may request additional information when required by financial regulations."}
               </p>
             </div>
+          </div>
+
+          <div className="mt-4 rounded-xl border p-3 text-sm text-slate-600">
+            <p className="font-semibold text-slate-900">
+              {locale === "pt-BR" ? "Identidade verificada no Marketlift" : "Identity verified with Marketlift"}
+            </p>
+            <p className="mt-1">
+              {locale === "pt-BR"
+                ? "Não é necessário repetir a verificação de Nível 2 do Marketlift. O provedor pode solicitar etapas adicionais de conformidade."
+                : "You don't need to repeat Marketlift Tier 2 verification. The payout provider may require additional compliance steps."}
+            </p>
+            <p className="mt-2 text-xs text-slate-500">
+              {locale === "pt-BR"
+                ? "Método de recebimento disponível: conta bancária. Pix será disponibilizado somente quando houver suporte do provedor."
+                : "Available payout method: bank account. Pix payouts will appear only when the payment provider supports them."}
+            </p>
           </div>
 
           {account?.status === "restricted" && (
@@ -155,7 +177,7 @@ export function SellerPaymentsClient() {
           <Button
             type="button"
             className="mt-5 w-full sm:w-auto"
-            disabled={activate.isPending}
+            disabled={activate.isPending || !optionsQuery.data?.payoutMethods.includes("bank_account")}
             onClick={() => activate.mutate()}
           >
             {activate.isPending ? (
@@ -178,8 +200,8 @@ export function SellerPaymentsClient() {
 
           <p className="mt-3 text-xs leading-5 text-slate-500">
             {locale === "pt-BR"
-              ? "O cadastro é adaptado para vendedores pessoa física e empresas."
-              : "Setup is tailored to individual and business sellers."}
+              ? "O Marketlift mantém sua verificação de identidade. A ativação dos recebimentos depende também da aprovação do provedor financeiro."
+              : "Marketlift retains your identity verification. Payout activation also depends on the payment provider's approval."}
           </p>
         </div>
       </div>
@@ -219,7 +241,7 @@ export function SellerPaymentsClient() {
         </div>
         <div className="rounded-2xl border bg-white p-5 shadow-sm">
           <p className="text-xs font-black uppercase text-slate-400">
-            {locale === "pt-BR" ? "Liberado" : "Released"}
+            {locale === "pt-BR" ? "Enviado à conta" : "Transferred to account"}
           </p>
           <p className="mt-2 text-2xl font-black">
             {formatMoney((wallet?.paidOutCents || 0) / 100, wallet?.currency)}
@@ -252,8 +274,8 @@ export function SellerPaymentsClient() {
 
         <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600">
           {locale === "pt-BR"
-            ? "O saldo só fica disponível depois da confirmação de entrega e do período de proteção do comprador. Ao sacar, o Marketlift libera os recursos para sua conta de pagamentos conectada."
-            : "Funds become available only after delivery confirmation and the buyer-protection period. Withdrawing releases the funds to your connected payment account."}
+            ? "O saldo só fica disponível depois da confirmação da entrega e do período de proteção do comprador. A liberação envia os recursos para sua conta de pagamentos conectada; o depósito bancário final depende dos prazos do provedor."
+            : "Funds become available only after delivery confirmation and the buyer-protection period. Releasing funds transfers them to your connected payment account; final bank settlement follows the provider's payout schedule."}
         </p>
 
         <Button
@@ -277,7 +299,7 @@ export function SellerPaymentsClient() {
 
         {withdraw.isSuccess && (
           <p className="mt-3 text-sm font-bold text-emerald-700">
-            {locale === "pt-BR" ? "Valor liberado" : "Funds released"}:{" "}
+            {locale === "pt-BR" ? "Enviado para a conta" : "Transferred to account"}:{" "}
             {formatMoney(
               withdraw.data.amountCents / 100,
               wallet?.currency,
