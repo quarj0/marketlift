@@ -24,7 +24,7 @@ import { useEffect, useState } from "react";
 import { listingService } from "@/services/listing.service";
 import { sellerService } from "@/services/seller.service";
 import { messagingService } from "@/services/messaging.service";
-import { socialService } from "@/services/social.service";
+import { useSavedListingAction } from "@/hooks/use-saved-listing-action";
 import { formatReadableDate, formatRelativeDate } from "@/lib/utils";
 import { phoneDialHref } from "@/lib/seller-contact";
 import { ListingCommerceActions } from "@/components/commerce/listing-commerce-actions";
@@ -84,12 +84,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
     queryFn: () => listingService.getSimilar(listing!.id),
     enabled: Boolean(listing),
   });
-  const savedQuery = useQuery({
-    queryKey: ["saved-listing-ids"],
-    queryFn: socialService.getSavedIds,
-    enabled: isAuthenticated,
-    staleTime: 60_000,
-  });
+  const saveAction = useSavedListingAction(listing?.id ?? "");
 
   useEffect(() => {
     if (!listing?.id) return;
@@ -143,19 +138,6 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
     },
     onSuccess: openConversation,
   });
-  const saveMutation = useMutation({
-    mutationFn: () => {
-      if (!listing || (user?.sellerProfile?.sellerId && listing.sellerId === user.sellerProfile.sellerId)) {
-        throw new Error("You cannot save your own listing.");
-      }
-      return socialService.toggleSaved(listing.id);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["saved-listing-ids"] });
-      queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
-    },
-  });
-
   if (listingQuery.isLoading)
     return (
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -199,7 +181,12 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
   );
   const image = listing.images[active] || listing.images[0];
   const isOwnListing = Boolean(user?.sellerProfile?.sellerId && user.sellerProfile.sellerId === listing.sellerId);
-  const saved = savedQuery.data?.includes(listing.id) ?? false;
+  const saved = saveAction.saved;
+  const saveError = saveAction.error
+    ? userFacingError(saveAction.error, locale, locale === "pt-BR"
+        ? "Não foi possível atualizar o anúncio salvo."
+        : "Could not update this saved listing.")
+    : null;
   const listingMarket =
     enabledMarkets.find((item) => item.countryCode === listing.location.countryCode) ||
     market;
@@ -413,11 +400,11 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                 {hydrated && !isOwnListing && <Button
                   variant="outline"
                   aria-pressed={saved}
-                  loading={saveMutation.isPending}
-                  loadingText={t("listing.saving")}
+                  disabled={saveAction.isPending || saveAction.isLoading}
+                  translate="no"
                   onClick={() =>
                     requireAuth("save this listing", () =>
-                      saveMutation.mutate(),
+                      saveAction.toggle(),
                     )
                   }
                 >
@@ -426,6 +413,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                   />
                   {saved ? t("listing.saved") : t("common.save")}
                 </Button>}
+                {saveError && <p role="alert" className="mt-2 text-xs font-medium text-rose-700">{saveError}</p>}
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y py-3 text-xs text-slate-500">
                 <span className="flex items-center gap-1">
@@ -608,11 +596,11 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                     variant="ghost"
                     className="w-full"
                     aria-pressed={saved}
-                    loading={saveMutation.isPending}
-                    loadingText={t("listing.saving")}
+                    disabled={saveAction.isPending || saveAction.isLoading}
+                    translate="no"
                     onClick={() =>
                       requireAuth("save this listing", () =>
-                        saveMutation.mutate(),
+                        saveAction.toggle(),
                       )
                     }
                   >
