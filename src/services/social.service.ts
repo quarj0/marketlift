@@ -69,6 +69,14 @@ export const socialService = {
     return (data.mySavedListings || []).map((listing) => String(listing.id));
   },
 
+  async saveListing(id: string) {
+    const data = await graphqlRequest<{ saveListing: boolean }>(
+      `mutation SaveListing($id: ID!) { saveListing(listingId: $id) }`,
+      { id },
+    );
+    return Boolean(data.saveListing);
+  },
+
   async unsaveListing(id: string) {
     const data = await graphqlRequest<{ unsaveListing: boolean }>(
       `mutation UnsaveListing($id: ID!) { unsaveListing(listingId: $id) }`,
@@ -77,15 +85,15 @@ export const socialService = {
     return Boolean(data.unsaveListing);
   },
 
+  // Explicit desired state removes a full extra GET/GraphQL request per tap.
+  async setSaved(id: string, shouldSave: boolean) {
+    return shouldSave ? this.saveListing(id) : this.unsaveListing(id);
+  },
+
   async toggleSaved(id: string) {
+    // Legacy callers: use the cached-state hook for immediate interactions.
     const savedIds = await this.getSavedIds();
-    const isSaved = savedIds.includes(id);
-    const data = await graphqlRequest<Record<'saveListing' | 'unsaveListing', boolean>>(`
-      mutation ToggleSaved($id: ID!) {
-        ${isSaved ? 'unsaveListing' : 'saveListing'}(listingId: $id)
-      }
-    `, { id });
-    return isSaved ? !data.unsaveListing : Boolean(data.saveListing);
+    return this.setSaved(id, !savedIds.includes(id));
   },
 
   async getSellerFollowState(id: string) {
@@ -96,17 +104,25 @@ export const socialService = {
     return Boolean(data.seller?.isFollowed);
   },
 
+  async setFollowSeller(id: string, shouldFollow: boolean) {
+    if (shouldFollow) {
+      const data = await graphqlRequest<{ followSeller: { isFollowed: boolean } }>(
+        `mutation FollowSeller($id: ID!) { followSeller(sellerId: $id) { isFollowed } }`,
+        { id },
+      );
+      return Boolean(data.followSeller?.isFollowed);
+    }
+    const data = await graphqlRequest<{ unfollowSeller: { isFollowed: boolean } }>(
+      `mutation UnfollowSeller($id: ID!) { unfollowSeller(sellerId: $id) { isFollowed } }`,
+      { id },
+    );
+    return Boolean(data.unfollowSeller?.isFollowed);
+  },
+
   async toggleFollowSeller(id: string) {
-    const current = await graphqlRequest<{ seller: { isFollowed: boolean } | null }>(`
-      query SellerFollowState($id: ID!) { seller(id: $id) { isFollowed } }
-    `, { id });
-    const isFollowed = Boolean(current.seller?.isFollowed);
-    const data = await graphqlRequest<Record<'followSeller' | 'unfollowSeller', { isFollowed: boolean }>>(`
-      mutation ToggleSellerFollow($id: ID!) {
-        ${isFollowed ? 'unfollowSeller' : 'followSeller'}(sellerId: $id) { isFollowed }
-      }
-    `, { id });
-    return isFollowed ? Boolean(data.unfollowSeller?.isFollowed) : Boolean(data.followSeller?.isFollowed);
+    // Legacy callers only: use the cached-state hook for interactive follow.
+    const current = await this.getSellerFollowState(id);
+    return this.setFollowSeller(id, !current);
   },
 
   async getSellerProfile(id: string) {
