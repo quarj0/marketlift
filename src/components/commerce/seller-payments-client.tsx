@@ -143,39 +143,11 @@ export function SellerPaymentsClient() {
               </h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 {locale === "pt-BR"
-                  ? "Sua verificação de identidade de Nível 2 já está concluída no Marketlift. Agora, configure o recebimento bancário seguro. O provedor poderá solicitar informações adicionais quando exigidas pelas regras financeiras."
-                  : "Your Marketlift Tier 2 identity verification is complete. Now set up secure bank payouts. The payment provider may request additional information when required by financial regulations."}
+                  ? "Informações adicionais podem ser necessárias para concluir a configuração dos pagamentos."
+                  : "Additional information may be needed to complete payment setup."}
               </p>
             </div>
           </div>
-
-          <div className="mt-4 rounded-xl border p-3 text-sm text-slate-600">
-            <p className="font-semibold text-slate-900">
-              {locale === "pt-BR" ? "Identidade verificada no Marketlift" : "Identity verified with Marketlift"}
-            </p>
-            <p className="mt-1">
-              {locale === "pt-BR"
-                ? "Não é necessário repetir a verificação de Nível 2 do Marketlift. O provedor pode solicitar etapas adicionais de conformidade."
-                : "You don't need to repeat Marketlift Tier 2 verification. The payout provider may require additional compliance steps."}
-            </p>
-            <p className="mt-2 text-xs text-slate-500">
-              {locale === "pt-BR"
-                ? optionsQuery.data?.payoutMethods.includes("pix")
-                  ? "Métodos disponíveis: Pix e conta bancária, conforme as opções do provedor."
-                  : "Método disponível: conta bancária. Pix só será oferecido quando o provedor permitir."
-                : optionsQuery.data?.payoutMethods.includes("pix")
-                  ? "Available methods: Pix and bank account, subject to provider support."
-                  : "Available method: bank account. Pix will be offered only when the provider supports it."}
-            </p>
-          </div>
-
-          {account?.status === "restricted" && (
-            <p className="mt-4 text-sm text-slate-600">
-              {locale === "pt-BR"
-                ? "São necessárias informações adicionais antes de liberar seus recebimentos."
-                : "Additional information is needed before payouts can be enabled."}
-            </p>
-          )}
 
           {activate.isError && (
             <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
@@ -198,20 +170,12 @@ export function SellerPaymentsClient() {
               ? locale === "pt-BR"
                 ? "Abrindo cadastro seguro..."
                 : "Opening secure setup..."
-              : account
-                ? locale === "pt-BR"
-                  ? "Continuar cadastro de pagamentos"
-                  : "Continue payment setup"
-                : locale === "pt-BR"
-                  ? "Ativar pagamentos"
-                  : "Activate payments"}
+              : locale === "pt-BR"
+                ? "Continuar configuração de pagamentos"
+                : "Continue payment setup"}
           </Button>
 
-          <p className="mt-3 text-xs leading-5 text-slate-500">
-            {locale === "pt-BR"
-              ? "O Marketlift mantém sua verificação de identidade. A ativação dos recebimentos depende também da aprovação do provedor financeiro."
-              : "Marketlift retains your identity verification. Payout activation also depends on the payment provider's approval."}
-          </p>
+
         </div>
       </div>
     );
