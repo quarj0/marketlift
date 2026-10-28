@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockApi, respond, user } from "./fixtures";
+import { market, mockApi, respond, user } from "./fixtures";
 
 async function setup(page: Page, seller = true) {
   await mockApi(page, true);
@@ -76,6 +76,13 @@ async function setup(page: Page, seller = true) {
       const patch = body.variables?.input || {};
       privateWrites.push(patch);
       if (patch.fullName) account.name = String(patch.fullName);
+      if (typeof patch.countryCode === "string") {
+        account.location.countryCode = patch.countryCode;
+        account.location.state = String(patch.state || "");
+        account.location.stateCode = String(patch.stateCode || "");
+        account.location.city = String(patch.city || "");
+        account.location.district = String(patch.district || "");
+      }
       return respond(route, { data: { updateMyProfile: account } });
     }
     if (body.query.includes("mutation UpdateMySellerProfile")) {
@@ -278,4 +285,36 @@ test("switching profile tabs preserves unsaved edits and supports keyboard navig
   await seller.click();
   await expect(page.locator("#public-profile input").first()).toHaveValue("Unsaved Shop");
   await expect(page.locator("#verification")).toHaveCount(0);
+});
+
+
+test("buyer can select Ghana in account country and save GH without the Brazil override", async ({ page }) => {
+  const writes = await setup(page, false);
+  const gh = {
+    ...market,
+    code: "GH", countryCode: "GH", countryName: "Ghana",
+    currency: "GHS", currencySymbol: "GH₵", dialCode: "+233",
+    locale: "en-GH", languageCode: "en-gb",
+    paymentProvider: "paystack", paymentMethods: ["card", "mobile_money"],
+    identityLabel: "Ghana Card", identityKey: "national_id",
+    locationMode: "geocoder",
+  };
+  await page.route("http://127.0.0.1:8123/api/v1/market/", (route) =>
+    respond(route, { active: market, enabledMarkets: [market, gh] }),
+  );
+  await page.goto("/account/profile");
+  const country = page.getByRole("combobox", { name: "Country" });
+  await expect(country).toHaveValue("BR");
+  await country.selectOption("GH");
+  await expect(country).toHaveValue("GH");
+  await page.getByRole("button", {
+    name: /Salvar dados pessoais|Save personal details/,
+  }).click();
+  await expect(page.getByRole("status").filter({
+    hasText: /Dados pessoais salvos|Personal details saved/,
+  })).toBeVisible();
+  expect(writes.privateWrites.at(-1)).toMatchObject({
+    countryCode: "GH",
+    state: "", stateCode: "", city: "", district: "",
+  });
 });
