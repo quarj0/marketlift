@@ -31,10 +31,10 @@ export function PersonalDetails({ profile }: { profile: AccountProfile }) {
   const { locale, t } = useLocale();
   const pt = locale.startsWith("pt");
   const { market, enabledMarkets, setMarket } = useMarket();
-  const phoneMarket = enabledMarkets.find((item) => item.countryCode === (form.location.countryCode || market.code)) || market;
   const { refreshSession } = useAuth();
   const cache = useQueryClient();
   const [form, setForm] = useState(() => values(profile));
+  const phoneMarket = enabledMarkets.find((item) => item.countryCode === (form.location.countryCode || market.code)) || market;
   const [baseline, setBaseline] = useState(form);
   const [saved, setSaved] = useState(false);
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
