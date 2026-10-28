@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { mockApi } from "./fixtures";
+import { market, mockApi, respond } from "./fixtures";
 
 // Verify responsive behavior across common Android, iPhone, and small tablets.
 // These browser-emulated sizes cannot replace real Safari/iOS testing.
@@ -30,4 +30,51 @@ test("mobile navigation is reachable with touch-sized action", async ({ page }) 
   expect(box!.height).toBeGreaterThanOrEqual(40);
   await menu.click();
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("changing Ghana and Brazil on a phone preserves the current page and search draft", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => window.localStorage.setItem("__m", "GH"));
+  await mockApi(page);
+  await page.route("http://127.0.0.1:8123/api/v1/market/", (route) =>
+    respond(route, {
+      active: market,
+      enabledMarkets: [
+        { ...market, countryName: "Brazil" },
+        {
+          ...market,
+          code: "GH", countryCode: "GH", countryName: "Ghana",
+          dialCode: "+233", locale: "en-GH", currency: "GHS", currencySymbol: "GH₵",
+          locationMode: "geocoder", paymentProvider: "paystack",
+          paymentMethods: ["card", "mobile_money"], identityLabel: "Ghana Card",
+          identityKey: "national_id",
+        },
+      ],
+      payments: { enabled: false },
+      identityVerification: { enabled: false },
+    }),
+  );
+
+  const hydrationErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && /hydration|did not match|server rendered/i.test(message.text())) {
+      hydrationErrors.push(message.text());
+    }
+  });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Marketplace country: Ghana" })).toBeVisible();
+  const searchDraft = page.locator("main form input").first();
+  await searchDraft.fill("Samsung Galaxy");
+  await page.getByRole("button", { name: "Marketplace country: Ghana" }).click();
+  await page.getByRole("button", { name: /BR.*Brazil/ }).click();
+  await expect(page.getByRole("button", { name: "Marketplace country: Brazil" })).toBeVisible();
+  await expect(searchDraft).toHaveValue("Samsung Galaxy");
+  await page.getByRole("button", { name: "Marketplace country: Brazil" }).click();
+  await page.getByRole("button", { name: /GH.*Ghana/ }).click();
+  await expect(searchDraft).toHaveValue("Samsung Galaxy");
+  await expect(page.getByRole("button", { name: "Marketplace country: Ghana" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(hydrationErrors).toEqual([]);
 });
