@@ -342,6 +342,15 @@ export const commerceService = {
     return data.mySellerPaymentAccount;
   },
 
+  async getGhanaPayoutInstitutions(method: "bank_account" | "mobile_money") {
+    const data = await graphqlRequest<{
+      ghanaPayoutInstitutions: Array<{ code: string; name: string }>;
+    }>(`query GhanaPayoutInstitutions($method:String!){
+      ghanaPayoutInstitutions(payoutMethod:$method){code name}
+    }`, { method });
+    return data.ghanaPayoutInstitutions;
+  },
+
   async getSellerPayoutSetupOptions() {
     const data = await graphqlRequest<{
       mySellerPayoutSetupOptions: SellerPayoutSetupOptions;
