@@ -70,7 +70,7 @@ export default function RecoverAccountPage() {
               ? "Conta recuperada. Seus dados e histórico foram preservados. Entre com as credenciais que você já usava."
               : "Account recovered. Your details and history are preserved. Sign in using your existing credentials."}
           </p>
-          <Button asChild block><Link href="/login">{pt ? "Entrar" : "Sign in"}</Link></Button>
+          <Button asChild className="w-full"><Link href="/login">{pt ? "Entrar" : "Sign in"}</Link></Button>
         </div>
       ) : (
         <div className="space-y-5">
@@ -87,7 +87,7 @@ export default function RecoverAccountPage() {
                   ? "Se a conta estiver elegível, enviaremos um código de uso único. Contas suspensas ou com pedido de apagamento não podem ser recuperadas por este formulário."
                   : "If eligible, we will send a one-time code. Suspended accounts and accounts with a pending personal-data erasure request cannot use self-service recovery."}
               </p>
-              <Button type="submit" block disabled={busy || !email.trim()} loading={busy}>
+              <Button type="submit" className="w-full" disabled={busy || !email.trim()} loading={busy}>
                 {pt ? "Enviar código de recuperação" : "Send recovery code"}
               </Button>
             </form>
@@ -105,7 +105,7 @@ export default function RecoverAccountPage() {
                   maxLength={6} value={code}
                   onChange={event => setCode(event.target.value.replace(/[^0-9]/g, ""))} />
               </label>
-              <Button type="submit" block loading={busy} disabled={busy || !/^[0-9]{6}$/.test(code)}>
+              <Button type="submit" className="w-full" loading={busy} disabled={busy || !/^[0-9]{6}$/.test(code)}>
                 {pt ? "Recuperar minha conta" : "Recover my account"}
               </Button>
               <button type="button" disabled={busy} className="text-sm font-semibold text-brand-700 underline"
