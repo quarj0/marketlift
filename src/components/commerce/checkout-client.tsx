@@ -80,7 +80,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
   const selectedFulfillment =
     fulfillment || commerce?.fulfillmentMethods[0] || "";
   const needsAddress = selectedFulfillment !== "pickup";
-  const isGhana = listing?.countryCode === "GH" || (locale !== "pt-BR" && listing?.currency === "GHS");
+  const isGhana = listing?.location.countryCode === "GH";
 
   const quoteQuery = useQuery({
     queryKey: ["commerce-checkout-quote", listingId, selectedFulfillment],
