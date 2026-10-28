@@ -67,7 +67,7 @@ export function GhanaSellerPayments({
         {active && (
           <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-emerald-700">
             <CheckCircle2 className="size-4" aria-hidden="true" />
-            Payout destination ready · {account.payoutDestinationMasked || "Connected"}
+            Payout destination ready · {account?.payoutDestinationMasked || "Connected"}
           </p>
         )}
       </header>
