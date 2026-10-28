@@ -95,7 +95,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
     staleTime: 15_000,
   });
 
-  const isGhana = quoteQuery.data?.currency === "GHS";
+  const isGhana = listing?.location?.countryCode === "GH" || quoteQuery.data?.currency === "GHS";
   const selectedPaymentMethod: CommercePaymentMethod = isGhana
     ? (method === "pix" ? "mobile_money" : method)
     : (method === "mobile_money" ? "pix" : method);
