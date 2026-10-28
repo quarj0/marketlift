@@ -7,7 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,6 +18,27 @@ import {
 } from "@/services/market.service";
 
 const STORAGE_KEY = "__m";
+const MARKET_CHANGE_EVENT = "marketlift:market-change";
+let inMemoryMarketCode = "";
+
+function subscribeMarket(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY || event.key === null) callback();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(MARKET_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(MARKET_CHANGE_EVENT, callback);
+  };
+}
+
+function serverMarketCode() {
+  // Same snapshot for SSR and first hydration render, including on Samsung Browser.
+  return "";
+}
+
 const DEFAULT_LISTING_MEDIA: ListingMediaPolicy = { minListingImages: 3, maxListingImages: 6 };
 
 const FALLBACK_MARKET: MarketProfile = {
@@ -61,9 +82,9 @@ const MarketContext = createContext<MarketContextValue | null>(null);
 function readStoredMarketCode() {
   if (typeof window === "undefined") return "";
   try {
-    return window.localStorage.getItem(STORAGE_KEY)?.trim().toUpperCase() || "";
+    return window.localStorage.getItem(STORAGE_KEY)?.trim().toUpperCase() || inMemoryMarketCode;
   } catch {
-    return "";
+    return inMemoryMarketCode;
   }
 }
 
@@ -75,7 +96,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: true,
   });
-  const [selectedCode, setSelectedCode] = useState(readStoredMarketCode);
+  // Never read localStorage in a useState initializer: that yields BR on the
+  // server and GH on the first client render, causing hydration/reflow jitter.
+  const selectedCode = useSyncExternalStore(subscribeMarket, readStoredMarketCode, serverMarketCode);
 
   const enabledMarkets = useMemo(
     () =>
@@ -97,13 +120,16 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   const setMarket = useCallback((code: string) => {
     const normalized = code.trim().toUpperCase();
-    setSelectedCode(normalized);
+    if (!enabledMarkets.some((item) => item.code === normalized)) return;
+    if (readStoredMarketCode() === normalized) return;
+    inMemoryMarketCode = normalized;
     try {
       window.localStorage.setItem(STORAGE_KEY, normalized);
     } catch {
-      // Browsing remains functional when storage is unavailable.
+      // In-memory selection still works when storage is unavailable.
     }
-  }, []);
+    window.dispatchEvent(new Event(MARKET_CHANGE_EVENT));
+  }, [enabledMarkets]);
 
   const formatMoney = useCallback(
     (value: number, currency = market.currency) => {
