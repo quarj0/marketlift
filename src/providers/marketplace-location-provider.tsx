@@ -6,13 +6,43 @@ import {
   useCallback,
   useContext,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from 'react';
 import { getBrazilState } from '@/data/brazil-locations';
 import { useMarket } from '@/providers/market-provider';
 import type { Location } from '@/types';
 
 const STORAGE_PREFIX = 'marketlift.marketplaceLocation';
+const LOCATION_CHANGE_EVENT = 'marketlift:location-change';
+const memoryLocations = new Map<string, string>();
+
+function locationSnapshot(countryCode: string): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(storageKey(countryCode)) || memoryLocations.get(countryCode) || '';
+  } catch {
+    return memoryLocations.get(countryCode) || '';
+  }
+}
+
+function subscribeLocation(countryCode: string, notify: () => void): () => void {
+  const key = storageKey(countryCode);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === key || event.key === null) notify();
+  };
+  const onLocationChange = (event: Event) => {
+    if ((event as CustomEvent<string>).detail === countryCode) notify();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(LOCATION_CHANGE_EVENT, onLocationChange);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(LOCATION_CHANGE_EVENT, onLocationChange);
+  };
+}
+
+const serverLocationSnapshot = () => '';
+
 
 const DEFAULTS: Record<string, Location> = {
   BR: { countryCode: 'BR', state: 'São Paulo', stateCode: 'SP', city: 'São Paulo' },
@@ -66,19 +96,6 @@ function normalizeLocation(value: unknown, countryCode: string): Location | null
   };
 }
 
-function readInitialLocation(countryCode: string, countryName: string): Location {
-  let next = fallbackLocation(countryCode, countryName);
-  if (typeof window === 'undefined') return next;
-  try {
-    const raw = window.localStorage.getItem(storageKey(countryCode));
-    const stored = raw ? normalizeLocation(JSON.parse(raw), countryCode) : null;
-    if (stored) next = stored;
-  } catch {
-    // Invalid/stale local data falls back to the market default.
-  }
-  return next;
-}
-
 function MarketplaceLocationProviderForMarket({
   children,
   countryCode,
@@ -88,17 +105,35 @@ function MarketplaceLocationProviderForMarket({
   countryCode: string;
   countryName: string;
 }) {
-  const [location, setLocationState] = useState<Location>(() => readInitialLocation(countryCode, countryName));
+  const subscribe = useCallback(
+    (notify: () => void) => subscribeLocation(countryCode, notify),
+    [countryCode],
+  );
+  const getSnapshot = useCallback(() => locationSnapshot(countryCode), [countryCode]);
+  // Use a primitive external snapshot: returning a newly parsed object from
+  // getSnapshot would trigger an infinite useSyncExternalStore update loop.
+  const stored = useSyncExternalStore(subscribe, getSnapshot, serverLocationSnapshot);
+  const location = useMemo(() => {
+    try {
+      const normalized = stored ? normalizeLocation(JSON.parse(stored), countryCode) : null;
+      if (normalized) return normalized;
+    } catch {
+      // Ignore incomplete/corrupt saved locations.
+    }
+    return fallbackLocation(countryCode, countryName);
+  }, [stored, countryCode, countryName]);
 
   const setLocation = useCallback((next: Location) => {
     const normalized = normalizeLocation({ ...next, countryCode }, countryCode);
-    if (!normalized) return;
-    setLocationState(normalized);
+    if (!normalized || typeof window === 'undefined') return;
+    const serialized = JSON.stringify(normalized);
+    memoryLocations.set(countryCode, serialized);
     try {
-      window.localStorage.setItem(storageKey(countryCode), JSON.stringify(normalized));
+      window.localStorage.setItem(storageKey(countryCode), serialized);
     } catch {
       // Private browsing/storage policies must not block location selection.
     }
+    window.dispatchEvent(new CustomEvent(LOCATION_CHANGE_EVENT, { detail: countryCode }));
   }, [countryCode]);
 
   const value = useMemo(() => ({ location, setLocation }), [location, setLocation]);
@@ -109,7 +144,6 @@ export function MarketplaceLocationProvider({ children }: { children: ReactNode 
   const { market } = useMarket();
   return (
     <MarketplaceLocationProviderForMarket
-      key={market.code}
       countryCode={market.code}
       countryName={market.countryName}
     >
