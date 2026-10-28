@@ -282,7 +282,9 @@ export function HomepageContent({
               </h1>
 
               <p className="mt-5 max-w-2xl text-base leading-7 text-brand-50 sm:text-lg">
-                {t("home.heroDescription")}
+                {market.code === "BR"
+                  ? t("home.heroDescription")
+                  : `Explore cars, phones, homes, electronics and everyday items across ${market.countryName}—without unnecessary friction.`}
               </p>
 
               <div className="mt-8 max-w-5xl">
@@ -419,7 +421,7 @@ export function HomepageContent({
         )}
       </section>
 
-      {(nearbyQuery.isLoading || nearbyQuery.isError || Boolean(nearbyQuery.data?.length)) && <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      {(nearbyQuery.isError || Boolean(nearbyQuery.data?.length)) && <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         <SectionHeading
           eyebrow={`${location.city}, ${location.stateCode}`}
           title={t("home.nearbyTitle")}

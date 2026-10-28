@@ -302,6 +302,20 @@
   }
 }
 
+/* Samsung Browser and other mobile UAs resize the visual viewport as their
+   address/navigation bars collapse. Avoid animated scroll restoration and
+   horizontal viewport drift during market/location changes. Desktop retains
+   smooth anchor scrolling. */
+@media (max-width: 1023px) {
+  html {
+    scroll-behavior: auto;
+    overflow-x: clip;
+  }
+  body {
+    overflow-x: clip;
+  }
+}
+
 /* Keep controls readable on phones, including compact category/location fields. */
 @media (max-width: 1023px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
