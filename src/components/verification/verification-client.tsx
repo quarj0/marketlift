@@ -13,6 +13,7 @@ import { useMarket } from '@/providers/market-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { MarketFeatureGate } from '@/components/feedback/market-feature-gate';
 import { LegacyVerificationClient } from './legacy-verification-client';
+import { GhanaVerificationClient } from './ghana-verification-client';
 import type { VerificationSubmission } from '@/types';
 
 export function VerificationClient() {
@@ -23,9 +24,10 @@ export function VerificationClient() {
   if (!hydrated) return <p role="status">{pt ? 'Carregando verificação…' : 'Loading verification…'}</p>;
   if (!user) return <section className="rounded-2xl border bg-white p-4"><Link href="/login?returnTo=/selling/verification" className="font-bold text-brand-700 underline">{pt ? 'Entre para verificar sua identidade' : 'Sign in to verify your identity'}</Link></section>;
   if (!user.sellerProfile) return <section className="rounded-2xl border bg-white p-4"><Link href="/selling/start" className="font-bold text-brand-700 underline">{pt ? 'Ative as vendas para iniciar a verificação' : 'Start selling to begin verification'}</Link></section>;
-  return (user.countryCode || market.code) === 'BR'
-    ? <BrazilVerification />
-    : <MarketFeatureGate feature="verification"><LegacyVerificationClient /></MarketFeatureGate>;
+  const sellerCountry = (user.countryCode || market.code).toUpperCase();
+  if (sellerCountry === 'BR') return <BrazilVerification />;
+  if (sellerCountry === 'GH') return <MarketFeatureGate feature="verification"><GhanaVerificationClient /></MarketFeatureGate>;
+  return <MarketFeatureGate feature="verification"><LegacyVerificationClient /></MarketFeatureGate>;
 }
 
 function BrazilVerification() {

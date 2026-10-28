@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { userFacingError } from '@/lib/api-error-messages';
-import { safeStripeCheckoutUrl } from '@/lib/stripe-checkout-url';
+import { safeHostedCheckoutUrl } from '@/lib/hosted-checkout-url';
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -59,9 +59,9 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
     if (!raw) return;
     let savedUrl = "";
     try {
-      const saved = JSON.parse(raw) as { url?: string; createdAt?: number };
+      const saved = JSON.parse(raw) as { url?: string; createdAt?: number; provider?: "stripe" | "paystack" };
       const age = Date.now() - Number(saved.createdAt || 0);
-      const validUrl = safeStripeCheckoutUrl(saved.url);
+      const validUrl = safeHostedCheckoutUrl(saved.url, saved.provider === "paystack" ? "paystack" : "stripe");
       if (validUrl && age >= 0 && age < 35 * 60 * 1000) {
         savedUrl = validUrl;
       } else {
@@ -80,6 +80,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
   const selectedFulfillment =
     fulfillment || commerce?.fulfillmentMethods[0] || "";
   const needsAddress = selectedFulfillment !== "pickup";
+  const isGhana = listing?.location.countryCode === "GH";
 
   const quoteQuery = useQuery({
     queryKey: ["commerce-checkout-quote", listingId, selectedFulfillment],
@@ -92,6 +93,9 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
     enabled: Boolean(commerce?.checkoutEnabled && selectedFulfillment),
     staleTime: 15_000,
   });
+
+  const selectedMethod: CommercePaymentMethod = isGhana && method === "pix" ? "mobile_money" : method;
+  const providerName = isGhana ? "Paystack" : "Stripe";
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -113,7 +117,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
       const order = await commerceService.createCheckout({
         listingId: listing.id,
         fulfillmentMethod: selectedFulfillment as FulfillmentMethod,
-        paymentMethod: method,
+        paymentMethod: selectedMethod,
         idempotencyKey,
         shippingAddress: needsAddress
           ? {
@@ -122,8 +126,9 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
               district,
               city,
               state,
-              zipCode: zipCode.replace(/\D/g, ""),
-              country: "BR",
+              zipCode: isGhana ? "" : zipCode.replace(/\D/g, ""),
+              digitalAddress: isGhana ? zipCode : "",
+              country: isGhana ? "GH" : "BR",
             }
           : {},
       });
@@ -142,14 +147,15 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
         );
       }
 
-      const checkoutUrl = safeStripeCheckoutUrl(
+      const checkoutUrl = safeHostedCheckoutUrl(
         order.payment?.checkoutData?.checkout_url,
+        order.payment?.provider === "paystack" ? "paystack" : "stripe",
       );
       if (!checkoutUrl) {
         throw new Error(
           locale === "pt-BR"
-            ? "O Stripe não retornou uma página de pagamento."
-            : "Stripe did not return a payment page.",
+            ? "O provedor não retornou uma página de pagamento."
+            : "The payment provider did not return a payment page.",
         );
       }
 
@@ -158,7 +164,8 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
         JSON.stringify({
           url: checkoutUrl,
           idempotencyKey,
-          method,
+          method: selectedMethod,
+          provider: order.payment?.provider === "paystack" ? "paystack" : "stripe",
           createdAt: Date.now(),
         }),
       );
@@ -240,15 +247,15 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
           </div>
           <p className="mt-2 text-sm text-slate-500">
             {locale === "pt-BR"
-              ? "O pagamento é concluído no Stripe. O Marketlift libera o valor do vendedor somente conforme o fluxo de entrega e proteção do comprador."
-              : "Payment is completed securely on Stripe. Marketlift releases seller proceeds only through the delivery and buyer-protection flow."}
+              ? "O pagamento é concluído com segurança. O Marketlift libera os recursos ao vendedor conforme as regras de entrega e proteção do comprador."
+              : `Payment is completed securely through ${providerName}. Seller proceeds are released according to delivery confirmation and buyer protection.`}
           </p>
           {resumeUrl && (
             <div className="mt-4 space-y-2 text-sm">
               <p className="text-sm font-bold text-amber-900">
                 {locale === "pt-BR"
-                  ? "Você tem um checkout Stripe recente para este anúncio."
-                  : "You have a recent Stripe checkout for this listing."}
+                  ? "Você tem um pagamento recente para este anúncio."
+                  : "You have a recent payment session for this listing."}
               </p>
               <Button
                 type="button"
@@ -300,7 +307,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
               <Input
                 value={zipCode}
                 onChange={(event) => setZipCode(event.target.value)}
-                placeholder="CEP"
+                placeholder={isGhana ? "GhanaPost GPS (optional)" : "CEP"}
               />
               <Input
                 value={street}
@@ -310,7 +317,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
               <Input
                 value={number}
                 onChange={(event) => setNumber(event.target.value)}
-                placeholder={locale === "pt-BR" ? "Número" : "Number"}
+                placeholder={isGhana ? "Building number (optional)" : locale === "pt-BR" ? "Número" : "Number"}
               />
               <Input
                 value={district}
@@ -325,8 +332,8 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
               <Input
                 value={state}
                 onChange={(event) => setState(event.target.value.toUpperCase())}
-                placeholder="UF"
-                maxLength={2}
+                placeholder={isGhana ? "Region" : "UF"}
+                maxLength={isGhana ? 80 : 2}
               />
             </div>
           )}
@@ -348,20 +355,20 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
             <button
               type="button"
               disabled={mutation.isPending}
-              onClick={() => setMethod("pix")}
+              onClick={() => setMethod(isGhana ? "mobile_money" : "pix")}
               className={`rounded-2xl border p-4 text-left font-bold disabled:opacity-50 ${
-                method === "pix" ? "border-brand-500 bg-brand-50" : ""
+                selectedMethod === (isGhana ? "mobile_money" : "pix") ? "border-brand-500 bg-brand-50" : ""
               }`}
             >
               <QrCode className="mb-2 size-5" />
-              Pix
+              {isGhana ? "Mobile Money" : "Pix"}
             </button>
             <button
               type="button"
               disabled={mutation.isPending}
               onClick={() => setMethod("card")}
               className={`rounded-2xl border p-4 text-left font-bold disabled:opacity-50 ${
-                method === "card" ? "border-brand-500 bg-brand-50" : ""
+                selectedMethod === "card" ? "border-brand-500 bg-brand-50" : ""
               }`}
             >
               <CreditCard className="mb-2 size-5" />
@@ -369,13 +376,11 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
             </button>
           </div>
           <p className="mt-4 text-sm leading-6 text-slate-600">
-            {locale === "pt-BR"
-              ? method === "pix"
-                ? "Você será direcionado ao Stripe para gerar e pagar o Pix com segurança."
-                : "Você será direcionado ao Stripe para inserir os dados do cartão. O Marketlift nunca recebe o número do seu cartão."
-              : method === "pix"
-                ? "You will continue to Stripe to generate and pay the Pix securely."
-                : "You will continue to Stripe to enter card details. Marketlift never receives your card number."}
+            {isGhana
+              ? "Continue securely to Paystack to pay by Mobile Money or card. Never send payment to the seller directly for protected online orders."
+              : locale === "pt-BR"
+                ? "Você será direcionado ao Stripe para concluir o pagamento com segurança."
+                : "Continue to Stripe to complete your payment securely."}
           </p>
 
           {mutation.isError && (
@@ -448,7 +453,7 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
             !quote ||
             !selectedFulfillment ||
             (needsAddress &&
-              (!street || !number || !district || !city || !state || !zipCode))
+              (!street || !district || !city || !state || (!isGhana && (!number || !zipCode))))
           }
           onClick={() => mutation.mutate()}
         >
@@ -459,8 +464,8 @@ export function CheckoutClient({ listingId }: { listingId: string }) {
           )}
           {mutation.isPending
             ? locale === "pt-BR"
-              ? "Abrindo Stripe..."
-              : "Opening Stripe..."
+              ? `Abrindo ${providerName}...`
+              : `Opening ${providerName}...`
             : `${locale === "pt-BR" ? "Pagar" : "Pay"} ${finalTotal}`}
         </Button>
         <p className="mt-3 text-center text-[11px] leading-4 text-slate-500">
