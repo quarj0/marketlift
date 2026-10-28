@@ -79,8 +79,21 @@ type MarketContextValue = {
 
 const MarketContext = createContext<MarketContextValue | null>(null);
 
+// Country-domain redirects can use /?market=GH on the canonical host.
+// Only known country codes are accepted; the enabled-market API still gates
+// whether a market can be selected, and no hostname owns user/session data.
+const PUBLIC_MARKET_CODES = new Set(["BR", "GH", "NG", "KE", "ZA", "CI"]);
+function linkedMarketCode() {
+  if (typeof window === "undefined") return "";
+  const code = new URLSearchParams(window.location.search)
+    .get("market")?.trim().toUpperCase() || "";
+  return PUBLIC_MARKET_CODES.has(code) ? code : "";
+}
+
 function readStoredMarketCode() {
   if (typeof window === "undefined") return "";
+  const linked = linkedMarketCode();
+  if (linked) return linked;
   try {
     return window.localStorage.getItem(STORAGE_KEY)?.trim().toUpperCase() || inMemoryMarketCode;
   } catch {
@@ -118,9 +131,37 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.currency = market.currency;
   }, [market.code, market.currency]);
 
+  useEffect(() => {
+    // Persist an explicitly linked country so normal in-app navigation keeps
+    // the selected market after the entrypoint query parameter disappears.
+    // A disabled country is never persisted.
+    if (!query.data || typeof window === "undefined") return;
+    const code = linkedMarketCode();
+    if (!code || !enabledMarkets.some((item) => item.code === code)) return;
+    inMemoryMarketCode = code;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, code);
+    } catch {
+      // Memory-only market selection still works without storage access.
+    }
+    window.dispatchEvent(new Event(MARKET_CHANGE_EVENT));
+  }, [enabledMarkets, query.data]);
+
   const setMarket = useCallback((code: string) => {
     const normalized = code.trim().toUpperCase();
     if (!enabledMarkets.some((item) => item.code === normalized)) return;
+    // An explicit user selection overrides the country-domain entry link.
+    // Remove only the entrypoint parameter; retain other query parameters.
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("market")) {
+        url.searchParams.delete("market");
+        window.history.replaceState(
+          window.history.state, "",
+          url.pathname + url.search + url.hash,
+        );
+      }
+    }
     if (readStoredMarketCode() === normalized) return;
     inMemoryMarketCode = normalized;
     try {
