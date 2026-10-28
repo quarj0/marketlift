@@ -30,10 +30,11 @@ const values = (profile: AccountProfile) => ({
 export function PersonalDetails({ profile }: { profile: AccountProfile }) {
   const { locale, t } = useLocale();
   const pt = locale.startsWith("pt");
-  const { market } = useMarket();
+  const { market, enabledMarkets, setMarket } = useMarket();
   const { refreshSession } = useAuth();
   const cache = useQueryClient();
   const [form, setForm] = useState(() => values(profile));
+  const phoneMarket = enabledMarkets.find((item) => item.countryCode === (form.location.countryCode || market.code)) || market;
   const [baseline, setBaseline] = useState(form);
   const [saved, setSaved] = useState(false);
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
@@ -65,6 +66,7 @@ export function PersonalDetails({ profile }: { profile: AccountProfile }) {
       setForm(normalized);
       setBaseline(normalized);
       setSaved(true);
+      setMarket(next.location.countryCode);
       await refreshSession();
     },
   });
@@ -134,8 +136,8 @@ export function PersonalDetails({ profile }: { profile: AccountProfile }) {
                 setSaved(false);
                 setForm({ ...form, phone });
               }}
-              countryCode={profile.location.countryCode || market.code}
-              dialCode={market.dialCode}
+              countryCode={form.location.countryCode || market.code}
+              dialCode={phoneMarket.dialCode}
               invalid={!phoneValid}
             />
             {!phoneValid && (
@@ -159,7 +161,7 @@ export function PersonalDetails({ profile }: { profile: AccountProfile }) {
               setSaved(false);
               setForm({ ...form, location: { ...form.location, ...location } });
             }}
-            countryCode={profile.location.countryCode || market.code}
+            syncMarketOnCountryChange={false}
             labels={{
               region: t("search.region"),
               state: t("account.profile.state"),

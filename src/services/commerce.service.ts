@@ -260,6 +260,17 @@ export const commerceService = {
     return data.createCommerceCheckout.order;
   },
 
+  async refreshOrderPayment(orderId: string) {
+    const data = await graphqlRequest<{ refreshMyOrderPayment: CommerceOrder }>(
+      `mutation RefreshMyOrderPayment($orderId: ID!) {
+        refreshMyOrderPayment(orderId: $orderId) { ${ORDER_FIELDS} }
+      }`,
+      { orderId },
+      { timeoutMs: 20_000 },
+    );
+    return data.refreshMyOrderPayment;
+  },
+
   async getMyOrders(offset = 0, limit = 100) {
     const data = await graphqlRequest<{ myOrders: CommerceOrder[] }>(
       `
