@@ -17,6 +17,8 @@ export function AccountSecurityControls() {
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [closeConfirmation, setCloseConfirmation] = useState("");
+  const [closePassword, setClosePassword] = useState("");
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
   const change = useMutation({
@@ -26,6 +28,19 @@ export function AccountSecurityControls() {
   const deactivate = useMutation({
     mutationFn: () => graphqlRequest(`mutation DeactivateAccount { deactivateMyAccount }`),
     onSuccess: async () => { try { await logout(); } finally { router.replace("/"); } },
+  });
+  const close = useMutation({
+    mutationFn: () => graphqlRequest(
+      `mutation CloseMyAccount($confirmation: String!, $password: String!) {
+        closeMyAccount(confirmation: $confirmation, currentPassword: $password)
+      }`,
+      { confirmation: closeConfirmation, password: closePassword },
+    ),
+    onSuccess: async () => {
+      // Account closure invalidates sessions without deleting stored personal details.
+      try { await logout(); } catch { /* backend session already invalidated */ }
+      finally { router.replace("/account-closed"); }
+    },
   });
   const requestDeletion = useMutation({
     mutationFn: () => graphqlRequest(
@@ -66,11 +81,39 @@ export function AccountSecurityControls() {
         <Button className="mt-4 bg-rose-700 hover:bg-rose-800" disabled={!confirmed || deactivate.isPending} onClick={() => deactivate.mutate()}>{pt ? "Desativar minha conta" : "Deactivate my account"}</Button>
       </div>
       <div className="mt-6 border-t pt-5">
-        <h3 className="font-semibold">{pt ? "Solicitar exclusão da conta" : "Request account deletion"}</h3>
+        <h3 className="font-semibold">{pt ? "Excluir conta (recuperável)" : "Delete account (recoverable)"}</h3>
+        <p id="close-description" className="mt-2 text-sm leading-6 text-slate-600">
+          {pt
+            ? "Isso encerra o acesso à sua conta e oculta os seus anúncios. Seus dados pessoais, anúncios, mensagens e histórico de transações permanecem armazenados para recuperação, sujeitos à legislação aplicável. Você poderá recuperar a mesma conta por código enviado ao seu e-mail verificado. Nenhuma exclusão permanente de dados é agendada automaticamente. Renovação recorrente é cancelada quando aplicável."
+            : "This closes account access and hides your listings. Your profile details, listings, messages and transaction history are retained for recovery, subject to applicable law. You can recover the same account using a code sent to your verified email. No automatic permanent data deletion is scheduled. Recurring renewals are cancelled when applicable."}
+        </p>
+        <form className="mt-4 grid gap-3" onSubmit={(event) => {
+          event.preventDefault();
+          if (closeConfirmation === "DELETE") close.mutate();
+        }}>
+          <label className="text-sm font-semibold">
+            {pt ? "Digite DELETE para confirmar" : "Type DELETE to confirm"}
+            <Input className="mt-1" value={closeConfirmation} onChange={event => setCloseConfirmation(event.target.value)}
+              autoComplete="off" aria-describedby="close-description" required />
+          </label>
+          <label className="text-sm font-semibold">
+            {pt ? "Senha atual (para contas com senha)" : "Current password (for password accounts)"}
+            <Input className="mt-1" type="password" autoComplete="current-password"
+              value={closePassword} onChange={event => setClosePassword(event.target.value)} />
+          </label>
+          {close.isError && <p role="alert" className="text-sm text-rose-700">{close.error.message}</p>}
+          <Button type="submit" disabled={close.isPending || closeConfirmation !== "DELETE"}
+            className="bg-rose-700 hover:bg-rose-800">
+            {pt ? "Excluir minha conta (recuperável)" : "Delete my account (recoverable)"}
+          </Button>
+        </form>
+      </div>
+      <div className="mt-6 border-t pt-5">
+        <h3 className="font-semibold">{pt ? "Solicitar exclusão permanente dos meus dados" : "Request permanent personal-data erasure"}</h3>
         <p id="deletion-description" className="mt-2 text-sm leading-6 text-slate-600">
           {pt
-            ? "Esta solicitação é diferente da desativação temporária. Seu acesso será encerrado, seu perfil público será ocultado e suas preferências de marketing serão desligadas. Registros de pagamentos, pedidos, conversas, segurança e verificação podem ser retidos para análise e obrigações legais. A análise de retenção é iniciada após o pedido; a solicitação não significa exclusão imediata de todos os dados. Contate o suporte para acompanhar a solicitação."
-            : "This is different from temporary deactivation. Your access will end, your public profile will be hidden, and marketing will be disabled. Payment, order, conversation, security and verification records may be retained for legal obligations and review. Retention review begins after the request; it does not immediately erase every record. Contact support for updates."}
+            ? "Esta é uma solicitação explícita para apagar os seus dados pessoais, diferente da exclusão recuperável da conta. Seu acesso será encerrado e a revisão de privacidade terá início. Registros exigidos por lei, como pagamentos, pedidos, segurança, disputas e verificações, podem precisar ser mantidos. Para solicitar o apagamento após já ter encerrado a conta, entre em contato com o suporte."
+            : "This explicitly requests erasure of your personal information, separately from recoverable account deletion. Your access will end and privacy review will begin. Records required by law, including payments, orders, security, disputes and verification, may need to be retained. If you have already closed your account, contact support to request erasure."}
         </p>
         <form className="mt-4 grid gap-3" onSubmit={(event) => {
           event.preventDefault();
@@ -90,7 +133,7 @@ export function AccountSecurityControls() {
           {requestDeletion.isError && <p role="alert" className="text-sm text-rose-700">{requestDeletion.error.message}</p>}
           <Button type="submit" className="bg-rose-700 hover:bg-rose-800"
             disabled={requestDeletion.isPending || deleteConfirmation !== "DELETE"}>
-            {pt ? "Solicitar exclusão da minha conta" : "Request deletion of my account"}
+            {pt ? "Solicitar exclusão dos meus dados" : "Request erasure of my personal data"}
           </Button>
         </form>
       </div>
