@@ -50,5 +50,5 @@ test("unknown country entry-link code is not persisted", async ({ page }) => {
   await expect.poll(() =>
     page.evaluate(() => document.documentElement.dataset.market),
   ).toBe("BR");
-  await expect(page.evaluate(() => localStorage.getItem("__m"))).resolves.toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("__m"))).toBeNull();
 });
