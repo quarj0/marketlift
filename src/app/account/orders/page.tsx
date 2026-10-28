@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import { type InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Copy, QrCode, Truck } from "lucide-react";
 
-import { safeStripeCheckoutUrl } from "@/lib/stripe-checkout-url";
+import { safeCommerceCheckoutUrl } from "@/lib/commerce-checkout-url";
+import { userFacingError } from "@/lib/api-error-messages";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +43,7 @@ function OrderCard({ order }: { order: CommerceOrder }) {
   });
 
   const paymentUrl = order.status === "pending_payment" && order.payment?.status === "pending"
-    ? safeStripeCheckoutUrl(order.payment.checkoutData.checkout_url) : null;
+    ? safeCommerceCheckoutUrl(order.payment.checkoutData.checkout_url) : null;
 
   const canConfirm =
     order.fulfillmentMethod !== "local_delivery" &&
@@ -121,7 +122,7 @@ function OrderCard({ order }: { order: CommerceOrder }) {
         )}
       </div>
 
-      {confirm.isError && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{confirm.error instanceof Error ? confirm.error.message : (locale === "pt-BR" ? "Não foi possível confirmar o recebimento." : "Receipt confirmation failed.")}</p>}
+      {confirm.isError && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{userFacingError(confirm.error, locale, locale === "pt-BR" ? "Não foi possível confirmar o recebimento." : "Receipt confirmation failed.")}</p>}
 
       {problemOpen && (
         <div className="mt-4 space-y-3 rounded-2xl border border-red-100 bg-red-50/50 p-4">
@@ -135,7 +136,7 @@ function OrderCard({ order }: { order: CommerceOrder }) {
             </select>
           </label>
           <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={locale === "pt-BR" ? "Descreva o problema" : "Describe the problem"} />
-          {dispute.isError && <p className="rounded-xl bg-red-100 p-3 text-sm text-red-800">{dispute.error instanceof Error ? dispute.error.message : (locale === "pt-BR" ? "Não foi possível abrir a disputa." : "The dispute could not be opened.")}</p>}
+          {dispute.isError && <p className="rounded-xl bg-red-100 p-3 text-sm text-red-800">{userFacingError(dispute.error, locale, locale === "pt-BR" ? "Não foi possível abrir a disputa." : "The dispute could not be opened.")}</p>}
           <Button variant="destructive" onClick={() => dispute.mutate()} disabled={dispute.isPending || !description.trim()}>{locale === "pt-BR" ? "Abrir disputa" : "Open dispute"}</Button>
         </div>
       )}
