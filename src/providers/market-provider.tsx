@@ -134,7 +134,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const commerceEnabledForMarket = useCallback(
     (code?: string | null) => {
       const target = enabledMarkets.find((item) => item.code === code?.trim().toUpperCase()) || market;
-      return target.countryCode === "BR" && Boolean(target.commerceEnabled);
+      return Boolean(target.commerceEnabled);
     },
     [enabledMarkets, market],
   );

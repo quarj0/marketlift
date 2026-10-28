@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { PaymentIdentityNotice } from "@/components/verification/brazil-verification-client";
+import { GhanaSellerPayments } from "@/components/commerce/ghana-seller-payments";
 import { Button } from "@/components/ui/button";
 import { InlineError, PageLoading } from "@/components/feedback/async-states";
 import { UpcomingFeature } from "@/components/feedback/upcoming-feature";
@@ -28,8 +29,9 @@ export function SellerPaymentsClient() {
   const { formatMoney, commerceEnabledForMarket } = useMarket();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
+  const isGhana = user?.countryCode === "GH";
   const paymentsEnabled =
-    user?.countryCode === "BR" &&
+    ["BR", "GH"].includes(user?.countryCode ?? "") &&
     commerceEnabledForMarket(user?.countryCode);
 
   const identityQuery = useQuery({
@@ -122,6 +124,7 @@ export function SellerPaymentsClient() {
 
   const account = accountQuery.data;
   const wallet = walletQuery.data;
+  if (isGhana) return <GhanaSellerPayments account={account ?? null} wallet={wallet ?? null} />;
   const setupState = account?.setupState ??
     (!account?.recipientId ? "not_started" :
       account.payoutsEnabled && account.status === "active" ? "approved" :

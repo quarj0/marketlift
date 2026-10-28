@@ -2,7 +2,7 @@ import { graphqlRequest } from "@/lib/api-client";
 
 export type CommerceMode = "disabled" | "optional" | "enabled";
 export type FulfillmentMethod = "shipping" | "local_delivery" | "pickup";
-export type CommercePaymentMethod = "pix" | "card";
+export type CommercePaymentMethod = "pix" | "card" | "mobile_money";
 
 export type OnlineSaleConfiguration = {
   listingId: string;
@@ -77,7 +77,7 @@ export type SellerPaymentAccount = {
 
 export type SellerPayoutSetupOptions = {
   provider: string;
-  payoutMethods: Array<"bank_account" | "pix">;
+  payoutMethods: Array<"bank_account" | "pix" | "mobile_money">;
   onboardingType: "provider_hosted" | "embedded";
   requiresProviderVerification: boolean;
 };
@@ -342,6 +342,15 @@ export const commerceService = {
     return data.mySellerPaymentAccount;
   },
 
+  async getGhanaPayoutInstitutions(method: "bank_account" | "mobile_money") {
+    const data = await graphqlRequest<{
+      ghanaPayoutInstitutions: Array<{ code: string; name: string }>;
+    }>(`query GhanaPayoutInstitutions($method:String!){
+      ghanaPayoutInstitutions(payoutMethod:$method){code name}
+    }`, { method });
+    return data.ghanaPayoutInstitutions;
+  },
+
   async getSellerPayoutSetupOptions() {
     const data = await graphqlRequest<{
       mySellerPayoutSetupOptions: SellerPayoutSetupOptions;
@@ -374,7 +383,7 @@ export const commerceService = {
 
   async activateSellerPayments(
     recipient: Record<string, unknown> = {},
-    payoutMethod: "bank_account" | "pix" = "bank_account",
+    payoutMethod: "bank_account" | "pix" | "mobile_money" = "bank_account",
   ) {
     const data = await graphqlRequest<{
       activateSellerPayments: SellerPaymentAccount;
