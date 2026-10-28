@@ -17,6 +17,8 @@ export function AccountSecurityControls() {
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
   const change = useMutation({
     mutationFn: () => graphqlRequest(`mutation ChangePassword($current: String!, $password: String!) { changeMyPassword(currentPassword: $current, newPassword: $password) }`, { current, password }),
     onSuccess: () => { setCurrent(""); setPassword(""); },
@@ -24,6 +26,19 @@ export function AccountSecurityControls() {
   const deactivate = useMutation({
     mutationFn: () => graphqlRequest(`mutation DeactivateAccount { deactivateMyAccount }`),
     onSuccess: async () => { try { await logout(); } finally { router.replace("/"); } },
+  });
+  const requestDeletion = useMutation({
+    mutationFn: () => graphqlRequest(
+      `mutation RequestAccountDeletion($confirmation: String!, $password: String!) {
+        requestMyAccountDeletion(confirmation: $confirmation, currentPassword: $password)
+      }`,
+      { confirmation: deleteConfirmation, password: deletePassword },
+    ),
+    onSuccess: async () => {
+      // Backend invalidates the authenticated session. Also clear local auth.
+      try { await logout(); } catch { /* session may already be invalid */ }
+      finally { router.replace("/account-deletion-requested"); }
+    },
   });
   return <div className="space-y-6">
     <section className="rounded-2xl border bg-white p-4">
@@ -49,6 +64,35 @@ export function AccountSecurityControls() {
         <label className="mt-4 flex items-start gap-3 text-sm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} aria-describedby="deactivate-description" className="mt-0.5 size-4 shrink-0" />{pt ? "Entendo e quero desativar minha conta." : "I understand and want to deactivate my account."}</label>
         {deactivate.isError && <p role="alert" className="mt-3 text-sm text-rose-700">{deactivate.error.message}</p>}
         <Button className="mt-4 bg-rose-700 hover:bg-rose-800" disabled={!confirmed || deactivate.isPending} onClick={() => deactivate.mutate()}>{pt ? "Desativar minha conta" : "Deactivate my account"}</Button>
+      </div>
+      <div className="mt-6 border-t pt-5">
+        <h3 className="font-semibold">{pt ? "Solicitar exclusão da conta" : "Request account deletion"}</h3>
+        <p id="deletion-description" className="mt-2 text-sm leading-6 text-slate-600">
+          {pt
+            ? "Esta solicitação é diferente da desativação temporária. Seu acesso será encerrado, seu perfil público será ocultado e suas preferências de marketing serão desligadas. Registros de pagamentos, pedidos, conversas, segurança e verificação podem ser retidos para análise e obrigações legais. A análise de retenção é iniciada após o pedido; a solicitação não significa exclusão imediata de todos os dados. Contate o suporte para acompanhar a solicitação."
+            : "This is different from temporary deactivation. Your access will end, your public profile will be hidden, and marketing will be disabled. Payment, order, conversation, security and verification records may be retained for legal obligations and review. Retention review begins after the request; it does not immediately erase every record. Contact support for updates."}
+        </p>
+        <form className="mt-4 grid gap-3" onSubmit={(event) => {
+          event.preventDefault();
+          if (deleteConfirmation === "DELETE") requestDeletion.mutate();
+        }}>
+          <label className="text-sm font-semibold">
+            {pt ? 'Digite DELETE para confirmar' : 'Type DELETE to confirm'}
+            <Input className="mt-1" autoComplete="off" value={deleteConfirmation}
+              onChange={(event) => setDeleteConfirmation(event.target.value)}
+              aria-describedby="deletion-description" required />
+          </label>
+          <label className="text-sm font-semibold">
+            {pt ? "Senha atual (obrigatória para contas com senha)" : "Current password (required for password accounts)"}
+            <Input className="mt-1" type="password" autoComplete="current-password"
+              value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} />
+          </label>
+          {requestDeletion.isError && <p role="alert" className="text-sm text-rose-700">{requestDeletion.error.message}</p>}
+          <Button type="submit" className="bg-rose-700 hover:bg-rose-800"
+            disabled={requestDeletion.isPending || deleteConfirmation !== "DELETE"}>
+            {pt ? "Solicitar exclusão da minha conta" : "Request deletion of my account"}
+          </Button>
+        </form>
       </div>
     </section>
   </div>;
