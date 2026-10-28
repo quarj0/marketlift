@@ -440,7 +440,8 @@ const privacyEn: LegalCopy = {
       title: "11. Retention",
       paragraphs: [
         "We keep personal data only for as long as reasonably necessary for the purposes described in this Policy, to maintain transaction and security records, comply with legal/regulatory retention duties, resolve disputes and exercise legal rights.",
-        "Deletion of an account does not necessarily require immediate deletion of every record. Certain information may remain blocked, archived or retained where the law permits or requires retention, including records needed for fraud prevention, accounting, disputes or legal claims.",
+        "You can request account deletion from Account Settings. A request disables sign-in, hides the seller profile and listings, and turns off marketing; it is not the same as temporary deactivation. Our retention-review process then assesses data that can be removed and data subject to legal, security, contractual or dispute obligations. Marketlift does not promise immediate erasure of order, message, audit, verification, backup or provider-held records.",
+        "Deletion of an account does not necessarily require immediate deletion of every record. Certain information may remain blocked, archived or retained where the law permits or requires retention, including records needed for fraud prevention, accounting, disputes or legal claims. Contact support for the review status and for requests concerning records retained by third-party providers.",
       ],
     },
     {
@@ -589,7 +590,8 @@ const privacyPt: LegalCopy = {
       title: "11. Retenção",
       paragraphs: [
         "Mantemos dados pessoais somente pelo período razoavelmente necessário às finalidades desta Política, à manutenção de registros de transação e segurança, ao cumprimento de deveres legais/regulatórios, à solução de disputas e ao exercício de direitos.",
-        "A exclusão da conta não exige necessariamente a eliminação imediata de todos os registros. Algumas informações podem permanecer bloqueadas, arquivadas ou retidas quando a lei permitir ou exigir, inclusive para prevenção a fraude, contabilidade, disputas ou reivindicações legais.",
+        "Você pode solicitar a exclusão da conta em Configurações da Conta. A solicitação encerra o acesso, oculta o perfil e os anúncios do vendedor e desativa o marketing; ela não é a mesma coisa que uma desativação temporária. Nossa análise de retenção identifica dados que podem ser eliminados e registros sujeitos a obrigações legais, contratuais, de segurança ou de disputa. O Marketlift não promete a eliminação imediata de pedidos, mensagens, auditoria, verificação, backups ou registros mantidos por terceiros.",
+        "A exclusão da conta não exige necessariamente a eliminação imediata de todos os registros. Algumas informações podem permanecer bloqueadas, arquivadas ou retidas quando a lei permitir ou exigir, inclusive para prevenção a fraude, contabilidade, disputas ou reivindicações legais. Contate o suporte para acompanhar o pedido e tratar de registros mantidos por provedores terceiros.",
       ],
     },
     {
