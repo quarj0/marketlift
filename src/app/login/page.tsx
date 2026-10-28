@@ -135,6 +135,12 @@ function LoginForm() {
       </p>
 
       <p className="mt-3 text-center text-sm">
+        <Link href="/recover-account" className="font-semibold text-brand-700 hover:underline">
+          {locale === "pt-BR" ? "Recuperar uma conta excluída" : "Recover a closed account"}
+        </Link>
+      </p>
+
+      <p className="mt-3 text-center text-sm">
         <Link href="/" className="font-bold text-slate-500 hover:text-brand-700 hover:underline">
           {t('auth.login.guest')}
         </Link>
