@@ -6,7 +6,7 @@ test("closed account page keeps records and links to recovery", async ({ page })
   await page.goto("/account-closed");
   await expect(page.getByRole("heading", { name: "Your Marketlift account is closed" })).toBeVisible();
   await expect(page.getByText(/not been permanently deleted/i)).toBeVisible();
-  await page.getByRole("link", { name: "Recover my account" }).click();
+  await page.getByRole("link", { name: /Recover my account|Recuperar minha conta/ }).click();
   await expect(page).toHaveURL(/\/recover-account$/);
 });
 
@@ -26,11 +26,11 @@ test("recovery flow only confirms after the emailed code is validated", async ({
     return respond(route, { detail: "Invalid or expired account recovery code." }, 400);
   });
   await page.goto("/recover-account");
-  await page.getByRole("textbox", { name: "Account email" }).fill("owner@example.com");
-  await page.getByRole("button", { name: "Send recovery code" }).click();
-  await expect(page.getByRole("textbox", { name: "Six-digit code" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Six-digit code" }).fill("123456");
-  await page.getByRole("button", { name: "Recover my account" }).click();
-  await expect(page.getByText(/Account recovered/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await page.getByRole("textbox", { name: /Account email|E-mail da conta/ }).fill("owner@example.com");
+  await page.getByRole("button", { name: /Send recovery code|Enviar código de recuperação/ }).click();
+  await expect(page.getByRole("textbox", { name: /Six-digit code|Código de seis dígitos/ })).toBeVisible();
+  await page.getByRole("textbox", { name: /Six-digit code|Código de seis dígitos/ }).fill("123456");
+  await page.getByRole("button", { name: /Recover my account|Recuperar minha conta/ }).click();
+  await expect(page.getByText(/Account recovered|Conta recuperada/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Sign in|Entrar/ })).toBeVisible();
 });
