@@ -69,8 +69,8 @@ export function AccountSecurityControls() {
         <h3 className="font-semibold">{pt ? "Solicitar exclusão da conta" : "Request account deletion"}</h3>
         <p id="deletion-description" className="mt-2 text-sm leading-6 text-slate-600">
           {pt
-            ? "Esta solicitação é diferente da desativação temporária. Seu acesso será encerrado, seu perfil público será ocultado e suas preferências de marketing serão desligadas. Registros de pagamentos, pedidos, conversas, segurança e verificação podem ser retidos para análise e obrigações legais. A análise de retenção normalmente começa após 30 dias; a solicitação não significa exclusão imediata de todos os dados. Contate o suporte para acompanhar a solicitação."
-            : "This is different from temporary deactivation. Your access will end, your public profile will be hidden, and marketing will be disabled. Payment, order, conversation, security and verification records may be retained for legal obligations and review. Retention review generally begins after 30 days; this request does not immediately erase every record. Contact support for updates."}
+            ? "Esta solicitação é diferente da desativação temporária. Seu acesso será encerrado, seu perfil público será ocultado e suas preferências de marketing serão desligadas. Registros de pagamentos, pedidos, conversas, segurança e verificação podem ser retidos para análise e obrigações legais. A análise de retenção é iniciada após o pedido; a solicitação não significa exclusão imediata de todos os dados. Contate o suporte para acompanhar a solicitação."
+            : "This is different from temporary deactivation. Your access will end, your public profile will be hidden, and marketing will be disabled. Payment, order, conversation, security and verification records may be retained for legal obligations and review. Retention review begins after the request; it does not immediately erase every record. Contact support for updates."}
         </p>
         <form className="mt-4 grid gap-3" onSubmit={(event) => {
           event.preventDefault();
