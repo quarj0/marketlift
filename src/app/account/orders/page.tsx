@@ -42,8 +42,26 @@ function OrderCard({ order }: { order: CommerceOrder }) {
     },
   });
 
-  const paymentUrl = order.status === "pending_payment" && order.payment?.status === "pending"
-    ? safeCommerceCheckoutUrl(order.payment.checkoutData.checkout_url) : null;
+  const pendingPayment = order.status === "pending_payment" && order.payment?.status === "pending";
+  const stripeSession = order.payment?.provider === "stripe";
+  const rawExpiry = order.payment?.checkoutData?.expires_at;
+  const numericExpiry = Number(rawExpiry);
+  const expiresAtMs = stripeSession
+    ? (numericExpiry > 0
+        ? numericExpiry * 1000
+        : new Date(order.createdAt).getTime() + 35 * 60_000)
+    : null;
+  const checkoutWindowEnded = Boolean(
+    pendingPayment && expiresAtMs && Date.now() >= expiresAtMs,
+  );
+  const paymentUrl = pendingPayment && !checkoutWindowEnded
+    ? safeCommerceCheckoutUrl(order.payment?.checkoutData?.checkout_url)
+    : null;
+  const unpaidCancelled = order.status === "cancelled";
+  const refresh = useMutation({
+    mutationFn: () => commerceService.refreshOrderPayment(order.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-commerce-orders"] }),
+  });
 
   const canConfirm =
     order.fulfillmentMethod !== "local_delivery" &&
@@ -70,15 +88,39 @@ function OrderCard({ order }: { order: CommerceOrder }) {
       </div>
 
       {paymentUrl && <a href={paymentUrl} className="mt-4 inline-flex rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white">{locale === "pt-BR" ? "Continuar pagamento seguro" : "Continue secure payment"}</a>}
+      {checkoutWindowEnded && (
+        <p className="mt-4 text-sm text-amber-800">
+          {locale === "pt-BR"
+            ? "O prazo deste checkout terminou. Verifique o status diretamente com o provedor antes de tentar novamente."
+            : "This checkout window has ended. Check the payment provider's final status before trying again."}
+        </p>
+      )}
+      {unpaidCancelled && (
+        <p className="mt-4 text-sm text-slate-600">
+          {locale === "pt-BR"
+            ? "Pedido cancelado. O pagamento não foi concluído; o envio e a proteção não foram iniciados."
+            : "Order cancelled. Payment was not completed, so delivery and buyer protection never started."}
+        </p>
+      )}
+      {pendingPayment && (
+        <div className="mt-3">
+          <Button variant="outline" type="button" disabled={refresh.isPending} onClick={() => refresh.mutate()}>
+            {refresh.isPending
+              ? (locale === "pt-BR" ? "Verificando pagamento..." : "Checking payment...")
+              : (locale === "pt-BR" ? "Verificar status do pagamento" : "Check payment status")}
+          </Button>
+          {refresh.isError && <p role="alert" className="mt-2 text-sm text-red-700">{userFacingError(refresh.error, locale)}</p>}
+        </div>
+      )}
       {order.status === "refunded" && <p className="mt-4 text-sm text-slate-600">{locale === "pt-BR" ? "Reembolso enviado ao meio de pagamento original. O prazo para aparecer depende do banco ou emissor." : "The refund was sent to the original payment method. Your bank or card issuer determines when it appears."}</p>}
 
       <div className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
-        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Pagamento" : "Payment"}</span><strong>{order.payment?.status || "pending"}</strong></div>
-        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Entrega" : "Delivery"}</span><strong>{order.shipment?.status || order.fulfillmentMethod}</strong>{riderName && <p className="mt-1 text-xs text-slate-500">{locale === "pt-BR" ? "Entregador" : "Rider"}: {riderName}</p>}</div>
-        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Proteção" : "Protection"}</span><strong>{order.settlement?.status || "pending"}</strong></div>
+        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Pagamento" : "Payment"}</span><strong>{order.payment?.status || (unpaidCancelled ? "cancelled" : "pending")}</strong></div>
+        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Entrega" : "Delivery"}</span><strong>{unpaidCancelled ? (locale === "pt-BR" ? "Não iniciado" : "Not started") : (order.shipment?.status || order.fulfillmentMethod)}</strong>{riderName && <p className="mt-1 text-xs text-slate-500">{locale === "pt-BR" ? "Entregador" : "Rider"}: {riderName}</p>}</div>
+        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Proteção" : "Protection"}</span><strong>{unpaidCancelled ? (locale === "pt-BR" ? "Não iniciado" : "Not started") : (order.settlement?.status || "pending")}</strong></div>
       </div>
 
-      {order.payment?.method === "pix" && order.payment.status === "pending" && pixCode && (
+      {pendingPayment && order.payment?.method === "pix" && pixCode && !checkoutWindowEnded && (
         <div className="mt-4 space-y-2 text-sm">
           <div className="flex items-center gap-2 font-black"><QrCode className="size-5" /> {locale === "pt-BR" ? "Pix pendente" : "Pending Pix payment"}</div>
           {pixQrUrl && <div className="relative mx-auto mt-4 size-44 overflow-hidden rounded-xl bg-white"><Image src={pixQrUrl} alt="Pix QR code" fill className="object-contain p-2" unoptimized /></div>}
