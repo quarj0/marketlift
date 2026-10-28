@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { userFacingError } from "@/lib/api-error-messages";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -28,9 +29,8 @@ export function SellerPaymentsClient() {
   const { formatMoney, commerceEnabledForMarket } = useMarket();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
-  const paymentsEnabled =
-    user?.countryCode === "BR" &&
-    commerceEnabledForMarket(user?.countryCode);
+  const isGhana = user?.countryCode === "GH";
+  const paymentsEnabled = commerceEnabledForMarket(user?.countryCode);
 
   const identityQuery = useQuery({
     queryKey: ["seller-verification-overview"],
@@ -58,14 +58,32 @@ export function SellerPaymentsClient() {
     queryFn: commerceService.getSellerWallet,
     enabled: canReadPayouts,
   });
-  const payoutMethod = optionsQuery.data?.payoutMethods.includes("bank_account")
-    ? "bank_account"
-    : optionsQuery.data?.payoutMethods[0] ?? "";
+  const [methodChoice, setMethodChoice] = useState<"mobile_money" | "bank_account">("mobile_money");
+  const [destinationCode, setDestinationCode] = useState("");
+  const [destinationAccount, setDestinationAccount] = useState("");
+  const [recipientName, setRecipientName] = useState("");
+  const payoutMethod = isGhana
+    ? methodChoice
+    : optionsQuery.data?.payoutMethods.includes("bank_account")
+      ? "bank_account"
+      : optionsQuery.data?.payoutMethods[0] ?? "";
+  const destinationsQuery = useQuery({
+    queryKey: ["ghana-payout-destinations", methodChoice],
+    queryFn: () => commerceService.getGhanaPayoutDestinations(methodChoice),
+    enabled: isGhana && canReadPayouts,
+    staleTime: 60 * 60_000,
+  });
 
   const activate = useMutation({
-    mutationFn: () => commerceService.activateSellerPayments({}, payoutMethod),
+    mutationFn: () => commerceService.activateSellerPayments(
+      isGhana
+        ? { name: recipientName.trim(), account_number: destinationAccount.trim(), bank_code: destinationCode }
+        : {},
+      payoutMethod as "bank_account" | "mobile_money",
+    ),
     onSuccess: (account) => {
-      queryClient.invalidateQueries({ queryKey: ["seller-payment-account"] });
+      void queryClient.invalidateQueries({ queryKey: ["seller-payment-account"] });
+      if (isGhana) setDestinationAccount("");
       if (account.kycUrl) {
         window.location.assign(account.kycUrl);
       }
@@ -187,6 +205,68 @@ export function SellerPaymentsClient() {
             </div>
           </div>
 
+          {isGhana && (
+            <div className="mt-5 space-y-3" aria-label="Ghana payout destination">
+              <label className="block text-sm font-medium">Receive payments through
+                <select
+                  value={methodChoice}
+                  disabled={activate.isPending || Boolean(account?.recipientId)}
+                  onChange={(event) => {
+                    setMethodChoice(event.target.value as "mobile_money" | "bank_account");
+                    setDestinationCode("");
+                  }}
+                  className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+                >
+                  <option value="mobile_money">Mobile Money</option>
+                  <option value="bank_account">Bank account</option>
+                </select>
+              </label>
+              {!account?.recipientId && (
+                <>
+                  <label className="block text-sm font-medium">Legal account name
+                    <input
+                      value={recipientName}
+                      maxLength={120}
+                      autoComplete="name"
+                      disabled={activate.isPending}
+                      onChange={event => setRecipientName(event.target.value)}
+                      className="mt-1 h-11 w-full rounded-lg border border-slate-300 px-3"
+                    />
+                  </label>
+                  <label className="block text-sm font-medium">
+                    {methodChoice === "mobile_money" ? "Mobile Money network" : "Bank"}
+                    <select
+                      value={destinationCode}
+                      onChange={event => setDestinationCode(event.target.value)}
+                      disabled={destinationsQuery.isLoading || activate.isPending}
+                      className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+                    >
+                      <option value="">Select {methodChoice === "mobile_money" ? "network" : "bank"}</option>
+                      {(destinationsQuery.data || []).map(row => (
+                        <option key={row.code} value={row.code}>{row.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {destinationsQuery.isError && (
+                    <p role="alert" className="text-xs text-red-700">Payout destinations are unavailable. Try again shortly.</p>
+                  )}
+                  <label className="block text-sm font-medium">
+                    {methodChoice === "mobile_money" ? "Mobile Money number" : "Account number"}
+                    <input
+                      value={destinationAccount}
+                      type="tel"
+                      autoComplete="off"
+                      inputMode="numeric"
+                      maxLength={20}
+                      disabled={activate.isPending}
+                      onChange={event => setDestinationAccount(event.target.value)}
+                      className="mt-1 h-11 w-full rounded-lg border border-slate-300 px-3"
+                    />
+                  </label>
+                </>
+              )}
+            </div>
+          )}
           {activate.isError && (
             <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
               {userFacingError(activate.error, locale, locale === "pt-BR" ? "Não foi possível iniciar a verificação." : "Verification could not be started.")}
@@ -197,7 +277,7 @@ export function SellerPaymentsClient() {
           <Button
             type="button"
             className="mt-5 w-full sm:w-auto"
-            disabled={activate.isPending || !payoutMethod}
+            disabled={activate.isPending || !payoutMethod || (isGhana && !account?.recipientId && (!recipientName.trim() || !destinationAccount.trim() || !destinationCode || destinationsQuery.isLoading))}
             onClick={() => activate.mutate()}
           >
             {activate.isPending ? (
@@ -330,7 +410,7 @@ export function SellerPaymentsClient() {
 
         {withdraw.isSuccess && (
           <p className="mt-3 text-sm font-bold text-emerald-700">
-            {locale === "pt-BR" ? "Enviado para a conta" : "Transferred to account"}:{" "}
+            {locale === "pt-BR" ? "Transferência solicitada" : "Withdrawal requested"}:{" "}
             {formatMoney(
               withdraw.data.amountCents / 100,
               wallet?.currency,
