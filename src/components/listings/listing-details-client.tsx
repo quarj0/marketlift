@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { ListingPromotionBadges } from "@/components/listings/listing-promotion-badges";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,12 +23,9 @@ import { useEffect, useState } from "react";
 import { listingService } from "@/services/listing.service";
 import { sellerService } from "@/services/seller.service";
 import { messagingService } from "@/services/messaging.service";
-import { useSavedListingAction } from "@/hooks/use-saved-listing-action";
+import { socialService } from "@/services/social.service";
 import { formatReadableDate, formatRelativeDate } from "@/lib/utils";
 import { phoneDialHref } from "@/lib/seller-contact";
-import { ListingCommerceActions } from "@/components/commerce/listing-commerce-actions";
-import { categoryService } from "@/services/category.service";
-import { findCategoryPath } from "@/lib/category-tree";
 import { userFacingError } from "@/lib/api-error-messages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,12 +63,8 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
     queryKey: ["listing", slug],
     queryFn: () => listingService.getListing(slug),
     initialData: initialListing,
-    // Public server snapshots may predate a seller edit; refresh them in the browser.
-    initialDataUpdatedAt: 0,
   });
   const listing = listingQuery.data;
-  const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoryService.getCategories, staleTime: 300_000 });
-  const categoryConfigQuery = useQuery({ queryKey: ["category-configuration", listing?.category], queryFn: () => categoryService.getConfiguration(listing!.category), enabled: Boolean(listing?.category), staleTime: 300_000 });
   const shownViews = viewCountOverride ?? listing?.views ?? 0;
   const sellerQuery = useQuery({
     queryKey: ["seller", listing?.sellerId],
@@ -84,7 +76,12 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
     queryFn: () => listingService.getSimilar(listing!.id),
     enabled: Boolean(listing),
   });
-  const saveAction = useSavedListingAction(listing?.id ?? "");
+  const savedQuery = useQuery({
+    queryKey: ["saved-listing-ids"],
+    queryFn: socialService.getSavedIds,
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
 
   useEffect(() => {
     if (!listing?.id) return;
@@ -138,12 +135,25 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
     },
     onSuccess: openConversation,
   });
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      if (!listing || (user?.sellerProfile?.sellerId && listing.sellerId === user.sellerProfile.sellerId)) {
+        throw new Error("You cannot save your own listing.");
+      }
+      return socialService.toggleSaved(listing.id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["saved-listing-ids"] });
+      queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
+    },
+  });
+
   if (listingQuery.isLoading)
     return (
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid animate-pulse gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-4">
-            <div className="aspect-16/10 max-h-[420px] rounded-2xl bg-slate-200" />
+            <div className="aspect-4/3 rounded-3xl bg-slate-200" />
             <div className="h-64 rounded-3xl bg-white" />
           </div>
           <div className="h-96 rounded-3xl bg-white" />
@@ -181,12 +191,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
   );
   const image = listing.images[active] || listing.images[0];
   const isOwnListing = Boolean(user?.sellerProfile?.sellerId && user.sellerProfile.sellerId === listing.sellerId);
-  const saved = saveAction.saved;
-  const saveError = saveAction.error
-    ? userFacingError(saveAction.error, locale, locale === "pt-BR"
-        ? "Não foi possível atualizar o anúncio salvo."
-        : "Could not update this saved listing.")
-    : null;
+  const saved = savedQuery.data?.includes(listing.id) ?? false;
   const listingMarket =
     enabledMarkets.find((item) => item.countryCode === listing.location.countryCode) ||
     market;
@@ -263,9 +268,9 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
 
           <Link
             href={`/category/${listing.category}`}
-            className="min-w-0 truncate font-medium transition hover:text-brand-700 hover:underline"
+            className="shrink-0 font-medium transition hover:text-brand-700 hover:underline"
           >
-            {(findCategoryPath(categoriesQuery.data ?? [], listing.category) ?? []).map((item) => categoryName(item.id, item.name)).join(" / ") || categoryName(listing.category)}
+            {categoryName(listing.category)}
           </Link>
 
           <ChevronRight
@@ -284,8 +289,8 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
           <section className="min-w-0">
-            <div className="overflow-hidden rounded-2xl border bg-white shadow-sm sm:rounded-2xl">
-              <div className="relative aspect-16/10 max-h-[420px] w-full overflow-hidden bg-slate-100">
+            <div className="overflow-hidden rounded-2xl border bg-white shadow-sm sm:rounded-3xl">
+              <div className="relative aspect-4/3 w-full overflow-hidden bg-slate-100 sm:aspect-16/10">
                 {image ? (
                   <Image
                     src={image}
@@ -387,24 +392,33 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
             <article className="mt-4 rounded-xl border bg-white p-4 sm:p-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
+                  <div className="flex flex-wrap gap-2">
+                    {listing.featured && (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-black text-amber-800">
+                        {t("listing.featured")}
+                      </span>
+                    )}
+                    {listing.urgent && (
+                      <span className="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-black text-rose-700">
+                        {t("listing.urgent")}
+                      </span>
+                    )}
+                  </div>
                   <h1 className="mt-2 text-xl font-black leading-tight text-slate-950 sm:text-2xl">
                     {listing.title}
                   </h1>
-                  <div className="mt-2 flex items-center gap-3">
-                    <p className="text-2xl font-black text-brand-700">
-                      {formatMoney(listing.price)}
-                    </p>
-                    <ListingPromotionBadges listing={listing} className="min-w-0 justify-end text-right" />
-                  </div>
+                  <p className="mt-2 text-2xl font-black text-brand-700">
+                    {formatMoney(listing.price)}
+                  </p>
                 </div>
                 {hydrated && !isOwnListing && <Button
                   variant="outline"
                   aria-pressed={saved}
-                  disabled={saveAction.isPending || saveAction.isLoading}
-                  translate="no"
+                  loading={saveMutation.isPending}
+                  loadingText={t("listing.saving")}
                   onClick={() =>
                     requireAuth("save this listing", () =>
-                      saveAction.toggle(),
+                      saveMutation.mutate(),
                     )
                   }
                 >
@@ -413,7 +427,6 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                   />
                   {saved ? t("listing.saved") : t("common.save")}
                 </Button>}
-                {saveError && <p role="alert" className="mt-2 text-xs font-medium text-rose-700">{saveError}</p>}
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y py-3 text-xs text-slate-500">
                 <span className="flex items-center gap-1">
@@ -456,10 +469,10 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                           className="border-b border-slate-200 py-2"
                         >
                           <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                            {tr(categoryConfigQuery.data?.fields.find((field) => field.id === key)?.label || key.replace(/_/g, " "))}
+                            {tr(key)}
                           </dt>
                           <dd className="mt-0.5 text-[13px] font-medium leading-5 text-slate-800">
-                            {tr(categoryConfigQuery.data?.fields.find((field) => field.id === key)?.options?.find((option) => option.value === String(value))?.label || String(value))}
+                            {tr(String(value))}
                           </dd>
                         </div>
                       ),
@@ -467,13 +480,13 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                   </dl>
                 </div>
               )}
-              {!isOwnListing && <div className="mt-7 flex justify-end border-t pt-5 text-xs text-slate-400">
+              <div className="mt-7 flex justify-end border-t pt-5 text-xs text-slate-400">
                 <ReportDialog
                   targetType="listing"
                   targetId={listing.id}
                   triggerLabel={t("listing.report")}
                 />
-              </div>}
+              </div>
             </article>
 
             {seller && <SellerReviewPreview seller={seller} />}
@@ -552,8 +565,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                       )}
                     </div>
                   )}
-                {hydrated && isOwnListing && <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm"><p className="mb-2 text-slate-600">{locale === "pt-BR" ? "Este anúncio é seu." : "This is your listing."}</p><Button asChild className="w-full"><Link href={`/selling/listings/${listing.id}/edit`}>{locale === "pt-BR" ? "Editar anúncio" : "Edit listing"}</Link></Button></div>}
-                {!isOwnListing && <div className="mt-4 space-y-2">
+                <div className="mt-4 space-y-2">
                   <Button
                     loading={messageMutation.isPending}
                     loadingText={locale === "pt-BR" ? "Abrindo..." : "Opening..."}
@@ -596,11 +608,11 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                     variant="ghost"
                     className="w-full"
                     aria-pressed={saved}
-                    disabled={saveAction.isPending || saveAction.isLoading}
-                    translate="no"
+                    loading={saveMutation.isPending}
+                    loadingText={t("listing.saving")}
                     onClick={() =>
                       requireAuth("save this listing", () =>
-                        saveAction.toggle(),
+                        saveMutation.mutate(),
                       )
                     }
                   >
@@ -609,9 +621,9 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                     />
                     {saved ? t("listing.saved") : t("listing.saveListing")}
                   </Button>}
-                </div>}
+                </div>
 
-                {!isOwnListing && listing.negotiable && (
+                {listing.negotiable && (
                   <div className="mt-4 rounded-xl border bg-slate-50 p-3">
                     <p className="text-sm font-bold">
                       {locale === "pt-BR" ? "Fazer uma oferta" : "Make an offer"}
@@ -677,7 +689,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
               </div>
             ) : null}
 
-            {!isOwnListing && <ListingAvailabilityReport listingId={listing.id} />}
+            <ListingAvailabilityReport listingId={listing.id} />
 
             <div className="mt-3 text-xs leading-5 text-slate-600">
               <div className="flex gap-2">
@@ -741,9 +753,8 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
           )}
         </section>
       </main>
-      {hydrated && !isOwnListing && <ListingCommerceActions listingId={listing.id} price={listing.price} />}
 
-      {!isOwnListing && <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-[1fr_1.4fr] gap-2 border-t bg-white/98 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(15,23,42,.08)] backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-[1fr_1.4fr] gap-2 border-t bg-white/98 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(15,23,42,.08)] backdrop-blur lg:hidden">
         {seller?.phone && phoneVisible && dialHref ? (
           <Button asChild variant="outline">
             <a href={dialHref}>
@@ -767,7 +778,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
           <MessageCircle className="size-4" />
           {t("listing.messageSeller")}
         </Button>
-      </div>}
+      </div>
 
       <Dialog open={gallery && Boolean(image)} onOpenChange={setGallery}>
         <DialogContent

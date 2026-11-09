@@ -93,7 +93,7 @@ export default function ReviewsPage() {
 
             <div className="space-y-4">
               {reviewsQuery.data?.map((review) => (
-                <article key={review.id} className="rounded-2xl border bg-white p-5 shadow-sm sm:p-4">
+                <article key={review.id} className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">

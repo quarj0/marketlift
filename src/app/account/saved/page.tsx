@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/providers/locale-provider";
 import { socialService } from "@/services/social.service";
 import { savedSearchService } from "@/services/saved-search.service";
-import { userFacingError } from "@/lib/api-error-messages";
 
 export default function SavedPage() {
   const { t, locale } = useLocale();
@@ -38,33 +37,10 @@ export default function SavedPage() {
     queryFn: () => socialService.getSaved(),
   });
   const removeSaved = useMutation({
-    mutationFn: async (id: string) => {
-      if (!await socialService.unsaveListing(id)) {
-        throw new Error("Could not confirm removal from saved listings.");
-      }
-      return id;
-    },
-    onMutate: async (id) => {
-      await Promise.all([
-        queryClient.cancelQueries({ queryKey: ["saved-listings"] }),
-        queryClient.cancelQueries({ queryKey: ["saved-listing-ids"] }),
-      ]);
-      const previousListings = queryClient.getQueryData<typeof query.data>(["saved-listings"]);
-      const previousIds = queryClient.getQueryData<string[]>(["saved-listing-ids"]);
-      queryClient.setQueryData<typeof query.data>(["saved-listings"], (items) =>
-        items?.filter((item) => item.id !== id),
-      );
-      queryClient.setQueryData<string[]>(["saved-listing-ids"], (items) =>
-        items?.filter((item) => item !== id),
-      );
-      return { previousListings, previousIds };
-    },
-    onError: (_error, _id, context) => {
-      if (context?.previousListings) queryClient.setQueryData(["saved-listings"], context.previousListings);
-      if (context?.previousIds) queryClient.setQueryData(["saved-listing-ids"], context.previousIds);
-    },
+    mutationFn: (id: string) => socialService.unsaveListing(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
+      queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
+      queryClient.invalidateQueries({ queryKey: ["saved-listing-ids"] });
     },
   });
 
@@ -100,7 +76,6 @@ export default function SavedPage() {
                       variant="outline"
                       className="w-full"
                       disabled={removeSaved.isPending}
-                      translate="no"
                       onClick={() => removeSaved.mutate(listing.id)}
                     >
                       <Heart className="size-4 fill-rose-500 text-rose-500" />
@@ -117,12 +92,6 @@ export default function SavedPage() {
                   {t("account.saved.emptyBody")}
                 </p>
               </div>
-            )}
-
-            {removeSaved.isError && (
-              <p role="alert" className="mt-3 text-sm font-medium text-rose-700">
-                {userFacingError(removeSaved.error, locale, portuguese ? "Não foi possível remover o anúncio salvo." : "Couldn't remove that saved listing.")}
-              </p>
             )}
 
             {alerts.data?.length ? (

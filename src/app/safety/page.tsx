@@ -27,7 +27,7 @@ export default function Safety() {
         <p className="mt-4 max-w-3xl leading-7 text-slate-600"><T id="safety.intro" /></p>
         <div className="mt-9 grid gap-4 sm:grid-cols-2">
           {tips.map(({ icon: Icon, title, body }) => (
-            <article key={title} className="rounded-2xl border bg-white p-4 shadow-sm">
+            <article key={title} className="rounded-2xl border bg-white p-6 shadow-sm">
               <Icon className="size-7 text-brand-600" />
               <h2 className="mt-4 text-lg font-black"><T id={title} /></h2>
               <p className="mt-2 text-sm leading-6 text-slate-500"><T id={body} /></p>

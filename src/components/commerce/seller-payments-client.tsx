@@ -13,13 +13,10 @@ import {
   WalletCards,
 } from "lucide-react";
 
-import { PaymentIdentityNotice } from "@/components/verification/brazil-verification-client";
-import { GhanaSellerPayments } from "@/components/commerce/ghana-seller-payments";
 import { Button } from "@/components/ui/button";
 import { InlineError, PageLoading } from "@/components/feedback/async-states";
 import { UpcomingFeature } from "@/components/feedback/upcoming-feature";
 import { commerceService } from "@/services/commerce.service";
-import { verificationService } from "@/services/verification.service";
 import { useAuth } from "@/providers/auth-provider";
 import { useMarket } from "@/providers/market-provider";
 import { useLocale } from "@/providers/locale-provider";
@@ -29,43 +26,23 @@ export function SellerPaymentsClient() {
   const { formatMoney, commerceEnabledForMarket } = useMarket();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
-  const isGhana = user?.countryCode === "GH";
   const paymentsEnabled =
-    ["BR", "GH"].includes(user?.countryCode ?? "") &&
+    user?.countryCode === "BR" &&
     commerceEnabledForMarket(user?.countryCode);
 
-  const identityQuery = useQuery({
-    queryKey: ["seller-verification-overview"],
-    queryFn: verificationService.getOverview,
-    enabled: paymentsEnabled,
-  });
-  const identityVerified = identityQuery.data?.paymentIdentityVerified === true;
-  const canReadPayouts = paymentsEnabled && identityVerified;
   const accountQuery = useQuery({
     queryKey: ["seller-payment-account"],
     queryFn: commerceService.getSellerPaymentAccount,
-    enabled: canReadPayouts,
-    // A return from hosted setup is not confirmation. Re-read the live account.
-    refetchOnMount: "always",
-    refetchInterval: (query) =>
-      ["under_review", "pending"].includes(query.state.data?.setupState ?? "") ? 30_000 : false,
-  });
-  const optionsQuery = useQuery({
-    queryKey: ["seller-payout-setup-options"],
-    queryFn: commerceService.getSellerPayoutSetupOptions,
-    enabled: canReadPayouts,
+    enabled: paymentsEnabled,
   });
   const walletQuery = useQuery({
     queryKey: ["seller-wallet"],
     queryFn: commerceService.getSellerWallet,
-    enabled: canReadPayouts,
+    enabled: paymentsEnabled,
   });
-  const payoutMethod = optionsQuery.data?.payoutMethods.includes("bank_account")
-    ? "bank_account"
-    : optionsQuery.data?.payoutMethods[0] ?? "";
 
   const activate = useMutation({
-    mutationFn: () => commerceService.activateSellerPayments({}, payoutMethod || undefined),
+    mutationFn: () => commerceService.activateSellerPayments({}),
     onSuccess: (account) => {
       queryClient.invalidateQueries({ queryKey: ["seller-payment-account"] });
       if (account.kycUrl) {
@@ -84,15 +61,7 @@ export function SellerPaymentsClient() {
 
   if (!paymentsEnabled) return <UpcomingFeature feature="payments" />;
 
-  if (identityQuery.isLoading) return <PageLoading label={locale === "pt-BR" ? "Verificando identidade…" : "Checking identity…"} />;
-  if (identityQuery.isError) return <InlineError title={locale === "pt-BR" ? "Verificação indisponível" : "Verification unavailable"} description={locale === "pt-BR" ? "Tente novamente." : "Please try again."} onRetry={() => identityQuery.refetch()} />;
-  if (!identityVerified) return <section className="rounded-2xl border bg-white p-4">
-    <h2 className="text-xl font-black">{locale === "pt-BR" ? "Verifique sua identidade para receber pagamentos" : "Verify your identity to receive payments"}</h2>
-    <p className="mt-3 text-sm text-slate-600">{locale === "pt-BR" ? "Conclua a verificação de identidade Nível 2 uma única vez no Marketlift. Depois, configure sua conta bancária para receber pagamentos. O provedor poderá solicitar informações adicionais quando exigidas por lei." : "Complete Marketlift Tier 2 identity verification once, then set up your bank account to receive payouts. The payment provider may request additional information where legally required."}</p>
-    <Link href="/selling/verification" className="mt-4 inline-block font-bold text-brand-700 underline">{locale === "pt-BR" ? "Verificar identidade" : "Verify identity"}</Link>
-  </section>;
-
-  if (accountQuery.isLoading || walletQuery.isLoading || optionsQuery.isLoading) {
+  if (accountQuery.isLoading || walletQuery.isLoading) {
     return (
       <PageLoading
         label={
@@ -104,7 +73,7 @@ export function SellerPaymentsClient() {
     );
   }
 
-  if (accountQuery.isError || walletQuery.isError || optionsQuery.isError) {
+  if (accountQuery.isError || walletQuery.isError) {
     return (
       <InlineError
         title={
@@ -116,7 +85,6 @@ export function SellerPaymentsClient() {
         onRetry={() => {
           accountQuery.refetch();
           walletQuery.refetch();
-          optionsQuery.refetch();
         }}
       />
     );
@@ -124,71 +92,41 @@ export function SellerPaymentsClient() {
 
   const account = accountQuery.data;
   const wallet = walletQuery.data;
-  if (isGhana) return <GhanaSellerPayments account={account ?? null} wallet={wallet ?? null} />;
-  const setupState = account?.setupState ??
-    (!account?.recipientId ? "not_started" :
-      account.payoutsEnabled && account.status === "active" ? "approved" :
-      account.status === "rejected" ? "rejected" :
-      account.status === "restricted" ? "restricted" : "pending");
-  const reviewing = setupState === "under_review";
-  const statusTitle =
-    setupState === "under_review"
-      ? locale === "pt-BR" ? "Configuração em análise" : "Payment setup under review"
-      : setupState === "action_required"
-        ? locale === "pt-BR" ? "Informações adicionais necessárias" : "Additional information required"
-        : setupState === "restricted"
-          ? locale === "pt-BR" ? "Recebimentos indisponíveis" : "Payouts currently unavailable"
-          : setupState === "rejected"
-            ? locale === "pt-BR" ? "Configuração não aprovada" : "Payment setup not approved"
-            : setupState === "pending"
-              ? locale === "pt-BR" ? "Configuração em andamento" : "Payment setup in progress"
-              : locale === "pt-BR" ? "Ativar Marketlift Payments" : "Activate Marketlift Payments";
-  const statusDescription =
-    setupState === "under_review"
-      ? locale === "pt-BR"
-        ? "Suas informações estão em análise pelo provedor de pagamentos. Consulte o status aqui."
-        : "Your payment provider is reviewing your information. Check the status here."
-      : setupState === "action_required"
-        ? locale === "pt-BR"
-          ? "O provedor de pagamentos precisa de mais informações para liberar os recebimentos."
-          : "Your payment provider needs more information before payouts can be enabled."
-        : setupState === "restricted"
-          ? locale === "pt-BR"
-            ? "O provedor restringiu os recebimentos. Confira sua configuração para saber quais etapas faltam."
-            : "Your provider has restricted payouts. Review your setup for any outstanding steps."
-          : setupState === "rejected"
-            ? locale === "pt-BR"
-              ? "O provedor não aprovou sua configuração. Revise os detalhes ou procure o suporte."
-              : "Your provider did not approve the setup. Review the details or contact support."
-            : setupState === "pending"
-              ? locale === "pt-BR"
-                ? "Estamos aguardando a confirmação do provedor. Atualize o status ou continue a configuração."
-                : "We're waiting for provider confirmation. Check the status or continue setup."
-              : locale === "pt-BR"
-                ? "Informações adicionais podem ser necessárias para concluir a configuração dos pagamentos."
-                : "Additional information may be needed to complete payment setup.";
   const onboardingRequired =
     !account ||
     account.status === "not_started" ||
     account.status === "pending" ||
-    account.status === "restricted" ||
-    account.status === "rejected" ||
-    !account.payoutsEnabled;
+    account.status === "restricted";
 
   if (onboardingRequired) {
     return (
       <div className="space-y-5">
-        <PaymentIdentityNotice verified={identityVerified} />
-        <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">
+        <div className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
           <div className="flex gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700">
               <WalletCards className="size-5" />
             </span>
             <div>
-              <h2 className="text-xl font-black">{statusTitle}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{statusDescription}</p>
+              <h2 className="text-xl font-black">
+                {locale === "pt-BR"
+                  ? "Ativar Marketlift Payments"
+                  : "Activate Marketlift Payments"}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                {locale === "pt-BR"
+                  ? "A verificação e os dados bancários são coletados com segurança pelo Stripe Connect. O Stripe valida CPF/CNPJ, identidade e requisitos de pagamento; o Marketlift não armazena seus documentos ou dados bancários completos."
+                  : "Verification and bank details are collected securely by Stripe Connect. Stripe verifies CPF/CNPJ, identity and payment requirements; Marketlift does not store your full identity documents or bank details."}
+              </p>
             </div>
           </div>
+
+          {account?.status === "restricted" && (
+            <p className="mt-4 text-sm text-slate-600">
+              {locale === "pt-BR"
+                ? "O Stripe precisa de informações adicionais antes de liberar seus recebimentos."
+                : "Stripe needs additional information before payouts can be enabled."}
+            </p>
+          )}
 
           {activate.isError && (
             <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
@@ -196,11 +134,10 @@ export function SellerPaymentsClient() {
             </p>
           )}
 
-          {!reviewing && (
           <Button
             type="button"
             className="mt-5 w-full sm:w-auto"
-            disabled={activate.isPending || !payoutMethod}
+            disabled={activate.isPending}
             onClick={() => activate.mutate()}
           >
             {activate.isPending ? (
@@ -210,27 +147,22 @@ export function SellerPaymentsClient() {
             )}
             {activate.isPending
               ? locale === "pt-BR"
-                ? "Abrindo cadastro seguro..."
-                : "Opening secure setup..."
-              : setupState === "restricted" || setupState === "rejected"
-                ? locale === "pt-BR" ? "Revisar configuração" : "Review payment setup"
+                ? "Abrindo Stripe..."
+                : "Opening Stripe..."
+              : account
+                ? locale === "pt-BR"
+                  ? "Continuar verificação no Stripe"
+                  : "Continue verification on Stripe"
                 : locale === "pt-BR"
-                  ? "Continuar configuração de pagamentos"
-                  : "Continue payment setup"}
+                  ? "Verificar e ativar com Stripe"
+                  : "Verify and activate with Stripe"}
           </Button>
-          )}
-          {(reviewing || setupState === "pending") && (
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-3 w-full sm:ml-3 sm:w-auto"
-              disabled={accountQuery.isFetching}
-              onClick={() => void accountQuery.refetch()}
-            >
-              {accountQuery.isFetching && <Loader2 className="size-4 animate-spin" />}
-              {locale === "pt-BR" ? "Atualizar status" : "Refresh status"}
-            </Button>
-          )}
+
+          <p className="mt-3 text-xs leading-5 text-slate-500">
+            {locale === "pt-BR"
+              ? "Vendedores pessoa física e empresa seguem o fluxo apropriado do Stripe Connect."
+              : "Individual and business sellers are routed through the appropriate Stripe Connect onboarding flow."}
+          </p>
         </div>
       </div>
     );
@@ -238,13 +170,6 @@ export function SellerPaymentsClient() {
 
   return (
     <div className="space-y-5">
-      <PaymentIdentityNotice verified={identityVerified} />
-      <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
-        <BadgeCheck className="size-4 shrink-0" aria-hidden="true" />
-        {locale === "pt-BR"
-          ? "Configuração de pagamentos aprovada. Recebimentos habilitados."
-          : "Payment setup approved. Payouts enabled."}
-      </p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border bg-white p-5 shadow-sm">
           <p className="text-xs font-black uppercase text-slate-400">
@@ -275,7 +200,7 @@ export function SellerPaymentsClient() {
         </div>
         <div className="rounded-2xl border bg-white p-5 shadow-sm">
           <p className="text-xs font-black uppercase text-slate-400">
-            {locale === "pt-BR" ? "Enviado à conta" : "Transferred to account"}
+            {locale === "pt-BR" ? "Liberado" : "Released"}
           </p>
           <p className="mt-2 text-2xl font-black">
             {formatMoney((wallet?.paidOutCents || 0) / 100, wallet?.currency)}
@@ -283,7 +208,7 @@ export function SellerPaymentsClient() {
         </div>
       </div>
 
-      <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">
+      <div className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex gap-3">
             <span className="grid size-11 place-items-center rounded-2xl bg-slate-100">
@@ -296,10 +221,10 @@ export function SellerPaymentsClient() {
                   : "Payout account"}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                {(account?.payoutDestinationMasked && account.payoutDestinationMasked !== "Stripe Connect") ? account.payoutDestinationMasked : (locale === "pt-BR" ? "Conta conectada" : "Connected account")}
+                {account?.payoutDestinationMasked || "Stripe Connect"}
               </p>
               <p className="mt-1 text-xs font-black uppercase text-brand-700">
-                {account?.status}
+                Stripe Connect · {account?.status}
               </p>
             </div>
           </div>
@@ -308,8 +233,8 @@ export function SellerPaymentsClient() {
 
         <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600">
           {locale === "pt-BR"
-            ? "O saldo só fica disponível depois da confirmação da entrega e do período de proteção do comprador. A liberação envia os recursos para sua conta de pagamentos conectada; o depósito bancário final depende dos prazos do provedor."
-            : "Funds become available only after delivery confirmation and the buyer-protection period. Releasing funds transfers them to your connected payment account; final bank settlement follows the provider's payout schedule."}
+            ? "O saldo só fica disponível depois da confirmação de entrega e do período de proteção do comprador. Ao sacar, o Marketlift libera os recursos para sua conta conectada do Stripe."
+            : "Funds become available only after delivery confirmation and the buyer-protection period. Withdrawing releases the funds to your connected Stripe account."}
         </p>
 
         <Button
@@ -333,7 +258,7 @@ export function SellerPaymentsClient() {
 
         {withdraw.isSuccess && (
           <p className="mt-3 text-sm font-bold text-emerald-700">
-            {locale === "pt-BR" ? "Enviado para a conta" : "Transferred to account"}:{" "}
+            {locale === "pt-BR" ? "Valor liberado" : "Funds released"}:{" "}
             {formatMoney(
               withdraw.data.amountCents / 100,
               wallet?.currency,
@@ -351,7 +276,7 @@ export function SellerPaymentsClient() {
       <div className="grid gap-3 sm:grid-cols-2">
         <Link
           href="/selling/orders"
-          className="rounded-2xl border bg-white p-5 shadow-sm transition hover:border-brand-300"
+          className="rounded-3xl border bg-white p-5 shadow-sm transition hover:border-brand-300"
         >
           <PackageCheck className="size-5 text-brand-700" />
           <h3 className="mt-3 font-black">
@@ -365,7 +290,7 @@ export function SellerPaymentsClient() {
         </Link>
         <Link
           href="/selling/online-sales"
-          className="rounded-2xl border bg-white p-5 shadow-sm transition hover:border-brand-300"
+          className="rounded-3xl border bg-white p-5 shadow-sm transition hover:border-brand-300"
         >
           <WalletCards className="size-5 text-brand-700" />
           <h3 className="mt-3 font-black">

@@ -21,16 +21,6 @@ const PLAN_FIELDS = `
 `;
 
 export const paymentService = {
-  async getReconciledPayments() {
-    const payments = await paymentService.getPayments();
-    // Recover completed hosted checkouts even if webhook delivery was delayed.
-    // Never create a new Checkout session just by opening payment history.
-    const pending = payments.filter((item) => item.provider === 'stripe' && item.status === 'pending' && item.providerOrderId).slice(0, 10);
-    const results = await Promise.allSettled(pending.map((item) => paymentService.refreshPayment(item.id)));
-    const refreshed = new Map(results.flatMap((result) => result.status === 'fulfilled' ? [[result.value.id, result.value] as const] : []));
-    return payments.map((item) => refreshed.get(item.id) || item);
-  },
-
   async getPlans(countryCode?: string) {
     const data = await graphqlRequest<{ sellerPlans: ApiSellerPlan[] }>(`
       query SellerPlans($countryCode: String) { sellerPlans(countryCode: $countryCode) { ${PLAN_FIELDS} } }
@@ -40,72 +30,25 @@ export const paymentService = {
 
   async getSubscription() {
     const data = await graphqlRequest<{
-      mySubscription: {
-        id: string; billingCycle: BillingCycle; status: string;
-        currentPeriodStart?: string | null; currentPeriodEnd?: string | null;
-        cancelAtPeriodEnd: boolean; promotionCreditsRemaining: number; autoRenew: boolean; providerStatus: string;
-        plan?: ApiSellerPlan | null;
-      } | null;
+      mySubscription: { billingCycle?: BillingCycle; plan?: ApiSellerPlan | null } | null;
       mySellerPlan: ApiSellerPlan | null;
     }>(`
       query MySubscription {
-        mySubscription { id billingCycle status currentPeriodStart currentPeriodEnd cancelAtPeriodEnd promotionCreditsRemaining autoRenew providerStatus plan { ${PLAN_FIELDS} } }
+        mySubscription { id billingCycle status plan { ${PLAN_FIELDS} } }
         mySellerPlan { ${PLAN_FIELDS} }
       }
     `);
-    const plan = data.mySellerPlan || data.mySubscription?.plan;
+    const plan = data.mySubscription?.plan || data.mySellerPlan;
     if (!plan) return null;
     return {
       planId: plan.id as string,
       cycle: (data.mySubscription?.billingCycle || 'monthly') as BillingCycle,
-      subscriptionId: data.mySubscription?.id || null,
-      subscriptionPlanId: data.mySubscription?.plan?.id || null,
-      autoRenew: data.mySubscription?.autoRenew || false,
-      providerStatus: data.mySubscription?.providerStatus || '',
-      status: data.mySubscription?.status || 'free',
-      currentPeriodEnd: data.mySubscription?.currentPeriodEnd || null,
-      cancelAtPeriodEnd: data.mySubscription?.cancelAtPeriodEnd || false,
-      promotionCreditsRemaining: data.mySubscription?.promotionCreditsRemaining || 0,
     };
-  },
-
-  async billingPortal(input: { planId?: string; billingCycle?: BillingCycle } = {}) {
-    const data = await graphqlRequest<{ createSellerBillingPortal: string }>(`
-      mutation CreateSellerBillingPortal($planId: String, $billingCycle: String) {
-        createSellerBillingPortal(planId: $planId, billingCycle: $billingCycle)
-      }
-    `, { planId: input.planId || null, billingCycle: input.billingCycle || null });
-    return data.createSellerBillingPortal;
-  },
-  async cancelPendingPlanPayment(id: string) {
-    const data = await graphqlRequest<{ cancelPendingPlanPayment: ApiPayment }>(`
-      mutation CancelPendingPlanPayment($id: ID!) { cancelPendingPlanPayment(id: $id) { ${PAYMENT_FIELDS} } }
-    `, { id });
-    return mapPayment(data.cancelPendingPlanPayment);
-  },
-
-  async cancelSubscription() {
-    const data = await graphqlRequest<{ cancelMySubscription: { id: string } }>(`
-      mutation CancelMySubscription {
-        cancelMySubscription(atPeriodEnd: true) { id cancelAtPeriodEnd currentPeriodEnd }
-      }
-    `);
-    return data.cancelMySubscription;
-  },
-
-  async resumeSubscription() {
-    const data = await graphqlRequest<{ resumeMySubscription: { id: string } }>(`
-      mutation ResumeMySubscription {
-        resumeMySubscription { id cancelAtPeriodEnd currentPeriodEnd }
-      }
-    `);
-    return data.resumeMySubscription;
   },
 
   async createSubscriptionPayment(input: {
     planId: string;
     billingCycle: BillingCycle;
-    autoRenewConsent?: boolean;
     method: PaymentMethod;
     idempotencyKey?: string;
   }) {
@@ -113,19 +56,17 @@ export const paymentService = {
       mutation CreateSubscriptionPayment(
         $planId: String!
         $billingCycle: String!
-        $autoRenewConsent: Boolean!
         $method: String!
         $idempotencyKey: String!
       ) {
         createSubscriptionPayment(
           planId: $planId
           billingCycle: $billingCycle
-          autoRenewConsent: $autoRenewConsent
           method: $method
           idempotencyKey: $idempotencyKey
         ) { ${PAYMENT_FIELDS} }
       }
-    `, { ...input, autoRenewConsent: input.autoRenewConsent ?? false, idempotencyKey: input.idempotencyKey || crypto.randomUUID() });
+    `, { ...input, idempotencyKey: input.idempotencyKey || crypto.randomUUID() });
     return mapPayment(data.createSubscriptionPayment);
   },
 

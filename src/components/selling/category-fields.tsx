@@ -429,15 +429,13 @@ function BooleanGroup({
   );
 }
 
-function CategoryFieldInputs({
+export function CategoryFields({
   config,
-  visibleIds,
   values,
   errors = {},
   onChange,
 }: {
   config: CategoryConfiguration;
-  visibleIds?: Set<string>;
   values: ListingAttributes;
   errors?: CategoryFieldErrors;
   onChange: (fieldId: string, value: CategoryFieldValue) => void;
@@ -456,9 +454,8 @@ function CategoryFieldInputs({
   );
 
   const renderItems = useMemo(() => {
-    const visibleFields = config.fields.filter(field => !visibleIds || visibleIds.has(field.id));
     const groups = new Map<string, CategoryFieldDefinition[]>();
-    for (const field of visibleFields) {
+    for (const field of config.fields) {
       if (!field.uiGroup || field.type !== 'boolean') continue;
       const items = groups.get(field.uiGroup) ?? [];
       items.push(field);
@@ -471,7 +468,7 @@ function CategoryFieldInputs({
       | { kind: 'group'; label: string; fields: CategoryFieldDefinition[] }
     > = [];
 
-    for (const field of visibleFields) {
+    for (const field of config.fields) {
       if (field.uiGroup && field.type === 'boolean') {
         if (seenGroups.has(field.uiGroup)) continue;
         seenGroups.add(field.uiGroup);
@@ -486,7 +483,7 @@ function CategoryFieldInputs({
     }
 
     return result;
-  }, [config.fields, visibleIds]);
+  }, [config.fields]);
 
   const change = (
     field: CategoryFieldDefinition,
@@ -690,28 +687,4 @@ function CategoryFieldInputs({
       })}
     </div>
   );
-}
-
-
-export function CategoryFields(props: {
-  config: CategoryConfiguration;
-  values: ListingAttributes;
-  errors?: CategoryFieldErrors;
-  onChange: (fieldId: string, value: CategoryFieldValue) => void;
-}) {
-  const { locale } = useLocale();
-  // Keep choice chains together, even when their final answer is optional.
-  const essential = new Set(props.config.fields.filter(field => field.required || ['brand', 'make', 'product_type', 'item_type', 'equipment_type', 'accessory_type', 'capacity_gb', 'storage_gb', 'interface', 'size', 'area_sqm', 'bedrooms', 'service_type', 'coverage_area'].includes(field.id)).map(field => field.id));
-  for (const field of props.config.fields) if (field.dependsOn && essential.has(field.id)) essential.add(field.dependsOn);
-  const required = props.config.fields.filter(field => essential.has(field.id));
-  const optional = props.config.fields.filter(field => !essential.has(field.id));
-  const optionalHasError = optional.some(field => props.errors?.[field.id]);
-  return <div className="space-y-5">
-    {required.length > 0 && <CategoryFieldInputs {...props} visibleIds={essential} />}
-    {optional.length > 0 && <details className="rounded-xl border border-slate-200 p-4" open={optionalHasError || undefined}>
-      <summary className="cursor-pointer text-sm font-semibold text-slate-700">{locale === 'pt-BR' ? 'Mais detalhes (opcional)' : 'More details (optional)'}</summary>
-      <p className="mb-4 mt-2 text-xs text-slate-500">{locale === 'pt-BR' ? 'Preencha o que você souber para ajudar os compradores.' : 'Add what you know to help buyers choose.'}</p>
-      <CategoryFieldInputs {...props} visibleIds={new Set(optional.map(field => field.id))} />
-    </details>}
-  </div>;
 }

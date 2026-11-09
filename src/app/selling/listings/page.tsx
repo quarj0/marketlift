@@ -1,8 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ListingPromotionBadges } from "@/components/listings/listing-promotion-badges";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -16,15 +15,13 @@ import {
 } from "lucide-react";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { SellingSidebar } from "@/components/selling/selling-sidebar";
-import { OnlineSalesSavedNotice } from "@/components/selling/online-sales-saved-notice";
-import { PromotionPaymentReturn } from "@/components/payments/promotion-payment-return";
 import { PromotionModal } from "@/components/payments/promotion-modal";
 import { sellingService } from "@/services/selling.service";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
 import { useAuth } from "@/providers/auth-provider";
-import type { ListingStatus, SellerListing } from "@/types";
+import type { ListingStatus, PromotionOption, SellerListing } from "@/types";
 
 type Filter = "all" | ListingStatus;
 type RowAction = { id: string; action: "status" | "delete" } | null;
@@ -41,12 +38,13 @@ const filters: Filter[] = [
 
 export default function SellerListings() {
   const queryClient = useQueryClient();
-  const { t } = useLocale();
+  const { t, tr } = useLocale();
   const { user } = useAuth();
   const { formatMoney, paymentsEnabledForMarket } = useMarket();
   const paymentsEnabled = paymentsEnabledForMarket(user?.countryCode);
   const [filter, setFilter] = useState<Filter>("all");
   const [promoting, setPromoting] = useState<SellerListing>();
+  const [activePromos, setActivePromos] = useState<Record<string, string>>({});
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [rowAction, setRowAction] = useState<RowAction>(null);
 
@@ -109,14 +107,12 @@ export default function SellerListings() {
           </Button>
         </div>
 
-        <Suspense fallback={null}><OnlineSalesSavedNotice /></Suspense>
         <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
           <section
             className="min-w-0 overflow-hidden rounded-2xl border bg-white shadow-sm"
             aria-labelledby="listing-manager-title"
           >
-            <PromotionPaymentReturn />
             <h2 id="listing-manager-title" className="sr-only">
               {t("selling.listings.manager")}
             </h2>
@@ -224,13 +220,15 @@ export default function SellerListings() {
                           <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-600">
                             {t(`selling.status.${listing.status}`)}
                           </span>
+                          {activePromos[listing.id] && (
+                            <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-black text-amber-800">
+                              {tr(activePromos[listing.id])}
+                            </span>
+                          )}
                         </div>
-                        <div className="mt-1 flex items-start justify-between gap-2">
-                          <p className="shrink-0 text-sm font-black text-brand-700">
-                            {formatMoney(listing.price)}
-                          </p>
-                          <ListingPromotionBadges listing={listing} className="min-w-0 justify-end text-right" />
-                        </div>
+                        <p className="mt-1 text-sm font-black text-brand-700">
+                          {formatMoney(listing.price)}
+                        </p>
                         <p className="mt-1.5 text-[11px] leading-5 text-slate-500 sm:text-xs">
                           {t("selling.listings.stats", {
                             views: listing.views,
@@ -367,10 +365,12 @@ export default function SellerListings() {
           listingId={promoting.id}
           listingTitle={promoting.title}
           onClose={() => setPromoting(undefined)}
-          onSuccess={() => {
-            void queryClient.invalidateQueries({ queryKey: ["selling-listings"] });
-            void queryClient.invalidateQueries({ queryKey: ["marketplace", "home-feed"] });
-          }}
+          onSuccess={(promotion: PromotionOption) =>
+            setActivePromos((current) => ({
+              ...current,
+              [promoting.id]: promotion.name,
+            }))
+          }
         />
       )}
     </MarketplaceShell>

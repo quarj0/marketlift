@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { userFacingError } from '@/lib/api-error-messages';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { EmptyState, InlineError, PageLoading } from '@/components/feedback/async-states';
 import { Banknote, CheckCircle2, CreditCard, ShieldCheck, Smartphone } from 'lucide-react';
 import { paymentService } from '@/services/payment.service';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,6 @@ import type { Payment, PaymentMethod } from '@/types';
 import { availableSellerBillingMethods, securePaymentUrl, SellerPaymentInstructions } from '@/components/payments/seller-payment-instructions';
 
 const METHOD_META = {
-  pix: ['Pix', Smartphone],
   card: ['Card', CreditCard],
   mobile_money: ['Mobile Money', Smartphone],
   bank_transfer: ['Bank transfer', Banknote],
@@ -43,9 +41,8 @@ export function CheckoutClient() {
     queryKey: ['seller-plans', sellerCountry],
     queryFn: () => paymentService.getPlans(sellerCountry),
   });
-  const plan = plans.data?.find((item) => item.id === searchParams.get('plan') && item.id !== 'free');
+  const plan = plans.data?.find((item) => item.id === (searchParams.get('plan') || 'pro'));
   const cycle = searchParams.get('cycle') === 'yearly' ? 'yearly' : 'monthly';
-  const [renewalConsent, setRenewalConsent] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
   const paymentAttemptKey = useRef<string | null>(null);
   const method = selectedMethod && allowedMethods.includes(selectedMethod)
@@ -61,15 +58,11 @@ export function CheckoutClient() {
 
   useEffect(() => {
     if (!storageKey || typeof window === 'undefined') return;
-    const paymentId = searchParams.get('payment') || sessionStorage.getItem(storageKey);
+    const paymentId = sessionStorage.getItem(storageKey);
     if (!paymentId) return;
     let active = true;
     void paymentService.refreshPayment(paymentId).then(async (recovered) => {
       if (!active) return;
-      if (recovered.purpose !== 'subscription' || recovered.planId !== plan?.id || recovered.billingCycle !== cycle) {
-        setFailureReason(locale === 'pt-BR' ? 'Este pagamento pertence a outro plano ou período.' : 'This payment belongs to another plan or billing period.');
-        return;
-      }
       setPayment(recovered);
       if (recovered.status === 'paid') {
         setStatus('paid');
@@ -77,23 +70,22 @@ export function CheckoutClient() {
         await queryClient.invalidateQueries({ queryKey: ['seller-subscription'] });
       } else if (recovered.status !== 'pending') {
         sessionStorage.removeItem(storageKey);
-        paymentAttemptKey.current = null;
         setStatus('failed');
       }
     }).catch(() => { /* Pending reference remains available for a retry. */ });
     return () => { active = false; };
-  }, [storageKey, queryClient, searchParams, plan?.id, cycle, locale]);
+  }, [storageKey, queryClient]);
   const amount = plan ? (cycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice) : 0;
   const currency = plan?.currency || sellerMarket.currency;
 
 
   async function pay() {
-    if ((sellerMarket.paymentProvider === 'stripe' && !renewalConsent) || !plan || !method || !allowedMethods.length || status === 'pending' || payment?.status === 'pending') return;
+    if (!plan || !method || !allowedMethods.length || status === 'pending' || payment?.status === 'pending') return;
     setFailureReason('');
     setStatus('pending');
     try {
       paymentAttemptKey.current ||= crypto.randomUUID();
-      const created = await paymentService.createSubscriptionPayment({ planId: plan.id, billingCycle: cycle, autoRenewConsent: renewalConsent, method, idempotencyKey: paymentAttemptKey.current });
+      const created = await paymentService.createSubscriptionPayment({ planId: plan.id, billingCycle: cycle, method, idempotencyKey: paymentAttemptKey.current });
       setPayment(created);
       if (created.status === 'pending' && storageKey) sessionStorage.setItem(storageKey, created.id);
       if (created.status === 'paid') {
@@ -106,7 +98,6 @@ export function CheckoutClient() {
       if (authorizationUrl) window.location.assign(authorizationUrl);
       if (created.status === 'failed' || created.status === 'cancelled') {
         if (storageKey) sessionStorage.removeItem(storageKey);
-        paymentAttemptKey.current = null;
         setStatus('failed');
       } else {
         setStatus('idle');
@@ -140,13 +131,9 @@ export function CheckoutClient() {
     }
   }
 
-  if (plans.isLoading) return <PageLoading label={t('payments.plan.loading')} />;
-  if (plans.isError) return <InlineError title={t('payments.plan.error')} description={t('payments.plan.errorBody')} onRetry={() => plans.refetch()} />;
-  if (!plan) return <EmptyState title={locale === 'pt-BR' ? 'Plano indisponível' : 'Plan unavailable'} description={locale === 'pt-BR' ? 'Escolha um plano pago disponível para continuar.' : 'Choose an available paid plan to continue.'} href="/selling/plan" action={locale === 'pt-BR' ? 'Ver planos' : 'View plans'} />;
-
   if (status === 'paid') {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border bg-white p-5 text-center shadow-sm">
+      <div className="mx-auto max-w-xl rounded-3xl border bg-white p-8 text-center shadow-sm">
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700"><CheckCircle2 className="size-9" /></span>
         <h2 className="mt-5 text-2xl font-black">{t('payments.checkout.success')}</h2>
         <p className="mt-2 text-slate-500">{t('payments.checkout.successBody', { name: plan ? tr(plan.name) : '' })}</p>
@@ -157,7 +144,7 @@ export function CheckoutClient() {
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
-      <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
+      <section className="rounded-3xl border bg-white p-5 shadow-sm sm:p-7">
         <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-brand-600" /><h2 className="text-xl font-black">{t('payments.checkout.title')}</h2></div>
         <p className="mt-1 text-sm text-slate-500">{sellerMarket.countryName} · {sellerMarket.paymentProvider}</p>
 
@@ -186,25 +173,23 @@ export function CheckoutClient() {
 
         {status === 'failed' && <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{failureReason || t('payments.checkout.failed')}</p>}
 
-        {!payment && sellerMarket.paymentProvider === 'stripe' && <label className="mt-5 flex items-start gap-2 text-sm"><input type="checkbox" checked={renewalConsent} onChange={(event) => setRenewalConsent(event.target.checked)} />{locale === 'pt-BR' ? 'Concordo com a renovação automática do plano pelo valor e período exibidos. Posso cancelar antes da próxima cobrança.' : 'I agree to automatic renewal at the displayed price and billing interval. I can cancel before the next charge.'}</label>}
-
         {!payment ? (
-          <Button className="mt-6 w-full" size="lg" onClick={pay} disabled={status === 'pending' || !plan || !allowedMethods.length || (sellerMarket.paymentProvider === 'stripe' && !renewalConsent)}>
+          <Button className="mt-6 w-full" size="lg" onClick={pay} disabled={status === 'pending' || !plan || !allowedMethods.length}>
             {status === 'pending' ? t('payments.checkout.confirming') : t('payments.checkout.pay', { amount: formatMoney(amount, currency) })}
           </Button>
         ) : payment.status === 'pending' ? (
-          <Button className="mt-6 w-full" size="lg" onClick={refreshPayment} disabled={status === 'pending'}>{t('payments.checkout.checkStatus')}</Button>
-        ) : <Button className="mt-6 w-full" onClick={() => { setPayment(null); setStatus('idle'); setFailureReason(''); paymentAttemptKey.current = null; }}>{locale === 'pt-BR' ? 'Tentar novo pagamento' : 'Try a new payment'}</Button>}
+          <Button className="mt-6 w-full" size="lg" onClick={refreshPayment}>{t('payments.checkout.checkStatus')}</Button>
+        ) : null}
       </section>
 
-      <aside className="h-fit rounded-2xl border bg-white p-4 shadow-sm">
+      <aside className="h-fit rounded-3xl border bg-white p-6 shadow-sm">
         <p className="text-sm font-bold text-slate-500">{t('payments.checkout.summary')}</p>
         <h3 className="mt-2 text-2xl font-black">{plan ? tr(plan.name) : t('payments.checkout.loading')}</h3>
         <p className="mt-1 text-sm text-slate-500">{t('payments.checkout.billing', { cycle: cycle === 'yearly' ? t('payments.plan.yearly') : t('payments.plan.monthly') })}</p>
         <div className="my-5 border-t" />
         <div className="flex justify-between text-sm"><span>{t('payments.checkout.plan')}</span><strong>{formatMoney(amount, currency)}</strong></div>
         <div className="mt-4 flex justify-between border-t pt-4 text-lg"><strong>{t('payments.checkout.total')}</strong><strong>{formatMoney(amount, currency)}</strong></div>
-        <p className="mt-5 text-xs leading-5 text-slate-600">{sellerMarket.paymentProvider !== 'stripe' ? (locale === 'pt-BR' ? 'Pagamento único pelo período escolhido. Sem renovação automática.' : 'One payment for the selected period. No automatic renewal.') : locale === 'pt-BR' ? 'Assinatura com renovação automática no cartão pelo período escolhido. Você pode cancelar antes da próxima cobrança e manter o acesso até o fim do período pago.' : 'Your subscription renews automatically by card for the selected billing period. Cancel before the next charge and keep access through the end of the paid period.'}</p>
+        <p className="mt-5 text-xs leading-5 text-slate-600">Marketlift charges only for platform plans/promotions. Buyer–seller transactions stay outside Marketlift.</p>
       </aside>
     </div>
   );

@@ -19,7 +19,7 @@ export default function SellerProfileError({
 
   return (
     <main className="grid min-h-[55vh] place-items-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-lg rounded-2xl border bg-white p-7 text-center shadow-sm">
+      <div className="w-full max-w-lg rounded-3xl border bg-white p-7 text-center shadow-sm">
         <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-amber-50 text-amber-700">
           <AlertTriangle className="size-6" />
         </span>

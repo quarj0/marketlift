@@ -29,22 +29,6 @@ function mapAuthUser(raw: ApiUser): User {
 }
 
 export const authService = {
-  async googleStatus() {
-    return apiRequest<{ enabled: boolean }>("/api/v1/auth/google/");
-  },
-
-  async googlePending() {
-    return apiRequest<PendingRegistration>("/api/v1/auth/google/pending/");
-  },
-
-  async startGoogle(input: { countryCode: string; returnTo: string; terms: boolean }) {
-    return apiRequest<{ authorizationUrl: string }>("/api/v1/auth/google/start/", {
-      method: "POST",
-      json: input,
-      csrf: true,
-    });
-  },
-
   async getSession(): Promise<User | null> {
     const response = await apiRequest<SessionResponse>("/api/v1/auth/session/");
     return response.authenticated && response.user

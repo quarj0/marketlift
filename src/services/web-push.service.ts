@@ -6,7 +6,6 @@ const UNREGISTER_MUTATION = `mutation UnregisterWebPushSubscription($endpoint:St
 
 let lifecycleVersion = 0;
 let persistedEndpoint: string | null = null;
-let pendingReconciliation: { version: number; promise: Promise<PushSubscription> } | null = null;
 
 function supported() {
   return typeof window !== "undefined"
@@ -45,7 +44,6 @@ function assertLifecycle(version: number) {
 function cancelPendingReconciliation() {
   lifecycleVersion += 1;
   persistedEndpoint = null;
-  pendingReconciliation = null;
 }
 
 function hasPersistedSubscription() {
@@ -74,12 +72,11 @@ async function persistSubscription(subscription: PushSubscription) {
   if (!p256dh || !auth) {
     throw new Error("The browser returned an incomplete push subscription.");
   }
-  const saved = await graphqlRequest<{ registerWebPushSubscription: boolean }>(REGISTER_MUTATION, {
+  await graphqlRequest<{ registerWebPushSubscription: boolean }>(REGISTER_MUTATION, {
     endpoint: subscription.endpoint,
     p256dh,
     auth,
   });
-  if (!saved.registerWebPushSubscription) throw new Error("Device registration was not confirmed by the API.");
 }
 
 async function unregisterEndpoint(endpoint: string) {
@@ -101,7 +98,7 @@ async function retireLocalSubscription(subscription: PushSubscription) {
   }
 }
 
-async function reconcileSubscription(version: number, publicKeyValue?: string) {
+async function ensureSubscription(version = lifecycleVersion, publicKeyValue?: string) {
   if (!supported()) throw new Error("This browser does not support Web Push.");
   if (Notification.permission !== "granted") {
     throw new Error("Notification permission has not been granted.");
@@ -152,19 +149,6 @@ async function reconcileSubscription(version: number, publicKeyValue?: string) {
 
   persistedEndpoint = subscription.endpoint;
   return subscription;
-}
-
-// Login reconciliation and the settings button can run concurrently. Share one
-// browser subscription attempt per account lifecycle to avoid competing calls.
-function ensureSubscription(version = lifecycleVersion, publicKeyValue?: string) {
-  if (pendingReconciliation?.version === version) return pendingReconciliation.promise;
-  const promise = reconcileSubscription(version, publicKeyValue);
-  const attempt = { version, promise };
-  pendingReconciliation = attempt;
-  void promise.finally(() => {
-    if (pendingReconciliation === attempt) pendingReconciliation = null;
-  }).catch(() => undefined);
-  return promise;
 }
 
 async function removeSubscription() {

@@ -2,26 +2,11 @@ import { graphqlRequest } from "@/lib/api-client";
 
 export type CommerceMode = "disabled" | "optional" | "enabled";
 export type FulfillmentMethod = "shipping" | "local_delivery" | "pickup";
-export type CommercePaymentMethod = "pix" | "card" | "mobile_money";
-
-export type OnlineSaleConfiguration = {
-  listingId: string;
-  checkoutEnabled: boolean;
-  stockQuantity: number;
-  shippingEnabled: boolean;
-  localDeliveryEnabled: boolean;
-  pickupEnabled: boolean;
-  packageWeightGrams?: number | null;
-  packageLengthCm?: number | null;
-  packageWidthCm?: number | null;
-  packageHeightCm?: number | null;
-};
-
+export type CommercePaymentMethod = "pix" | "card";
 
 export type ListingCommerce = {
   mode: CommerceMode;
   checkoutEnabled: boolean;
-  sellerCheckoutEnabled: boolean;
   inspectionAllowed: boolean;
   stockQuantity: number;
   fulfillmentMethods: FulfillmentMethod[];
@@ -54,32 +39,14 @@ export type CategoryCommercePolicy = {
   pickupAllowed: boolean;
 };
 
-export type SellerPaymentSetupState =
-  | "not_started"
-  | "pending"
-  | "under_review"
-  | "action_required"
-  | "approved"
-  | "restricted"
-  | "rejected";
-
 export type SellerPaymentAccount = {
   provider: string;
   recipientId?: string | null;
   status: "not_started" | "pending" | "active" | "restricted" | "rejected";
-  // Provider-verified result; optional only for compatibility while deploying.
-  setupState?: SellerPaymentSetupState;
   payoutMethod?: string | null;
   payoutDestinationMasked?: string | null;
   payoutsEnabled: boolean;
   kycUrl?: string | null;
-};
-
-export type SellerPayoutSetupOptions = {
-  provider: string;
-  payoutMethods: Array<"bank_account" | "pix" | "mobile_money">;
-  onboardingType: "provider_hosted" | "embedded";
-  requiresProviderVerification: boolean;
 };
 
 export type SellerWallet = {
@@ -167,7 +134,7 @@ export const commerceService = {
       `
       query ListingCommerce($listingId: String!) {
         listingCommerce(listingId: $listingId) {
-          mode checkoutEnabled sellerCheckoutEnabled inspectionAllowed stockQuantity fulfillmentMethods reasons
+          mode checkoutEnabled inspectionAllowed stockQuantity fulfillmentMethods reasons
           requiresVerifiedSeller maxCheckoutValueCents
           packageWeightGrams packageLengthCm packageWidthCm packageHeightCm
         }
@@ -260,17 +227,6 @@ export const commerceService = {
     return data.createCommerceCheckout.order;
   },
 
-  async refreshOrderPayment(orderId: string) {
-    const data = await graphqlRequest<{ refreshMyOrderPayment: CommerceOrder }>(
-      `mutation RefreshMyOrderPayment($orderId: ID!) {
-        refreshMyOrderPayment(orderId: $orderId) { ${ORDER_FIELDS} }
-      }`,
-      { orderId },
-      { timeoutMs: 20_000 },
-    );
-    return data.refreshMyOrderPayment;
-  },
-
   async getMyOrders(offset = 0, limit = 100) {
     const data = await graphqlRequest<{ myOrders: CommerceOrder[] }>(
       `
@@ -347,32 +303,10 @@ export const commerceService = {
       mySellerPaymentAccount: SellerPaymentAccount | null;
     }>(`
       query SellerPaymentAccount {
-        mySellerPaymentAccount { provider recipientId status setupState payoutMethod payoutDestinationMasked payoutsEnabled kycUrl }
+        mySellerPaymentAccount { provider recipientId status payoutMethod payoutDestinationMasked payoutsEnabled kycUrl }
       }
     `);
     return data.mySellerPaymentAccount;
-  },
-
-  async getGhanaPayoutInstitutions(method: "bank_account" | "mobile_money") {
-    const data = await graphqlRequest<{
-      ghanaPayoutInstitutions: Array<{ code: string; name: string }>;
-    }>(`query GhanaPayoutInstitutions($method:String!){
-      ghanaPayoutInstitutions(payoutMethod:$method){code name}
-    }`, { method });
-    return data.ghanaPayoutInstitutions;
-  },
-
-  async getSellerPayoutSetupOptions() {
-    const data = await graphqlRequest<{
-      mySellerPayoutSetupOptions: SellerPayoutSetupOptions;
-    }>(`
-      query MySellerPayoutSetupOptions {
-        mySellerPayoutSetupOptions {
-          provider payoutMethods onboardingType requiresProviderVerification
-        }
-      }
-    `);
-    return data.mySellerPayoutSetupOptions;
   },
 
   async getSellerWallet() {
@@ -392,22 +326,18 @@ export const commerceService = {
     return data.mySellerOrders || [];
   },
 
-  async activateSellerPayments(
-    recipient: Record<string, unknown> = {},
-    payoutMethod: "bank_account" | "pix" | "mobile_money" = "bank_account",
-  ) {
+  async activateSellerPayments(recipient: Record<string, unknown>) {
     const data = await graphqlRequest<{
       activateSellerPayments: SellerPaymentAccount;
     }>(
       `
       mutation ActivateSellerPayments($recipient: JSON!, $payoutMethod: String!) {
         activateSellerPayments(recipient: $recipient, payoutMethod: $payoutMethod) {
-          provider recipientId status setupState payoutMethod payoutDestinationMasked payoutsEnabled kycUrl
+          provider recipientId status payoutMethod payoutDestinationMasked payoutsEnabled kycUrl
         }
       }
     `,
-      { recipient, payoutMethod },
-      { timeoutMs: 30_000 },
+      { recipient, payoutMethod: "bank_account" },
     );
     return data.activateSellerPayments;
   },
@@ -423,17 +353,6 @@ export const commerceService = {
       mutation WithdrawSellerBalance { withdrawSellerBalance { transferId amountCents status } }
     `);
     return data.withdrawSellerBalance;
-  },
-
-  async configureOnlineSales(configurations: OnlineSaleConfiguration[]) {
-    if (!configurations.length) return true;
-    const data = await graphqlRequest<{ configureListingsCommerce: boolean }>(
-      `mutation ConfigureListingsCommerce($configurations:[ListingCheckoutConfigurationInput!]!) {
-        configureListingsCommerce(configurations:$configurations)
-      }`,
-      { configurations },
-    );
-    return data.configureListingsCommerce;
   },
 
   async configureListing(input: {

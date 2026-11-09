@@ -1,14 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CreditCard, ReceiptText } from "lucide-react";
 
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { SellingSidebar } from "@/components/selling/selling-sidebar";
 import { SellerPaymentsClient } from "@/components/commerce/seller-payments-client";
 import { EmptyState, InlineError, PageLoading } from "@/components/feedback/async-states";
-import { Button } from "@/components/ui/button";
-import { userFacingError } from "@/lib/api-error-messages";
 import { paymentService } from "@/services/payment.service";
 import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
@@ -19,21 +17,10 @@ export default function PaymentsPage() {
   const { user } = useAuth();
   const { formatMoney, paymentsEnabledForMarket } = useMarket();
   const paymentsEnabled = paymentsEnabledForMarket(user?.countryCode);
-  const queryClient = useQueryClient();
-  const refresh = useMutation({
-    mutationFn: paymentService.refreshPayment,
-    onSuccess: async () => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ["seller-payments-history"] }), queryClient.invalidateQueries({ queryKey: ["selling-listings"] })]);
-    },
-  });
   const historyQuery = useQuery({
-    queryKey: ["seller-payments-history", user?.id],
-    queryFn: async () => {
-      const payments = await paymentService.getReconciledPayments();
-      await queryClient.invalidateQueries({ queryKey: ["selling-listings"] });
-      return payments;
-    },
-    enabled: paymentsEnabled && Boolean(user),
+    queryKey: ["seller-payments-history"],
+    queryFn: paymentService.getPayments,
+    enabled: paymentsEnabled,
   });
   const dateLocale = locale === "pt-BR" ? "pt-BR" : "en-US";
 
@@ -64,7 +51,6 @@ export default function PaymentsPage() {
                 {!historyQuery.isLoading && !historyQuery.isError && historyQuery.data?.length === 0 && (
                   <div className="p-5"><EmptyState title={t("selling.payments.empty")} description={t("selling.payments.emptyBody")} href="/selling/plan" action={t("selling.payments.plans")} /></div>
                 )}
-                {refresh.isError && <p role="alert" className="p-4 text-sm text-rose-700">{userFacingError(refresh.error, locale)}</p>}
                 {!!historyQuery.data?.length && (
                   <div className="divide-y">
                     {historyQuery.data.map((payment) => (
@@ -77,7 +63,6 @@ export default function PaymentsPage() {
                         <div className="col-span-2 flex items-center justify-between border-t pt-3 text-left sm:col-span-1 sm:block sm:border-0 sm:pt-0 sm:text-right">
                           <p className="font-black">{formatMoney(payment.amount, payment.currency)}</p>
                           <span className="text-xs font-black uppercase text-brand-700">{t(`selling.payments.status.${payment.status}`)}</span>
-                          {payment.status === "pending" && <Button size="sm" variant="outline" className="ml-2" disabled={refresh.isPending} onClick={() => refresh.mutate(payment.id)}>{locale === "pt-BR" ? "Atualizar" : "Refresh"}</Button>}
                         </div>
                       </article>
                     ))}

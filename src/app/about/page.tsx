@@ -21,7 +21,7 @@ export default function AboutPage() {
   return (
     <MarketplaceShell>
       <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border bg-white p-7 shadow-sm sm:p-10">
+        <div className="rounded-3xl border bg-white p-7 shadow-sm sm:p-10">
           <p className="text-sm font-bold uppercase tracking-wider text-brand-700">
             Marketlift · Brazil
           </p>

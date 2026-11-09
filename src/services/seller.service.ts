@@ -48,12 +48,6 @@ export type SellerSettings = {
 };
 
 export const sellerService = {
-  async getMyProfile(): Promise<Seller> {
-    const data = await graphqlRequest<{ mySellerProfile: ApiSeller }>(
-      `query MySellerProfile { mySellerProfile { ${SELLER_FIELDS} bio } }`,
-    );
-    return mapSeller(data.mySellerProfile);
-  },
   async getSeller(id: string) {
     const data = await graphqlRequest<{ seller: ApiSeller | null }>(
       `query Seller($id: ID!) { seller(id: $id) { ${SELLER_FIELDS} } }`,
@@ -77,10 +71,10 @@ export const sellerService = {
     return countryCode ? sellers.filter((seller) => seller.countryCode === countryCode) : sellers;
   },
 
-  async updateMyProfile(input: { displayName?: string; sellerType?: SellerType; storeAddress?: string; opensAt?: string; closesAt?: string; publicPhone?: string; publicLocation?: { state: string; stateCode: string; city: string; district: string }; bio?: string; showPhone?: boolean }): Promise<Seller> {
+  async updateMyProfile(input: { displayName?: string; sellerType?: SellerType; storeAddress?: string; opensAt?: string; closesAt?: string }): Promise<Seller> {
     const data = await graphqlRequest<{ updateMySellerProfile: ApiSeller }>(
       `mutation UpdateMySellerProfile($input: SellerProfileInput!) {
-        updateMySellerProfile(input: $input) { ${SELLER_FIELDS} bio }
+        updateMySellerProfile(input: $input) { ${SELLER_FIELDS} }
       }`,
       { input },
     );

@@ -25,7 +25,6 @@ export type ListingMediaPolicy = {
 };
 
 export type MarketCapabilities = {
-  webPush?: { enabled: boolean };
   listingMedia?: ListingMediaPolicy;
   active: MarketProfile;
   enabledMarkets: MarketProfile[];

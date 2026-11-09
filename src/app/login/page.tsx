@@ -10,13 +10,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 import { AuthShell } from '@/components/auth/auth-shell';
-import { GoogleSignIn } from '@/components/auth/google-sign-in';
-import { safeAuthReturnTo } from '@/lib/auth-return-to';
 import { PasswordField } from '@/components/auth/password-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/providers/locale-provider';
 import { useAuth } from '@/providers/auth-provider';
+
+function safeReturnTo(value: string | null) {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/account';
+  return value;
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -49,7 +52,7 @@ function LoginForm() {
     try {
       setError('');
       await login(data);
-      router.replace(safeAuthReturnTo(params.get('returnTo')));
+      router.replace(safeReturnTo(params.get('returnTo')));
     } catch (reason) {
       setError(userFacingError(reason, locale, t('auth.login.failed')));
     }
@@ -65,7 +68,6 @@ function LoginForm() {
         <p className="mt-1 text-xs text-brand-800">{t('auth.login.noSwitchBody')}</p>
       </div>
 
-      <GoogleSignIn disabled={isSubmitting} />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         <div>
           <label htmlFor="login-identifier" className="mb-2 block text-sm font-bold">
@@ -131,12 +133,6 @@ function LoginForm() {
           className="font-black text-brand-700 hover:underline"
         >
           {t('access.createAccount')}
-        </Link>
-      </p>
-
-      <p className="mt-3 text-center text-sm">
-        <Link href="/recover-account" className="font-semibold text-brand-700 hover:underline">
-          {locale === "pt-BR" ? "Recuperar uma conta excluída" : "Recover a closed account"}
         </Link>
       </p>
 

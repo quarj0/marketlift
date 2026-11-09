@@ -7,7 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useSyncExternalStore,
+  useState,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,27 +18,6 @@ import {
 } from "@/services/market.service";
 
 const STORAGE_KEY = "__m";
-const MARKET_CHANGE_EVENT = "marketlift:market-change";
-let inMemoryMarketCode = "";
-
-function subscribeMarket(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) callback();
-  };
-  window.addEventListener("storage", onStorage);
-  window.addEventListener(MARKET_CHANGE_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", onStorage);
-    window.removeEventListener(MARKET_CHANGE_EVENT, callback);
-  };
-}
-
-function serverMarketCode() {
-  // Same snapshot for SSR and first hydration render, including on Samsung Browser.
-  return "";
-}
-
 const DEFAULT_LISTING_MEDIA: ListingMediaPolicy = { minListingImages: 3, maxListingImages: 6 };
 
 const FALLBACK_MARKET: MarketProfile = {
@@ -79,25 +58,12 @@ type MarketContextValue = {
 
 const MarketContext = createContext<MarketContextValue | null>(null);
 
-// Country-domain redirects can use /?market=GH on the canonical host.
-// Only known country codes are accepted; the enabled-market API still gates
-// whether a market can be selected, and no hostname owns user/session data.
-const PUBLIC_MARKET_CODES = new Set(["BR", "GH", "NG", "KE", "ZA", "CI"]);
-function linkedMarketCode() {
-  if (typeof window === "undefined") return "";
-  const code = new URLSearchParams(window.location.search)
-    .get("market")?.trim().toUpperCase() || "";
-  return PUBLIC_MARKET_CODES.has(code) ? code : "";
-}
-
 function readStoredMarketCode() {
   if (typeof window === "undefined") return "";
-  const linked = linkedMarketCode();
-  if (linked) return linked;
   try {
-    return window.localStorage.getItem(STORAGE_KEY)?.trim().toUpperCase() || inMemoryMarketCode;
+    return window.localStorage.getItem(STORAGE_KEY)?.trim().toUpperCase() || "";
   } catch {
-    return inMemoryMarketCode;
+    return "";
   }
 }
 
@@ -109,9 +75,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: true,
   });
-  // Never read localStorage in a useState initializer: that yields BR on the
-  // server and GH on the first client render, causing hydration/reflow jitter.
-  const selectedCode = useSyncExternalStore(subscribeMarket, readStoredMarketCode, serverMarketCode);
+  const [selectedCode, setSelectedCode] = useState(readStoredMarketCode);
 
   const enabledMarkets = useMemo(
     () =>
@@ -131,46 +95,15 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.currency = market.currency;
   }, [market.code, market.currency]);
 
-  useEffect(() => {
-    // Persist an explicitly linked country so normal in-app navigation keeps
-    // the selected market after the entrypoint query parameter disappears.
-    // A disabled country is never persisted.
-    if (!query.data || typeof window === "undefined") return;
-    const code = linkedMarketCode();
-    if (!code || !enabledMarkets.some((item) => item.code === code)) return;
-    inMemoryMarketCode = code;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, code);
-    } catch {
-      // Memory-only market selection still works without storage access.
-    }
-    window.dispatchEvent(new Event(MARKET_CHANGE_EVENT));
-  }, [enabledMarkets, query.data]);
-
   const setMarket = useCallback((code: string) => {
     const normalized = code.trim().toUpperCase();
-    if (!enabledMarkets.some((item) => item.code === normalized)) return;
-    // An explicit user selection overrides the country-domain entry link.
-    // Remove only the entrypoint parameter; retain other query parameters.
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      if (url.searchParams.has("market")) {
-        url.searchParams.delete("market");
-        window.history.replaceState(
-          window.history.state, "",
-          url.pathname + url.search + url.hash,
-        );
-      }
-    }
-    if (readStoredMarketCode() === normalized) return;
-    inMemoryMarketCode = normalized;
+    setSelectedCode(normalized);
     try {
       window.localStorage.setItem(STORAGE_KEY, normalized);
     } catch {
-      // In-memory selection still works when storage is unavailable.
+      // Browsing remains functional when storage is unavailable.
     }
-    window.dispatchEvent(new Event(MARKET_CHANGE_EVENT));
-  }, [enabledMarkets]);
+  }, []);
 
   const formatMoney = useCallback(
     (value: number, currency = market.currency) => {
@@ -201,7 +134,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const commerceEnabledForMarket = useCallback(
     (code?: string | null) => {
       const target = enabledMarkets.find((item) => item.code === code?.trim().toUpperCase()) || market;
-      return Boolean(target.commerceEnabled);
+      return target.countryCode === "BR" && Boolean(target.commerceEnabled);
     },
     [enabledMarkets, market],
   );

@@ -42,8 +42,6 @@ export const LISTING_FIELDS = `
   negotiable
   attributes
   featured
-  topSearch
-  homepage
   urgent
   favorites
   inquiries
@@ -56,8 +54,6 @@ export const CATEGORY_FIELDS = `
   icon
   imageUrl
   active
-  minimumImages
-  searchKeywords
   schemaVersion
   description
   pricing { mode label placeholder }
@@ -67,11 +63,11 @@ export const CATEGORY_FIELDS = `
     options { value label }
   }
   subcategories {
-    id name icon imageUrl active minimumImages searchKeywords
+    id name icon imageUrl active
     subcategories {
-      id name icon imageUrl active minimumImages searchKeywords
+      id name icon imageUrl active
       subcategories {
-        id name icon imageUrl active minimumImages searchKeywords
+        id name icon imageUrl active
       }
     }
   }

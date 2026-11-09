@@ -41,27 +41,3 @@ test("production retains its existing cache namespace and response bodies", asyn
   assert.equal(production.r2_buckets[0].bucket_name, "marketlift-response-store-cache-bodies");
   assert.equal(production.exports.CacheMetadata.storage, "sqlite");
 });
-
-test("persistent dev Worker uses a separate script, durable object and R2 cache", async () => {
-  const original = process.env.MARKETLIFT_CF_WORKER_NAME;
-  try {
-    process.env.MARKETLIFT_CF_WORKER_NAME = "marketlift-dev";
-    const development = await uploadConfig(false);
-    assert.deepEqual(development.durable_objects.bindings, [{
-      name: "CACHE_METADATA",
-      class_name: "CacheMetadata",
-      script_name: "marketlift-dev",
-    }]);
-    assert.equal(
-      development.r2_buckets[0].bucket_name,
-      "marketlift-dev-response-store-cache-bodies",
-    );
-    assert.equal(development.exports.CacheMetadata.storage, "sqlite");
-  } finally {
-    if (original === undefined) {
-      delete process.env.MARKETLIFT_CF_WORKER_NAME;
-    } else {
-      process.env.MARKETLIFT_CF_WORKER_NAME = original;
-    }
-  }
-});

@@ -49,7 +49,7 @@ function DeliveryCard({ order }: { order: CommerceOrder }) {
   const canConfirm = order.status === "out_for_delivery";
 
   return (
-    <article className="rounded-2xl border bg-white p-5 shadow-sm">
+    <article className="rounded-3xl border bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-wide text-brand-700">
@@ -187,11 +187,11 @@ export default function DeliveryPage() {
         </div>
 
         {!hydrated || riderQuery.isLoading ? (
-          <div className="grid min-h-52 place-items-center rounded-2xl border bg-white">
+          <div className="grid min-h-52 place-items-center rounded-3xl border bg-white">
             <Loader2 className="size-6 animate-spin text-brand-600" />
           </div>
         ) : !user ? (
-          <div className="rounded-2xl border bg-white p-5 text-center shadow-sm">
+          <div className="rounded-3xl border bg-white p-8 text-center shadow-sm">
             <h2 className="text-xl font-black">
               {locale === "pt-BR" ? "Entre para continuar" : "Sign in to continue"}
             </h2>
@@ -208,7 +208,7 @@ export default function DeliveryPage() {
                 : "Rider access could not be checked."}
           </div>
         ) : !riderQuery.data?.active ? (
-          <div className="rounded-2xl border bg-white p-5 text-center shadow-sm">
+          <div className="rounded-3xl border bg-white p-8 text-center shadow-sm">
             <Truck className="mx-auto size-9 text-slate-400" />
             <h2 className="mt-3 text-xl font-black">
               {locale === "pt-BR" ? "Acesso de entregador indisponível" : "Rider access unavailable"}
@@ -220,7 +220,7 @@ export default function DeliveryPage() {
             </p>
           </div>
         ) : ordersQuery.isLoading ? (
-          <div className="grid min-h-52 place-items-center rounded-2xl border bg-white">
+          <div className="grid min-h-52 place-items-center rounded-3xl border bg-white">
             <Loader2 className="size-6 animate-spin text-brand-600" />
           </div>
         ) : ordersQuery.isError ? (
@@ -233,7 +233,7 @@ export default function DeliveryPage() {
             </Button>
           </div>
         ) : (ordersQuery.data || []).length === 0 ? (
-          <div className="rounded-2xl border bg-white p-5 text-center shadow-sm">
+          <div className="rounded-3xl border bg-white p-8 text-center shadow-sm">
             <PackageCheck className="mx-auto size-9 text-emerald-500" />
             <h2 className="mt-3 text-xl font-black">
               {locale === "pt-BR" ? "Nenhuma entrega pendente" : "No pending deliveries"}

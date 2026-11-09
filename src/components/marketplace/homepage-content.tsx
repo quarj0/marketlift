@@ -120,7 +120,7 @@ function ListingSection({
 
   if (!listings?.length) {
     return (
-      <div className="rounded-2xl border border-dashed bg-white px-6 py-8 text-center text-sm text-slate-500">
+      <div className="rounded-2xl border border-dashed bg-white px-6 py-12 text-center text-sm text-slate-500">
         {emptyMessage}
       </div>
     );
@@ -172,7 +172,7 @@ function CategoryGrid({
         {Array.from({ length: 6 }).map((_, index) => (
           <div
             key={index}
-            className="min-h-32 animate-pulse rounded-2xl border bg-white"
+            className="min-h-40 animate-pulse rounded-2xl border bg-white"
           />
         ))}
       </div>
@@ -188,7 +188,7 @@ function CategoryGrid({
             href={`/category/${category.id}`}
             className={`group min-w-0 overflow-hidden rounded-2xl border bg-white text-center shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${!expanded && index >= 6 ? "hidden sm:block" : ""}`}
           >
-            <div className="h-20 overflow-hidden transition duration-300 group-hover:scale-105 sm:h-24">
+            <div className="h-24 overflow-hidden transition duration-300 group-hover:scale-105 sm:h-28">
               <CategoryArtwork category={category} iconClassName="size-11 sm:size-12" />
             </div>
 
@@ -269,7 +269,7 @@ export function HomepageContent({
           <div className="absolute -left-20 bottom-0 size-72 rounded-full bg-lift-400 blur-3xl" />
         </div>
 
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-8">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_.85fr]">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-sm font-bold backdrop-blur">
@@ -282,9 +282,7 @@ export function HomepageContent({
               </h1>
 
               <p className="mt-5 max-w-2xl text-base leading-7 text-brand-50 sm:text-lg">
-                {market.code === "BR"
-                  ? t("home.heroDescription")
-                  : `Explore cars, phones, homes, electronics and everyday items across ${market.countryName}—without unnecessary friction.`}
+                {t("home.heroDescription")}
               </p>
 
               <div className="mt-8 max-w-5xl">
@@ -318,7 +316,7 @@ export function HomepageContent({
             </div>
 
             <div className="hidden lg:block">
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-5 shadow-2xl backdrop-blur-sm">
+              <div className="rounded-[2rem] border border-white/15 bg-white/10 p-5 shadow-2xl backdrop-blur-sm">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="col-span-2 rounded-2xl bg-white p-5 text-slate-950">
                     <p className="text-xs font-bold uppercase tracking-wider text-brand-700">
@@ -402,7 +400,7 @@ export function HomepageContent({
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-8">
+      <section className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-14">
         <SectionHeading
           eyebrow={t("home.explore")}
           title={t("home.browseCategories")}
@@ -421,7 +419,7 @@ export function HomepageContent({
         )}
       </section>
 
-      {(nearbyQuery.isError || Boolean(nearbyQuery.data?.length)) && <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      {(nearbyQuery.isLoading || nearbyQuery.isError || Boolean(nearbyQuery.data?.length)) && <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         <SectionHeading
           eyebrow={`${location.city}, ${location.stateCode}`}
           title={t("home.nearbyTitle")}
@@ -454,7 +452,7 @@ export function HomepageContent({
         )}
       </section>}
 
-      {Boolean(homeFeedQuery.data?.featuredListings.length) && <section className="bg-white py-8 lg:py-10">
+      {Boolean(homeFeedQuery.data?.featuredListings.length) && <section className="bg-white py-12 lg:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow={t("home.premium")}
@@ -476,7 +474,7 @@ export function HomepageContent({
         </div>
       </section>}
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <SectionHeading
           eyebrow={t("home.justIn")}
           title={t("home.recent")}
@@ -501,7 +499,7 @@ export function HomepageContent({
       </section>
 
       {(homeFeedQuery.data?.verifiedSellers.length ?? 0) > 0 && (
-        <section className="border-y bg-slate-100/70 py-8 lg:py-10">
+        <section className="border-y bg-slate-100/70 py-12 lg:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
               eyebrow={t("home.trusted")}
@@ -534,7 +532,7 @@ export function HomepageContent({
         </section>
       )}
 
-      <section className="bg-ink-950 py-10 text-white lg:py-8">
+      <section className="bg-ink-950 py-14 text-white lg:py-20">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[.9fr_1.1fr] lg:px-8">
           <div className="self-center">
             <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-300">
@@ -600,8 +598,8 @@ export function HomepageContent({
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-        <div className="relative overflow-hidden rounded-2xl border bg-white p-5 sm:p-6">
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <div className="relative overflow-hidden rounded-[2rem] border bg-white p-7 sm:p-10 lg:p-12">
           <div
             className="absolute -right-14 -top-16 size-56 rounded-full bg-lift-200/70 blur-3xl"
             aria-hidden="true"

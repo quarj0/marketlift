@@ -50,7 +50,7 @@ function isActive(pathname: string, href: string) {
 
 export function SellingSidebar() {
   const { user } = useAuth();
-  const { market, paymentsEnabledForMarket, commerceEnabledForMarket, identityVerificationEnabledForMarket } =
+  const { paymentsEnabledForMarket, commerceEnabledForMarket, identityVerificationEnabledForMarket } =
     useMarket();
   const paymentsEnabled = paymentsEnabledForMarket(user?.countryCode);
   const commerceEnabled = commerceEnabledForMarket(user?.countryCode);
@@ -82,7 +82,7 @@ export function SellingSidebar() {
         ["/selling/verification", t("selling.menu.verification"), BadgeCheck],
         ["/selling/reviews", t("selling.menu.reviews"), Star],
         ["/selling/payments", t("selling.menu.payments"), CreditCard],
-        ["/account/profile", t("account.profile"), UserRound],
+        ["/selling/profile", t("selling.menu.profile"), UserRound],
         ["/selling/settings", t("selling.menu.settings"), Settings],
       ] as const,
     [locale, t],
@@ -94,15 +94,15 @@ export function SellingSidebar() {
     (!paymentsEnabled && href === "/selling/plan") ||
     (!(paymentsEnabled || commerceEnabled) && href === "/selling/payments") ||
     (!commerceEnabled && ["/selling/online-sales", "/selling/orders"].includes(href)) ||
-    (!identityVerificationEnabled && (user?.countryCode || market.code) !== "BR" && href === "/selling/verification");
+    (!identityVerificationEnabled && href === "/selling/verification");
 
   return (
     <>
-      <div className="min-w-0 lg:hidden">
+      <div className="lg:hidden">
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3 text-left shadow-sm focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3 text-left shadow-sm focus-visible:ring-2 focus-visible:ring-brand-500"
           aria-haspopup="dialog"
           aria-expanded={open}
         >

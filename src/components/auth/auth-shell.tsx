@@ -107,7 +107,7 @@ export function AuthShell({
               </p>
             </div>
 
-            <div className="-mt-4 rounded-2xl border bg-white p-5 shadow-xl shadow-slate-900/5 sm:p-7 lg:mt-8 lg:shadow-sm">
+            <div className="-mt-4 rounded-3xl border bg-white p-5 shadow-xl shadow-slate-900/5 sm:p-7 lg:mt-8 lg:shadow-sm">
               {children}
             </div>
           </div>

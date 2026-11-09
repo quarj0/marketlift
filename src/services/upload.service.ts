@@ -7,7 +7,6 @@ import {
 
 type PreparedUpload = {
   upload: { id: string };
-  fallbackUrl?: string | null;
   target: {
     method: string;
     url: string;
@@ -53,31 +52,12 @@ export async function uploadFile(file: File, purpose: string) {
       headers.delete('Content-Type');
     }
 
-    let response: Response;
-    try {
-      response = await fetch(targetUrl, {
-        method: prepared.target.method || 'PUT',
-        headers,
-        body,
-        credentials: sameApiOrigin(targetUrl) ? 'include' : 'omit',
-      });
-    } catch (error) {
-      // Direct object-storage uploads can be blocked by bucket CORS or the
-      // user's network. Retry only this prepared asset, never the publish
-      // mutation. Credentials and CSRF must stay on our API origin.
-      if (!(error instanceof TypeError) || sameApiOrigin(targetUrl)
-        || !prepared.fallbackUrl || !sameApiOrigin(prepared.fallbackUrl)) throw error;
-      const csrf = await ensureCsrfToken();
-      response = await fetch(resolveApiUrl(prepared.fallbackUrl), {
-        method: 'PUT',
-        credentials: 'include',
-        headers: {
-          'Content-Type': file.type,
-          ...(csrf ? { 'X-CSRFToken': csrf } : {}),
-        },
-        body: file,
-      });
-    }
+    const response = await fetch(targetUrl, {
+      method: prepared.target.method || 'PUT',
+      headers,
+      body,
+      credentials: sameApiOrigin(targetUrl) ? 'include' : 'omit',
+    });
     if (!response.ok) throw new Error('File upload failed.');
 
     await apiRequest(`/api/v1/uploads/${prepared.upload.id}/complete/`, {

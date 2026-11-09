@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Flag, Heart, MessageCircle } from 'lucide-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { messagingService } from '@/services/messaging.service';
 
 import { AuthRequiredDialog } from '@/components/auth/auth-required-dialog';
@@ -12,24 +12,19 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/providers/auth-provider';
 import { useLocale } from '@/providers/locale-provider';
 import { socialService } from '@/services/social.service';
-import { userFacingError } from '@/lib/api-error-messages';
 
 export function SellerProfileActions({ sellerId, initialFollowing = false, listingId }: { sellerId: string; initialFollowing?: boolean; listingId?: string }) {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
   const { t, locale } = useLocale();
   const [authAction, setAuthAction] = useState<string | null>(null);
-  const queryClient = useQueryClient();
+  const [followingOverride, setFollowingOverride] = useState<boolean | null>(null);
   const isOwnProfile = Boolean(user?.sellerProfile?.sellerId === sellerId);
   const followStateQuery = useQuery({
     queryKey: ['seller-follow-state', sellerId],
     queryFn: () => socialService.getSellerFollowState(sellerId),
     enabled: isAuthenticated && !isOwnProfile,
-    // The server-rendered seller profile already includes isFollowed.
-    // Avoid a duplicate status request just to initialize the button.
-    initialData: initialFollowing,
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
+    staleTime: 30_000,
   });
 
 
@@ -41,23 +36,9 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
     onSuccess: (conversation) => router.push(`/messages/${conversation.id}`),
   });
 
-  const followKey = ['seller-follow-state', sellerId] as const;
   const followMutation = useMutation({
-    mutationFn: (shouldFollow: boolean) => socialService.setFollowSeller(sellerId, shouldFollow),
-    onMutate: async (shouldFollow) => {
-      await queryClient.cancelQueries({ queryKey: followKey });
-      const previous = queryClient.getQueryData<boolean>(followKey);
-      queryClient.setQueryData(followKey, shouldFollow);
-      return { previous };
-    },
-    onError: (_error, _wanted, context) => {
-      if (context?.previous !== undefined) queryClient.setQueryData(followKey, context.previous);
-      else queryClient.removeQueries({ queryKey: followKey, exact: true });
-    },
-    onSuccess: (confirmed) => {
-      queryClient.setQueryData(followKey, confirmed);
-      void queryClient.invalidateQueries({ queryKey: ['seller-profile', sellerId] });
-    },
+    mutationFn: () => socialService.toggleFollowSeller(sellerId),
+    onSuccess: setFollowingOverride,
   });
 
   function requireAuth(action: string, callback?: () => void) {
@@ -68,7 +49,7 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
     callback?.();
   }
 
-  const following = followStateQuery.data ?? initialFollowing;
+  const following = followingOverride ?? followStateQuery.data ?? initialFollowing;
 
   const ownProfileText = locale === 'pt-BR'
     ? 'Estas ações não estão disponíveis no seu próprio perfil de vendedor.'
@@ -92,12 +73,11 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
           <Button
             variant="outline"
             aria-pressed={following}
+            disabled={isOwnProfile}
             title={isOwnProfile ? ownProfileText : undefined}
-            disabled={isOwnProfile || followMutation.isPending}
-            translate="no"
-            onClick={() => requireAuth('follow this seller', () => {
-              if (!followMutation.isPending) followMutation.mutate(!following);
-            })}
+            loading={followMutation.isPending}
+            loadingText={t('seller.update')}
+            onClick={() => requireAuth('follow this seller', () => followMutation.mutate())}
           >
             <Heart className={`size-4 ${following ? 'fill-rose-500 text-rose-500' : ''}`} />
             {following ? (locale === 'pt-BR' ? 'Deixar de seguir' : 'Unfollow') : t('seller.follow')}
@@ -121,13 +101,17 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
 
         {messageMutation.isError && !isOwnProfile && (
           <p className="mt-2 max-w-sm rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700" role="alert">
-            {userFacingError(messageMutation.error, locale, locale === 'pt-BR' ? 'Não foi possível abrir a conversa.' : 'Unable to open the conversation.')}
+            {messageMutation.error instanceof Error ? messageMutation.error.message : (locale === 'pt-BR' ? 'Não foi possível abrir a conversa.' : 'Unable to open the conversation.')}
           </p>
         )}
 
         {followMutation.isError && !isOwnProfile && (
           <p className="mt-2 max-w-sm rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700" role="alert">
-            {userFacingError(followMutation.error, locale, locale === 'pt-BR' ? 'Não foi possível atualizar este acompanhamento.' : 'Unable to update this follow.')}
+            {followMutation.error instanceof Error
+              ? followMutation.error.message
+              : locale === 'pt-BR'
+                ? 'Não foi possível atualizar este acompanhamento.'
+                : 'Unable to update this follow.'}
           </p>
         )}
       </div>
