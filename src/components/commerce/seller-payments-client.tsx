@@ -65,7 +65,7 @@ export function SellerPaymentsClient() {
     : optionsQuery.data?.payoutMethods[0] ?? "";
 
   const activate = useMutation({
-    mutationFn: () => commerceService.activateSellerPayments({}, payoutMethod),
+    mutationFn: () => commerceService.activateSellerPayments({}, payoutMethod || undefined),
     onSuccess: (account) => {
       queryClient.invalidateQueries({ queryKey: ["seller-payment-account"] });
       if (account.kycUrl) {
