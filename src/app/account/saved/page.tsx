@@ -69,11 +69,12 @@ export default function SavedPage() {
       // Never restore complete snapshots: another listing's save or removal
       // may have succeeded while this request was pending.
       const removedListing = context?.removedListing;
+      const removedIndex = context?.removedIndex ?? 0;
       if (removedListing) {
         queryClient.setQueryData<typeof query.data>(["saved-listings"], (current) => {
           const next = [...(current ?? [])];
           if (next.some((item) => item.id === id)) return next;
-          const position = Math.min(Math.max(context.removedIndex, 0), next.length);
+          const position = Math.min(Math.max(removedIndex, 0), next.length);
           next.splice(position, 0, removedListing);
           return next;
         });
