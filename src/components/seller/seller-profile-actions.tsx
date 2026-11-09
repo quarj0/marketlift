@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Flag, Heart, MessageCircle } from 'lucide-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { messagingService } from '@/services/messaging.service';
 
 import { AuthRequiredDialog } from '@/components/auth/auth-required-dialog';
@@ -42,7 +42,12 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
   });
 
   const followKey = ['seller-follow-state', sellerId] as const;
+  // A mutation outlives this component if the user navigates away. Keep the
+  // same seller's follow/unfollow actions serialized across remounts.
+  const followMutationKey = ['seller-follow-action', sellerId] as const;
+  const followInFlight = useIsMutating({ mutationKey: followMutationKey });
   const followMutation = useMutation({
+    mutationKey: followMutationKey,
     mutationFn: (shouldFollow: boolean) => socialService.setFollowSeller(sellerId, shouldFollow),
     onMutate: async (shouldFollow) => {
       await queryClient.cancelQueries({ queryKey: followKey });
@@ -101,10 +106,12 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
             variant="outline"
             aria-pressed={following}
             title={isOwnProfile ? ownProfileText : undefined}
-            disabled={isOwnProfile || followMutation.isPending || (isAuthenticated && !hasConfirmedFollowState)}
+            disabled={isOwnProfile || followInFlight > 0 || followMutation.isPending || (isAuthenticated && !hasConfirmedFollowState)}
             translate="no"
             onClick={() => requireAuth('follow this seller', () => {
-              if (!followMutation.isPending) followMutation.mutate(!following);
+              if (followInFlight === 0 && !followMutation.isPending && hasConfirmedFollowState) {
+                followMutation.mutate(!following);
+              }
             })}
           >
             <Heart className={`size-4 ${following ? 'fill-rose-500 text-rose-500' : ''}`} />
