@@ -38,6 +38,9 @@ export default function SavedPage() {
     queryFn: () => socialService.getSaved(),
   });
   const removeSaved = useMutation({
+    // Share a mutation family with ListingCard hearts so only the last
+    // overlapping save/unsave operation refreshes the shared caches.
+    mutationKey: ["saved-listing-action", "saved-page-removal"],
     mutationFn: async (id: string) => {
       if (!await socialService.unsaveListing(id)) {
         throw new Error("Could not confirm removal from saved listings.");
@@ -51,20 +54,43 @@ export default function SavedPage() {
       ]);
       const previousListings = queryClient.getQueryData<typeof query.data>(["saved-listings"]);
       const previousIds = queryClient.getQueryData<string[]>(["saved-listing-ids"]);
+      const removedIndex = previousListings?.findIndex((item) => item.id === id) ?? -1;
+      const removedListing = previousListings?.find((item) => item.id === id);
+      const wasSaved = previousIds?.includes(id) ?? false;
       queryClient.setQueryData<typeof query.data>(["saved-listings"], (items) =>
         items?.filter((item) => item.id !== id),
       );
       queryClient.setQueryData<string[]>(["saved-listing-ids"], (items) =>
         items?.filter((item) => item !== id),
       );
-      return { previousListings, previousIds };
+      return { removedListing, removedIndex, wasSaved };
     },
-    onError: (_error, _id, context) => {
-      if (context?.previousListings) queryClient.setQueryData(["saved-listings"], context.previousListings);
-      if (context?.previousIds) queryClient.setQueryData(["saved-listing-ids"], context.previousIds);
+    onError: (_error, id, context) => {
+      // Never restore complete snapshots: another listing's save or removal
+      // may have succeeded while this request was pending.
+      const removedListing = context?.removedListing;
+      if (removedListing) {
+        queryClient.setQueryData<typeof query.data>(["saved-listings"], (current) => {
+          const next = [...(current ?? [])];
+          if (next.some((item) => item.id === id)) return next;
+          const position = Math.min(Math.max(context.removedIndex, 0), next.length);
+          next.splice(position, 0, removedListing);
+          return next;
+        });
+      }
+      if (context?.wasSaved) {
+        queryClient.setQueryData<string[]>(["saved-listing-ids"], (current = []) =>
+          [...new Set([...current, id])],
+        );
+      }
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
+    onSettled: () => {
+      // Reconcile both caches after the last overlapping ListingCard/page
+      // mutation settles; never overwrite another optimistic update.
+      if (queryClient.isMutating({ mutationKey: ["saved-listing-action"] }) === 1) {
+        void queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
+        void queryClient.invalidateQueries({ queryKey: ["saved-listing-ids"] });
+      }
     },
   });
 
