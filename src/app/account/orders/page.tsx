@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { type InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Copy, QrCode, Truck } from "lucide-react";
 
@@ -24,6 +24,18 @@ function OrderCard({ order }: { order: CommerceOrder }) {
   const [problemOpen, setProblemOpen] = useState(false);
   const [reason, setReason] = useState("item_not_as_described");
   const [description, setDescription] = useState("");
+  // Checkout expiry depends on wall-clock time. Sample it after hydration
+  // instead of calling Date.now() while React renders.
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNowMs(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 15_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(interval);
+    };
+  }, []);
   const title = String(order.listingSnapshot.title || (locale === "pt-BR" ? "Pedido Marketlift" : "Marketlift order"));
   const image = String((order.listingSnapshot.images as string[] | undefined)?.[0] || "/images/listing-placeholder.svg");
   const deliveryPin = String(order.shipment?.deliveryPin || "");
@@ -52,9 +64,9 @@ function OrderCard({ order }: { order: CommerceOrder }) {
         : new Date(order.createdAt).getTime() + 35 * 60_000)
     : null;
   const checkoutWindowEnded = Boolean(
-    pendingPayment && expiresAtMs && Date.now() >= expiresAtMs,
+    pendingPayment && expiresAtMs && nowMs !== null && nowMs >= expiresAtMs,
   );
-  const paymentUrl = pendingPayment && !checkoutWindowEnded
+  const paymentUrl = pendingPayment && nowMs !== null && !checkoutWindowEnded
     ? safeCommerceCheckoutUrl(order.payment?.checkoutData?.checkout_url)
     : null;
   const unpaidCancelled = order.status === "cancelled";
