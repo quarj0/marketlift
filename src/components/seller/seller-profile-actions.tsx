@@ -68,7 +68,15 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
     callback?.();
   }
 
-  const following = followStateQuery.data ?? initialFollowing;
+  // An anonymous SSR snapshot is not proof of the authenticated user's
+  // relationship. A failed read must never enable an explicit follow/unfollow.
+  const hasConfirmedFollowState =
+    followStateQuery.isSuccess &&
+    !followStateQuery.isPlaceholderData &&
+    typeof followStateQuery.data === 'boolean';
+  const following = isAuthenticated
+    ? (hasConfirmedFollowState && followStateQuery.data === true)
+    : initialFollowing;
 
   const ownProfileText = locale === 'pt-BR'
     ? 'Estas ações não estão disponíveis no seu próprio perfil de vendedor.'
@@ -93,7 +101,7 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
             variant="outline"
             aria-pressed={following}
             title={isOwnProfile ? ownProfileText : undefined}
-            disabled={isOwnProfile || followMutation.isPending || (isAuthenticated && followStateQuery.isPlaceholderData)}
+            disabled={isOwnProfile || followMutation.isPending || (isAuthenticated && !hasConfirmedFollowState)}
             translate="no"
             onClick={() => requireAuth('follow this seller', () => {
               if (!followMutation.isPending) followMutation.mutate(!following);
@@ -123,6 +131,27 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
           <p className="mt-2 max-w-sm rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700" role="alert">
             {userFacingError(messageMutation.error, locale, locale === 'pt-BR' ? 'Não foi possível abrir a conversa.' : 'Unable to open the conversation.')}
           </p>
+        )}
+
+        {isAuthenticated && !isOwnProfile && followStateQuery.isError && (
+          <div role="alert" className="mt-2 flex max-w-sm flex-wrap items-center gap-2 text-xs text-rose-700">
+            <span>
+              {userFacingError(
+                followStateQuery.error,
+                locale,
+                locale === 'pt-BR' ? 'Não foi possível verificar se você segue este vendedor.' : 'Unable to verify whether you follow this seller.',
+              )}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={followStateQuery.isFetching}
+              onClick={() => void followStateQuery.refetch()}
+            >
+              {locale === 'pt-BR' ? 'Tentar novamente' : 'Retry'}
+            </Button>
+          </div>
         )}
 
         {followMutation.isError && !isOwnProfile && (
