@@ -35,7 +35,7 @@ function RegisterForm() {
           password: z.string().min(8, t("auth.validation.password8")),
           confirmPassword: z.string().min(8, t("auth.validation.confirm")),
           terms: z.literal(true, {
-            errorMap: () => ({ message: t("auth.validation.terms") }),
+            error: t("auth.validation.terms"),
           }),
         })
         .refine((data) => data.password === data.confirmPassword, {
