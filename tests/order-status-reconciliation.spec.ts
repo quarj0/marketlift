@@ -43,9 +43,9 @@ test("expired Stripe checkout does not offer a dead link and refreshes provider 
     return route.fallback();
   });
   await page.goto("/account/orders");
-  await expect(page.getByText(/checkout window has ended/i)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Continue secure payment" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Check payment status" }).click();
-  await expect(page.getByText(/order cancelled/i)).toBeVisible();
-  await expect(page.getByText("Not started").first()).toBeVisible();
+  await expect(page.getByText(/checkout window has ended|o prazo deste checkout terminou/i)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Continue secure payment|Continuar pagamento seguro/i })).toHaveCount(0);
+  await page.getByRole("button", { name: /Check payment status|Verificar status do pagamento/i }).click();
+  await expect(page.getByText(/order cancelled|pedido cancelado/i)).toBeVisible();
+  await expect(page.getByText(/Not started|Não iniciado/i).first()).toBeVisible();
 });
