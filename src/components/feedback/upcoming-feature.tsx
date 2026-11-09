@@ -13,7 +13,7 @@ export function UpcomingFeature({
   const Icon = feature === "payments" ? CreditCard : BadgeCheck;
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-brand-100 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm">
       <div className="p-6 sm:p-10">
         <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
           <CalendarClock className="size-4" aria-hidden="true" />

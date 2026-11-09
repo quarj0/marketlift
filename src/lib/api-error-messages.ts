@@ -42,12 +42,19 @@ export function statusErrorMessage(status: number, locale?: string): string {
   return fallback[status] || fallback[400];
 }
 
+function isInternalDiagnostic(message: string): boolean {
+  // GraphQL schema mismatches and browser DOM runtime errors are for logs,
+  // not for customer-facing notifications.
+  return /(?:Cannot query field|Unknown type|Did you mean ['"]|GraphQL (?:request|validation|syntax)|Cannot return null for non-nullable field|Expected value of type|Failed to execute ['"]?(?:insertBefore|removeChild|replaceChild)|NotFoundError|ChunkLoadError|Hydration failed|Minified React error|TypeError:|ReferenceError:|SyntaxError:)/i.test(message);
+}
+
 function safeText(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > 500 || /<\s*(html|head|body|script)\b/i.test(trimmed)) return null;
   if (/traceback|stack trace|django\.core|internal server error|sqlstate|databaseerror|exception at \/|\/home\/|\/usr\/|sk_(?:test|live)_|whsec_|postgres(?:ql)?:\/\//i.test(trimmed)) return null;
   if (/^request failed with status \d+\.?$/i.test(trimmed)) return null;
+  if (isInternalDiagnostic(trimmed)) return null;
   return trimmed;
 }
 

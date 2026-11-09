@@ -26,38 +26,36 @@ export function NotificationsClient() {
 
   return (
     <MarketplaceShell>
-      <main className="mx-auto max-w-3xl px-4 py-8">
-        <div className="flex items-center justify-between gap-4">
-          <div>
+      <main className="mx-auto max-w-3xl px-4 py-5 pb-24 sm:py-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-48">
             <h1 className="text-2xl font-extrabold">{t('notifications.title')}</h1>
             <p className="text-sm text-slate-500">{t('notifications.body')}</p>
           </div>
-          <Button variant="outline" onClick={() => markAll.mutate()} disabled={markAll.isPending}>
+          <Button variant="ghost" className="px-2 text-brand-700 shadow-none" onClick={() => markAll.mutate()} disabled={markAll.isPending}>
             <CheckCheck className="size-4" />
             {t('notifications.markAll')}
           </Button>
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-2xl border bg-white">
+        <div className="mt-4 overflow-hidden rounded-xl border bg-white">
           {query.data?.length ? (
             query.data.map((notification) => (
               <Link
                 href={notification.href || '#'}
                 key={notification.id}
                 onClick={() => socialService.markRead(notification.id)}
-                className={`flex gap-4 border-b p-5 last:border-0 ${!notification.read ? 'bg-brand-50/50' : ''}`}
+                className={`flex items-start gap-3 border-b px-3 py-4 sm:px-4 last:border-0 ${!notification.read ? 'bg-brand-50/50' : ''}`}
               >
-                <div className="rounded-xl bg-white p-2 shadow-sm">
-                  <Bell className="size-5 text-brand-700" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex justify-between gap-4">
-                    <p className="font-semibold">{notification.title}</p>
-                    <span className="text-xs text-slate-400">{formatRelativeDate(notification.createdAt, locale)}</span>
+                <Bell className="mt-0.5 size-5 shrink-0 text-brand-700" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                    <p className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{notification.title}</p>
+                    <span className="shrink-0 text-xs text-slate-500">{formatRelativeDate(notification.createdAt, locale)}</span>
                   </div>
-                  <p className="mt-1 text-sm text-slate-500">{notification.body}</p>
+                  <p className="mt-1 text-sm leading-5 text-slate-500 [overflow-wrap:anywhere]">{notification.body}</p>
                 </div>
-                {!notification.read && <span className="mt-2 size-2 rounded-full bg-brand-600" />}
+                {!notification.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-600" />}
               </Link>
             ))
           ) : (

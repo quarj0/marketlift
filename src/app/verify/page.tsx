@@ -1,19 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useEffect, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Mail, Smartphone } from 'lucide-react';
 
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/providers/locale-provider';
 import { authService } from '@/services/auth.service';
+import { safeAuthReturnTo } from '@/lib/auth-return-to';
+
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
 function Verify() {
-  const router = useRouter();
   const params = useSearchParams();
   const { t } = useLocale();
+  const hydrated = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const channel = params.get('channel') === 'phone' ? 'phone' : 'email';
   const channelLabel = t(`auth.channel.${channel}`);
   const alternateChannel = channel === 'email' ? 'phone' : 'email';
@@ -41,20 +46,19 @@ function Verify() {
   async function verify() {
     setWorking(true);
     setError('');
-    let pending = {};
     try {
-      pending = JSON.parse(sessionStorage.getItem('marketlift-pending-user') || '{}');
-    } catch {}
-
-    try {
+      const pending = params.get('google') === '1'
+        ? await authService.googlePending()
+        : JSON.parse(sessionStorage.getItem('marketlift-pending-user') || '{}');
       const result = await authService.verifyOtp(digits.join(''), pending);
       if (!result.success) {
         setError(t('auth.verify.invalid'));
         return;
       }
       sessionStorage.removeItem('marketlift-pending-user');
-      router.push(params.get('returnTo') || '/account');
-      router.refresh();
+      // A new document load refreshes session state and avoids an RSC flight
+      // response that may be stale or truncated across a Worker deployment.
+      window.location.replace(safeAuthReturnTo(params.get('returnTo')));
     } catch {
       setError(t('auth.verify.invalid'));
     } finally {
@@ -65,9 +69,13 @@ function Verify() {
   async function resend() {
     setResending(true);
     try {
-      const pending = JSON.parse(sessionStorage.getItem('marketlift-pending-user') || '{}') as { id?: string };
+      const pending = params.get('google') === '1'
+        ? await authService.googlePending()
+        : JSON.parse(sessionStorage.getItem('marketlift-pending-user') || '{}') as { id?: string };
       await authService.resendOtp(pending.id);
       setSeconds(30);
+    } catch {
+      setError(t('auth.verify.invalid'));
     } finally {
       setResending(false);
     }
@@ -90,6 +98,7 @@ function Verify() {
               ref={(element) => { refs.current[index] = element; }}
               aria-label={t('auth.verify.digit', { number: index + 1 })}
               value={digit}
+              disabled={!hydrated}
               onChange={(event) => change(index, event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Backspace' && !digits[index] && index > 0) {
@@ -128,7 +137,7 @@ function Verify() {
           {seconds > 0 ? t('auth.verify.resendIn', { seconds }) : t('auth.verify.resend')}
         </Button>
 
-        <div className="mt-5 border-t pt-5 text-sm text-slate-500">
+        {params.get('google') !== '1' && <div className="mt-5 border-t pt-5 text-sm text-slate-500">
           {t('auth.verify.prefer')}{' '}
           <Link
             href={`/verify?channel=${alternateChannel}${params.get('returnTo') ? `&returnTo=${encodeURIComponent(params.get('returnTo')!)}` : ''}`}
@@ -136,7 +145,7 @@ function Verify() {
           >
             {t('auth.verify.by', { channel: alternateChannelLabel })}
           </Link>
-        </div>
+        </div>}
       </div>
     </AuthShell>
   );

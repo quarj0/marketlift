@@ -53,6 +53,7 @@ type Props = {
   showRegion?: boolean;
   showCurrentLocation?: boolean;
   countryCode?: string;
+  syncMarketOnCountryChange?: boolean;
 };
 
 function SuggestionInput({
@@ -136,6 +137,7 @@ export function LocationFields({
   showRegion = true,
   showCurrentLocation = true,
   countryCode,
+  syncMarketOnCountryChange = true,
 }: Props) {
   const { t } = useLocale();
   const { market, enabledMarkets, setMarket } = useMarket();
@@ -245,7 +247,7 @@ export function LocationFields({
     const next = enabledMarkets.find((item) => item.code === marketCode);
     if (!next) return;
     clearError();
-    setMarket(next.code);
+    if (syncMarketOnCountryChange) setMarket(next.code);
     setRegionDraft("SE");
     onChange({
       countryCode: next.countryCode,

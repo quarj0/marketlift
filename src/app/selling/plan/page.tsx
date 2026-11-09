@@ -2,7 +2,6 @@ import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { T } from "@/components/i18n/t";
 import { SellingSidebar } from "@/components/selling/selling-sidebar";
 import { PlanClient } from "@/components/payments/plan-client";
-import { MarketFeatureGate } from "@/components/feedback/market-feature-gate";
 
 export default function SellerPlanPage() {
   return (
@@ -21,9 +20,7 @@ export default function SellerPlanPage() {
         </div>
         <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
-          <MarketFeatureGate feature="payments">
-            <PlanClient />
-          </MarketFeatureGate>
+          <PlanClient />
         </div>
       </main>
     </MarketplaceShell>

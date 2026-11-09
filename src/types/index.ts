@@ -2,6 +2,7 @@ export type ListingCondition = string;
 export type VerificationStatus =
   | "not_verified"
   | "pending"
+  | "review"
   | "verified"
   | "rejected";
 export type SellerType = "individual" | "business";
@@ -44,6 +45,7 @@ export interface Seller {
   name: string;
   avatar: string;
   phone?: string;
+  bio?: string;
   location: Location;
   verified: boolean;
   rating: number;
@@ -126,6 +128,8 @@ export interface Listing {
   views: number;
   featured?: boolean;
   urgent?: boolean;
+  topSearch?: boolean;
+  homepage?: boolean;
   negotiable?: boolean;
   specifications?: Record<string, string | number>;
   attributes?: ListingAttributes;
@@ -138,6 +142,8 @@ export interface Category {
   icon: string;
   imageUrl?: string;
   active?: boolean;
+  minimumImages?: number;
+  searchKeywords?: string[];
   subcategories?: Category[];
 }
 
@@ -238,12 +244,13 @@ export interface SellingDashboardData {
 
 export type BillingCycle = "monthly" | "yearly";
 export type PaymentMethod =
+  | "pix"
   | "card"
   | "mobile_money"
   | "bank_transfer"
   | "ussd"
   | "eft";
-export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled";
+export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled" | "refunded";
 
 export interface SellerPlan {
   id: string;
@@ -269,6 +276,7 @@ export interface Payment {
   status: PaymentStatus;
   createdAt: string;
   reference: string;
+  providerOrderId?: string;
   checkoutData?: Record<string, string>;
   planId?: string;
   billingCycle?: BillingCycle;
@@ -322,6 +330,8 @@ export interface SendMessagePayload {
 
 export interface VerificationSubmission {
   id: string;
+  tier?: number;
+  verificationUrl?: string;
   countryCode?: string;
   identityType?: string;
   identityMasked: string;
