@@ -66,7 +66,7 @@ export function PersonalDetails({ profile }: { profile: AccountProfile }) {
       setForm(normalized);
       setBaseline(normalized);
       setSaved(true);
-      setMarket(next.location.countryCode);
+      if (next.location.countryCode) setMarket(next.location.countryCode);
       await refreshSession();
     },
   });
