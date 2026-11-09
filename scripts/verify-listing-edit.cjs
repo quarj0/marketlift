@@ -1,6 +1,6 @@
 /* No API mocks: invoked by Django's opt-in live-server test against its isolated PostGIS DB. */
-const { chromium, expect, devices } = require('@playwright/test');
-const fs = require('fs');
+const { chromium, expect, devices } = require('@playwright/test'); // eslint-disable-line @typescript-eslint/no-require-imports -- Node CommonJS Playwright harness.
+const fs = require('fs'); // eslint-disable-line @typescript-eslint/no-require-imports -- Node CommonJS script.
 const artifactDir = process.env.MARKETLIFT_EDIT_TEST_ARTIFACTS || '/tmp/marketlift-edit-artifacts';
 fs.mkdirSync(artifactDir,{recursive:true});
 const fixture = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
