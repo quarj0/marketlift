@@ -63,31 +63,44 @@ function subscribe(callback: () => void) {
   };
 }
 
+function hasSavedLocale(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return Boolean(window.localStorage.getItem(LOCALE_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+function serverHasSavedLocale() {
+  return false;
+}
+
 export function LocaleProvider({
   children,
 }: {
   children: ReactNode;
 }) {
   const { market } = useMarket();
-  const locale = useSyncExternalStore(
+  const storedLocale = useSyncExternalStore(
     subscribe,
     readStoredLocale,
     () => DEFAULT_LOCALE,
   );
+  const hasExplicitPreference = useSyncExternalStore(
+    subscribe,
+    hasSavedLocale,
+    serverHasSavedLocale,
+  );
+  // A market change must not silently turn the default Brazilian language into
+  // a permanent preference before Ghana hydrates. Only a user choice is saved.
+  const locale: Locale = hasExplicitPreference
+    ? storedLocale
+    : normalizeLocale(market.locale);
 
   useEffect(() => {
-    let hasPreference = false;
-    try { hasPreference = Boolean(window.localStorage.getItem(LOCALE_STORAGE_KEY)); } catch { /* Browser storage can be disabled. */ }
-    if (!hasPreference) {
-      const marketLocale = normalizeLocale(market.locale);
-      if (marketLocale !== locale) {
-        persistLocale(marketLocale);
-        return;
-      }
-    }
     document.documentElement.lang = locale;
-    if (!hasPreference) { try { window.localStorage.setItem(LOCALE_STORAGE_KEY, locale); } catch { /* Keep the in-memory locale. */ } }
-  }, [locale, market.locale]);
+  }, [locale]);
 
   const setLocale = useCallback((nextLocale: Locale) => {
     persistLocale(nextLocale);

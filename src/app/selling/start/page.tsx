@@ -87,7 +87,7 @@ export default function StartSellingPage() {
         <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <AccountSidebar />
 
-          <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-8">
+          <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
             {canSell ? (
               <div className="mx-auto max-w-xl py-8 text-center">
                 <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700">

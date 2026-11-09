@@ -63,7 +63,7 @@ function SellerSettingsForm({ initialSettings }: { initialSettings: SellerSettin
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border bg-white p-4 shadow-sm">
         <h2 className="font-black">{t('selling.settings.notifications')}</h2>
         <div className="mt-3">
           <Row
@@ -90,7 +90,7 @@ function SellerSettingsForm({ initialSettings }: { initialSettings: SellerSettin
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border bg-white p-4 shadow-sm">
         <h2 className="font-black">{t('selling.settings.storefront')}</h2>
         <div className="mt-3">
           <Row
@@ -169,7 +169,7 @@ export default function SellerSettingsPage() {
           <SellingSidebar />
           <div>
             {settingsQuery.isLoading && (
-              <div className="space-y-4 rounded-2xl border bg-white p-6 shadow-sm">
+              <div className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
                 {Array.from({ length: 6 }).map((_, index) => (
                   <div key={index} className="h-14 animate-pulse rounded-xl bg-slate-100" />
                 ))}

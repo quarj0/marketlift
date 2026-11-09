@@ -12,13 +12,13 @@ export function SellerCard({ seller }: { seller: Seller }) {
   const { t } = useLocale();
 
   return (
-    <article className="rounded-2xl border bg-white p-5 shadow-sm">
-      <div className="flex items-center gap-4">
+    <article className="rounded-xl border bg-white p-4 shadow-sm">
+      <div className="flex items-center gap-3">
         <Image
           src={seller.avatar}
           alt={seller.name}
-          width={56}
-          height={56}
+          width={44}
+          height={44}
           className="rounded-full"
         />
         <div className="min-w-0">
@@ -38,7 +38,7 @@ export function SellerCard({ seller }: { seller: Seller }) {
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-sm">
+      <div className="mt-3 flex items-center justify-between text-sm">
         <span className="flex items-center gap-1 font-semibold">
           <Star className="size-4 fill-amber-400 text-amber-400" />
           {seller.rating}{" "}
@@ -49,7 +49,7 @@ export function SellerCard({ seller }: { seller: Seller }) {
         </span>
       </div>
 
-      <Button variant="outline" className="mt-4 w-full" asChild>
+      <Button variant="outline" className="mt-3 w-full" asChild>
         <Link href={`/seller/${seller.id}`}>{t("seller.view")}</Link>
       </Button>
     </article>

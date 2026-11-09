@@ -1,17 +1,18 @@
 "use client";
 
 import Image from "next/image";
+import { ListingPromotionBadges } from "@/components/listings/listing-promotion-badges";
 import Link from "next/link";
 import { useState } from "react";
-import { Heart, LoaderCircle, MapPin, ShieldCheck } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Heart, MapPin, ShieldCheck } from "lucide-react";
+import { useSavedListingAction } from "@/hooks/use-saved-listing-action";
+import { userFacingError } from "@/lib/api-error-messages";
 
 import { AuthRequiredDialog } from "@/components/auth/auth-required-dialog";
 import { formatRelativeDate } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
-import { socialService } from "@/services/social.service";
 import type { Listing, Seller } from "@/types";
 
 export function ListingCard({
@@ -28,26 +29,11 @@ export function ListingCard({
   const { t, locale } = useLocale();
   const { formatMoney } = useMarket();
   const [authOpen, setAuthOpen] = useState(false);
-  const queryClient = useQueryClient();
-
-  const savedQuery = useQuery({
-    queryKey: ["saved-listing-ids"],
-    queryFn: socialService.getSavedIds,
-    enabled: isAuthenticated,
-    staleTime: 60_000,
-  });
+  const saveAction = useSavedListingAction(listing.id);
 
   const isOwnListing = Boolean(user?.sellerProfile?.sellerId && user.sellerProfile.sellerId === listing.sellerId);
-  const saved = savedQuery.data?.includes(listing.id) ?? false;
+  const saved = saveAction.saved;
   const sellerVerified = seller?.verified ?? Boolean(listing.sellerVerified);
-
-  const saveMutation = useMutation({
-    mutationFn: () => socialService.toggleSaved(listing.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["saved-listing-ids"] });
-      queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
-    },
-  });
 
   function toggleSaved() {
     if (isOwnListing) return;
@@ -55,16 +41,16 @@ export function ListingCard({
       setAuthOpen(true);
       return;
     }
-    if (!saveMutation.isPending) saveMutation.mutate();
+    saveAction.toggle();
   }
 
   return (
     <>
       <article
-        className={`group overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md ${list ? "sm:grid sm:grid-cols-[240px_1fr]" : ""}`}
+        className={`group overflow-hidden rounded-xl border bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md ${list ? "sm:grid sm:grid-cols-[180px_1fr]" : ""}`}
       >
         <div
-          className={`relative overflow-hidden bg-slate-100 ${list ? "aspect-16/10 sm:aspect-auto sm:min-h-44" : "aspect-4/3"}`}
+          className={`relative overflow-hidden bg-slate-100 ${list ? "aspect-16/10 sm:aspect-auto sm:min-h-36" : "aspect-16/10"}`}
         >
           <Link
             href={`/listing/${listing.slug}`}
@@ -81,7 +67,7 @@ export function ListingCard({
                 className="object-cover transition duration-300 group-hover:scale-[1.02]"
                 sizes={
                   list
-                    ? "(min-width:640px) 240px, 100vw"
+                    ? "(min-width:640px) 180px, 100vw"
                     : "(max-width:640px) 50vw, 25vw"
                 }
               />
@@ -95,42 +81,35 @@ export function ListingCard({
           {hydrated && !isOwnListing && <button
             type="button"
             onClick={toggleSaved}
-            disabled={saveMutation.isPending}
+            disabled={saveAction.isPending || saveAction.isLoading}
             aria-label={
               saved
                 ? t("listing.unsave", { title: listing.title })
                 : t("listing.save", { title: listing.title })
             }
             aria-pressed={saved}
+            translate="no"
             className="absolute right-2.5 top-2.5 grid size-11 place-items-center rounded-full bg-white/95 text-slate-700 shadow-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60"
           >
-            {saveMutation.isPending ? (
-              <LoaderCircle className="size-5 animate-spin" />
-            ) : (
-              <Heart
-                className={`size-5 ${saved ? "fill-rose-500 text-rose-500" : ""}`}
-              />
-            )}
+            <Heart
+              className={`size-5 transition-colors ${saved ? "fill-rose-500 text-rose-500" : ""}`}
+            />
           </button>}
 
-          <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
-            {listing.featured && (
-              <span className="rounded-lg bg-amber-400 px-2 py-1 text-[10px] font-black text-amber-950 sm:text-xs">
-                {t("listing.featured")}
-              </span>
-            )}
-            {listing.urgent && (
-              <span className="rounded-lg bg-rose-600 px-2 py-1 text-[10px] font-black text-white sm:text-xs">
-                {t("listing.urgent")}
-              </span>
-            )}
-          </div>
+          {saveAction.error && (
+            <span role="alert" className="absolute bottom-2 left-2 right-2 rounded-lg bg-white/95 px-2 py-1.5 text-xs font-medium text-rose-700 shadow-sm">
+              {userFacingError(saveAction.error, locale, locale === "pt-BR" ? "Não foi possível atualizar os salvos." : "Couldn't update saved listings.")}
+            </span>
+          )}
         </div>
 
         <div className="p-2.5 sm:p-3">
-          <p className="text-base font-black tracking-tight text-slate-950 sm:text-lg">
-            {formatMoney(listing.price)}
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="shrink-0 text-base font-black tracking-tight text-slate-950 sm:text-lg">
+              {formatMoney(listing.price)}
+            </p>
+            <ListingPromotionBadges listing={listing} className="min-w-0 justify-end text-right" />
+          </div>
           <Link
             href={`/listing/${listing.slug}`}
             className={`mt-1 line-clamp-2 block font-semibold leading-5 text-slate-800 hover:text-brand-700 ${list ? "text-base" : "min-h-9 text-xs sm:min-h-10 sm:text-sm"}`}
