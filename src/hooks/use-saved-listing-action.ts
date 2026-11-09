@@ -41,15 +41,24 @@ export function useSavedListingAction(listingId: string) {
           ? [...new Set([...current, listingId])]
           : current.filter((id) => id !== listingId),
       );
-      return { previous };
+      return { wasSaved: previous?.includes(listingId) ?? false };
     },
     onError: (_error, _shouldSave, context) => {
-      if (context?.previous) client.setQueryData(key, context.previous);
-      else client.removeQueries({ queryKey: key, exact: true });
+      // Roll back only this listing. Other cards may have completed their
+      // optimistic saves while this request was in flight.
+      if (!context) return;
+      client.setQueryData<string[]>(key, (current = []) =>
+        context.wasSaved
+          ? [...new Set([...current, listingId])]
+          : current.filter((id) => id !== listingId),
+      );
     },
-    onSuccess: () => {
-      // Other saved-listing views reconcile in the background, not in the
-      // critical path of updating the heart icon.
+    onSettled: () => {
+      // Reconcile once the last concurrent save finishes so an earlier
+      // response cannot overwrite an optimistic change on another card.
+      if (client.isMutating({ mutationKey: ["saved-listing-action"] }) === 1) {
+        void client.invalidateQueries({ queryKey: key });
+      }
       void client.invalidateQueries({ queryKey: ["saved-listings"] });
     },
   });
