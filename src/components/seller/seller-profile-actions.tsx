@@ -25,9 +25,9 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
     queryKey: ['seller-follow-state', sellerId],
     queryFn: () => socialService.getSellerFollowState(sellerId),
     enabled: isAuthenticated && !isOwnProfile,
-    // The server-rendered seller profile already includes isFollowed.
-    // Avoid a duplicate status request just to initialize the button.
-    initialData: initialFollowing,
+    // The server's public snapshot is anonymous. Do not cache it as an
+    // authenticated follow state or delay fetching the real user-specific value.
+    placeholderData: initialFollowing,
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
@@ -93,7 +93,7 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
             variant="outline"
             aria-pressed={following}
             title={isOwnProfile ? ownProfileText : undefined}
-            disabled={isOwnProfile || followMutation.isPending}
+            disabled={isOwnProfile || followMutation.isPending || (isAuthenticated && followStateQuery.isPlaceholderData)}
             translate="no"
             onClick={() => requireAuth('follow this seller', () => {
               if (!followMutation.isPending) followMutation.mutate(!following);
