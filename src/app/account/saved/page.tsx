@@ -6,6 +6,7 @@ import { Heart, Trash2 } from "lucide-react";
 import { AccountSidebar } from "@/components/account/account-sidebar";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { ListingCard } from "@/components/listings/listing-card";
+import { usePendingSavedListingIds } from "@/hooks/use-pending-saved-listing-ids";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/providers/locale-provider";
 import { socialService } from "@/services/social.service";
@@ -15,6 +16,7 @@ import { userFacingError } from "@/lib/api-error-messages";
 export default function SavedPage() {
   const { t, locale } = useLocale();
   const queryClient = useQueryClient();
+  const pendingSavedIds = usePendingSavedListingIds();
   const portuguese = locale === "pt-BR";
 
   const alerts = useQuery({
@@ -126,7 +128,7 @@ export default function SavedPage() {
                       type="button"
                       variant="outline"
                       className="w-full"
-                      disabled={removeSaved.isPending}
+                      disabled={removeSaved.isPending || pendingSavedIds.includes(listing.id)}
                       translate="no"
                       onClick={() => removeSaved.mutate(listing.id)}
                     >

@@ -1,7 +1,8 @@
 "use client";
 
-import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { usePendingSavedListingIds } from "@/hooks/use-pending-saved-listing-ids";
 import { useAuth } from "@/providers/auth-provider";
 import { socialService } from "@/services/social.service";
 
@@ -24,7 +25,10 @@ export function useSavedListingAction(listingId: string) {
     refetchOnWindowFocus: false,
   });
   const mutationKey = ["saved-listing-action", listingId] as const;
-  const inFlight = useIsMutating({ mutationKey });
+  const pendingSavedIds = usePendingSavedListingIds();
+  // A removal from SavedPage and a ListingCard heart for the same listing
+  // must not issue conflicting save/unsave requests concurrently.
+  const isListingBusy = pendingSavedIds.includes(listingId);
   const saved = query.data?.includes(listingId) ?? false;
   const mutation = useMutation({
     mutationKey,
@@ -58,18 +62,18 @@ export function useSavedListingAction(listingId: string) {
       // response cannot overwrite an optimistic change on another card.
       if (client.isMutating({ mutationKey: ["saved-listing-action"] }) === 1) {
         void client.invalidateQueries({ queryKey: key });
+        void client.invalidateQueries({ queryKey: ["saved-listings"] });
       }
-      void client.invalidateQueries({ queryKey: ["saved-listings"] });
     },
   });
 
   return {
     saved,
     isLoading: isAuthenticated && query.isLoading,
-    isPending: inFlight > 0 || mutation.isPending,
+    isPending: isListingBusy || mutation.isPending,
     error: mutation.error ?? query.error,
     toggle: () => {
-      if (!isAuthenticated || !listingId || inFlight || query.isLoading) return;
+      if (!isAuthenticated || !listingId || isListingBusy || query.isLoading) return;
       if (query.isError) { void query.refetch(); return; }
       mutation.mutate(!saved);
     },
