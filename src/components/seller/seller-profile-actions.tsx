@@ -21,10 +21,15 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
   const [authAction, setAuthAction] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const isOwnProfile = Boolean(user?.sellerProfile?.sellerId === sellerId);
+  const followKey = ['seller-follow-state', sellerId] as const;
+  // Share the pending state across unmounts and remounts of this seller page.
+  const followMutationKey = ['seller-follow-action', sellerId] as const;
+  const followInFlight = useIsMutating({ mutationKey: followMutationKey });
   const followStateQuery = useQuery({
     queryKey: ['seller-follow-state', sellerId],
     queryFn: () => socialService.getSellerFollowState(sellerId),
-    enabled: isAuthenticated && !isOwnProfile,
+    // Never start an authenticated read while a follow write is in flight.
+    enabled: isAuthenticated && !isOwnProfile && followInFlight === 0,
     // The server's public snapshot is anonymous. Do not cache it as an
     // authenticated follow state or delay fetching the real user-specific value.
     placeholderData: initialFollowing,
@@ -41,11 +46,6 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
     onSuccess: (conversation) => router.push(`/messages/${conversation.id}`),
   });
 
-  const followKey = ['seller-follow-state', sellerId] as const;
-  // A mutation outlives this component if the user navigates away. Keep the
-  // same seller's follow/unfollow actions serialized across remounts.
-  const followMutationKey = ['seller-follow-action', sellerId] as const;
-  const followInFlight = useIsMutating({ mutationKey: followMutationKey });
   const followMutation = useMutation({
     mutationKey: followMutationKey,
     mutationFn: (shouldFollow: boolean) => socialService.setFollowSeller(sellerId, shouldFollow),
@@ -59,9 +59,18 @@ export function SellerProfileActions({ sellerId, initialFollowing = false, listi
       if (context?.previous !== undefined) queryClient.setQueryData(followKey, context.previous);
       else queryClient.removeQueries({ queryKey: followKey, exact: true });
     },
-    onSuccess: (confirmed) => {
+    onSuccess: async (confirmed) => {
+      // A query started before the mutation (possibly from another mounted
+      // view) can finish late and overwrite the server-confirmed state.
+      await queryClient.cancelQueries({ queryKey: followKey });
       queryClient.setQueryData(followKey, confirmed);
       void queryClient.invalidateQueries({ queryKey: ['seller-profile', sellerId] });
+    },
+    onSettled: () => {
+      // Re-fetch only after the last mutation for this seller finishes.
+      if (queryClient.isMutating({ mutationKey: followMutationKey }) === 1) {
+        void queryClient.invalidateQueries({ queryKey: followKey });
+      }
     },
   });
 
