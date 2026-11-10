@@ -9,6 +9,7 @@ import { uploadFile } from '@/services/upload.service';
 import type { SendMessagePayload } from '@/types';
 
 type MessagingApiConversation = ApiConversation & {
+  blocked?: boolean;
   participant: ApiConversation['participant'] & {
     phone?: string | null;
     online?: boolean;
