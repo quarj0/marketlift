@@ -413,7 +413,7 @@ class MarketliftRepository {
     final data = await api.graphql(
       r'query MobileListingCommerce($id: String!) { '
       r'listingCommerce(listingId: $id) { '
-      'checkoutEnabled fulfillmentMethods stockQuantity reasons currency } }',
+      'checkoutEnabled fulfillmentMethods stockQuantity reasons } }',
       {'id': listingId},
     );
     return objectOf(data['listingCommerce']);

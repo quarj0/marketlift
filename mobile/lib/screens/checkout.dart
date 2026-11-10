@@ -10,8 +10,8 @@ import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
 
-/// Hosted checkout is provided by Stripe (Brazil) or Paystack (Ghana).
-/// The app never handles card details; verified server events are authoritative.
+/// The app never accepts raw card numbers. Stripe's external hosted checkout
+/// completes payment, and webhook-confirmed server orders remain authoritative.
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({required this.listingId, super.key});
   final String listingId;
@@ -30,7 +30,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<Map<String, dynamic>>? _quote;
   String? _fulfillment;
   String _payment = 'pix';
-  bool _isGhana = false;
   String? _key;
   bool _busy = false;
 
@@ -80,10 +79,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       context: context,
       builder: (dialog) => AlertDialog(
         title: const Text('Continue to secure payment?'),
-        content: Text('The order will be created with your selected '
-          'fulfillment and payment method. Payment is completed securely '
-          'on ${_isGhana ? 'Paystack' : 'Stripe'}, outside Marketlift. '
-          'You are not charged by this button.'),
+        content: const Text('The order will be created with your selected '
+          'fulfillment and payment method. Card/Pix payment is completed '
+          'on Stripe, outside Marketlift. You are not charged by this button.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false),
             child: const Text('Cancel')),
@@ -99,31 +97,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final result = await context.read<MarketliftState>().repository.createCheckout(
         listingId: widget.listingId,
         fulfillment: _fulfillment!,
-        paymentMethod: _isGhana && _payment == 'pix' ? 'mobile_money' : _payment,
+        paymentMethod: _payment,
         idempotencyKey: _key!,
         shippingAddress: _fulfillment == 'pickup'
             ? const {}
-            : {
-                ..._address.map((key, controller) =>
-                    MapEntry(key, controller.text.trim())),
-                'country': _isGhana ? 'GH' : 'BR',
-              },
+            : _address.map((key, controller) =>
+                MapEntry(key, controller.text.trim())),
       );
       final payment = objectOf(result['payment']);
       final checkoutUrl = textOf(objectOf(payment['checkoutData'])['checkout_url']);
       final uri = Uri.tryParse(checkoutUrl);
-      final trustedHost = _isGhana
-          ? uri?.host == 'checkout.paystack.com'
-          : uri?.host == 'checkout.stripe.com' ||
-              (uri?.host.endsWith('.stripe.com') ?? false);
-      if (uri == null || uri.scheme != 'https' || !trustedHost ||
-          uri.userInfo.isNotEmpty || uri.port != 443) {
-        throw MarketliftFailure('A secure payment link was not returned. 
+      if (uri == null || uri.scheme != 'https' ||
+          !(uri.host == 'checkout.stripe.com' ||
+            uri.host.endsWith('.stripe.com'))) {
+        throw MarketliftFailure('A secure Stripe payment link was not returned. '
           'Check your order history; do not submit another payment.');
       }
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened) {
-        throw MarketliftFailure('Could not open secure checkout. 
+        throw MarketliftFailure('Could not open Stripe checkout. '
           'Check your order history before trying again.');
       }
       if (mounted) context.go('/orders');
@@ -156,12 +148,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   return const Center(child: CircularProgressIndicator.adaptive());
                 }
                 final data = snapshot.data!;
-                final isGhana = textOf(data['currency']).toUpperCase() == 'GHS' ||
-                    textOf(data['countryCode']).toUpperCase() == 'GH';
-                _isGhana = isGhana;
-                final selectedPayment = isGhana && _payment == 'pix'
-                    ? 'mobile_money'
-                    : (!isGhana && _payment == 'mobile_money' ? 'pix' : _payment);
                 if (data['checkoutEnabled'] != true) {
                   return emptyState(context, Icons.shopping_bag_outlined,
                     state.t('Compra online indisponível', 'Online checkout unavailable'),
@@ -198,22 +184,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             textCapitalization: TextCapitalization.words,
                             decoration: InputDecoration(labelText: switch (item.key) {
                               'street' => 'Rua / Street',
-                              'number' => isGhana ? 'House number (optional)' : 'Número / Number',
+                              'number' => 'Número / Number',
                               'district' => 'Bairro / District',
                               'city' => 'Cidade / City',
-                              'state' => isGhana ? 'Region' : 'Estado / UF',
-                              'zipCode' => isGhana ? 'Postal code (optional)' : 'CEP',
+                              'state' => 'Estado / UF',
+                              'zipCode' => 'CEP',
                               _ => item.key,
                             }),
                             onChanged: (_) => _key = null,
                             validator: (raw) {
                               final v = (raw ?? '').trim();
-                              if (isGhana && (item.key == 'zipCode' || item.key == 'number')) return null;
                               if (v.isEmpty) return 'Required';
-                              if (!isGhana && item.key == 'state' && v.length != 2) {
+                              if (item.key == 'state' && v.length != 2) {
                                 return 'Use a two-letter state code';
                               }
-                              if (!isGhana && item.key == 'zipCode' &&
+                              if (item.key == 'zipCode' &&
                                 v.replaceAll(RegExp(r'\D'), '').length != 8) {
                                 return 'Enter an eight-digit CEP';
                               }
@@ -233,7 +218,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         if (!quote.hasData) return const LinearProgressIndicator();
                         return Card(child: ListTile(
                           title: Text(state.t('Total estimado', 'Estimated total')),
-                          subtitle: Text(textOf(quote.data!['currency'])),
+                          subtitle: Text('BRL · ${textOf(quote.data!['currency'])}'),
                           trailing: Text(money(numberOf(quote.data!['totalCents']) / 100)),
                         ));
                       },
@@ -241,16 +226,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     const SizedBox(height: 15),
                     SectionHeading(state.t('Forma de pagamento', 'Payment method')),
                     SegmentedButton<String>(
-                      selected: {selectedPayment},
-                      segments: isGhana
-                          ? const [
-                              ButtonSegment(value: 'mobile_money', label: Text('Mobile Money')),
-                              ButtonSegment(value: 'card', label: Text('Card')),
-                            ]
-                          : const [
-                              ButtonSegment(value: 'pix', label: Text('Pix')),
-                              ButtonSegment(value: 'card', label: Text('Card')),
-                            ],
+                      selected: {_payment},
+                      segments: const [
+                        ButtonSegment(value: 'pix', label: Text('Pix')),
+                        ButtonSegment(value: 'card', label: Text('Card')),
+                      ],
                       onSelectionChanged: (values) => setState(() {
                         _payment = values.first;
                         _key = null;
@@ -261,11 +241,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       onPressed: _busy || _fulfillment == null ? null : _placeOrder,
                       icon: const Icon(Icons.lock_outline),
                       label: Text(_busy ? 'Creating order...' :
-                        isGhana ? 'Continue to Paystack' : state.t('Continuar ao Stripe', 'Continue to Stripe')),
+                        state.t('Continuar ao Stripe', 'Continue to Stripe')),
                     ),
                     const SizedBox(height: 10),
-                    const Text('Payment is only confirmed after the server '
-                      'verifies the payment provider response. Check Orders for status. '
+                    const Text('Payment is only confirmed when the server '
+                      'receives the Stripe webhook. Check Orders for status. '
                       'Never send card details over marketplace chat.'),
                   ]),
                 ));
