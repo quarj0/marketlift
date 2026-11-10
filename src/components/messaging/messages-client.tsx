@@ -87,6 +87,15 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
     existing.push(conversation);
     conversationsByContact.set(contactId, existing);
   }
+  // The backend keeps one thread per listing. Present those threads under one
+  // person so the same seller is not mistaken for multiple accounts.
+  const conversationGroups = [...conversations.data.reduce((groups, conversation) => {
+    const personId = conversation.participant.id;
+    const existing = groups.get(personId);
+    if (existing) existing.push(conversation);
+    else groups.set(personId, [conversation]);
+    return groups;
+  }, new Map<string, typeof conversations.data>()).values()];
   const activeId = selectedId || conversations.data?.[0]?.id || "";
   const selectedConversation = useQuery({
     queryKey: ["conversation", activeId],
@@ -266,63 +275,46 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
         </div>
 
         <div className="divide-y">
-          {[...conversationsByContact.entries()].map(([contactId, threads]) => {
-            const contact = threads[0].participant;
-            const contactBlocked = threads.some((thread) => thread.blocked);
+          {conversationGroups.map((group) => {
+            const person = group[0].participant;
+            const unread = group.reduce((total, thread) => total + thread.unread, 0);
             return (
-              <div key={contactId}>
-                <div className="flex items-center gap-3 px-4 py-3">
+              <div key={person.id} className="px-3 py-3">
+                <div className="flex min-w-0 items-center gap-3 px-1 pb-2">
                   <Image
-                    src={contact.avatar}
+                    src={person.avatar}
                     width={40}
                     height={40}
                     unoptimized
                     className="size-10 shrink-0 rounded-full object-cover"
-                    alt={t("messages.avatar", { name: contact.name })}
+                    alt={t("messages.avatar", { name: person.name })}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-black">{contact.name}</p>
+                    <p className="truncate text-sm font-black">{person.name}</p>
                     <p className="text-[11px] text-slate-500">
-                      {threads.length === 1
-                        ? locale === "pt-BR" ? "1 conversa sobre anúncio" : "1 listing conversation"
-                        : locale === "pt-BR" ? `${threads.length} conversas sobre anúncios` : `${threads.length} listing conversations`}
+                      {group.length === 1 ? (locale === "pt-BR" ? "1 anúncio" : "1 listing") : (locale === "pt-BR" ? `${group.length} anúncios` : `${group.length} listings`)}
                     </p>
                   </div>
-                  {contactBlocked && (
-                    <span className="shrink-0 rounded-full bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700">
-                      {locale === "pt-BR" ? "Bloqueado" : "Blocked"}
-                    </span>
+                  {unread > 0 && (
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-700 text-[10px] font-black text-white">{unread}</span>
                   )}
                 </div>
-                <div className="divide-y divide-slate-100 border-t border-slate-100">
-                  {threads.map((conversation) => (
+                <div className="space-y-1">
+                  {group.map((conversation) => (
                     <button
                       key={conversation.id}
                       type="button"
                       onClick={() => changeConversation(conversation.id)}
-                      aria-pressed={activeId === conversation.id}
-                      className={`w-full px-4 py-3 pl-7 text-left transition ${activeId === conversation.id ? "bg-slate-100/60" : "hover:bg-slate-50"}`}
+                      aria-pressed={conversation.id === activeId}
+                      className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition ${
+                        conversation.id === activeId
+                          ? "bg-slate-100 font-semibold text-slate-900"
+                          : "text-slate-600 hover:bg-slate-50"
+                      }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="min-w-0 truncate text-xs font-bold text-slate-800">
-                          {conversation.listing?.title || (locale === "pt-BR" ? "Conversa" : "Conversation")}
-                        </p>
-                        {conversation.unread > 0 && (
-                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-700 text-[10px] font-black text-white">
-                            {conversation.unread}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-1 flex justify-between gap-2">
-                        <p className="min-w-0 truncate text-xs text-slate-500">
-                          {conversation.lastMessage === "📷 Photo"
-                            ? tr(conversation.lastMessage)
-                            : conversation.lastMessage}
-                        </p>
-                        <span className="shrink-0 text-[11px] text-slate-400">
-                          {formatConversationTimestamp(conversation.lastMessageAt, locale)}
-                        </span>
-                      </div>
+                      <span className="min-w-0 flex-1 truncate">{conversation.listing?.title || (locale === "pt-BR" ? "Conversa" : "Conversation")}</span>
+                      {conversation.unread > 0 && <span className="size-2 shrink-0 rounded-full bg-blue-600" aria-label={locale === "pt-BR" ? "Mensagens não lidas" : "Unread messages"} />}
+                      {conversation.lastMessageAt && <span className="shrink-0 text-[10px] text-slate-400">{formatConversationTimestamp(conversation.lastMessageAt, locale)}</span>}
                     </button>
                   ))}
                 </div>
