@@ -15,7 +15,7 @@ export type BrowsingHistory = {
 
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const STORAGE_PREFIX = "marketlift:browsing-interests:v1";
-const EMPTY: BrowsingHistory = { interests: [], viewed: [] };
+const emptyHistory = (): BrowsingHistory => ({ interests: [], viewed: [] });
 
 function storageKey(countryCode: string, userId?: string | null) {
   return `${STORAGE_PREFIX}:${countryCode.toUpperCase()}:${userId || "guest"}`;
@@ -32,10 +32,10 @@ function normalizedCategory(category: string) {
 }
 
 export function readBrowsingHistory(countryCode: string, userId?: string | null): BrowsingHistory {
-  if (typeof window === "undefined") return EMPTY;
+  if (typeof window === "undefined") return emptyHistory();
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(storageKey(countryCode, userId)) || "null");
-    if (!parsed || typeof parsed !== "object") return EMPTY;
+    if (!parsed || typeof parsed !== "object") return emptyHistory();
     const data = parsed as Partial<BrowsingHistory>;
     const cutoff = Date.now() - RETENTION_MS;
     const interests = Array.isArray(data.interests)
@@ -55,7 +55,7 @@ export function readBrowsingHistory(countryCode: string, userId?: string | null)
     return { interests, viewed };
   } catch {
     // Browsing recommendations are optional when storage is unavailable.
-    return EMPTY;
+    return emptyHistory();
   }
 }
 
