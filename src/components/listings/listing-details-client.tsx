@@ -22,6 +22,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { listingService } from "@/services/listing.service";
+import { rememberListingView } from "@/lib/browsing-interests";
 import { sellerService } from "@/services/seller.service";
 import { messagingService } from "@/services/messaging.service";
 import { useSavedListingAction } from "@/hooks/use-saved-listing-action";
@@ -85,6 +86,18 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
     enabled: Boolean(listing),
   });
   const saveAction = useSavedListingAction(listing?.id ?? "");
+
+  useEffect(() => {
+    if (!hydrated || !listing?.id || !listing.category) return;
+    rememberListingView({
+      countryCode: listing.location.countryCode || market.code,
+      userId: user?.id,
+      listingId: listing.id,
+      category: listing.category,
+    });
+    void queryClient.invalidateQueries({ queryKey: ["marketplace", "recommendations"] });
+  }, [hydrated, listing?.id, listing?.category, listing?.location.countryCode, market.code, user?.id, queryClient]);
+
 
   useEffect(() => {
     if (!listing?.id) return;

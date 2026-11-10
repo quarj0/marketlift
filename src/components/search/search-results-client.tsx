@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { listingService } from "@/services/listing.service";
+import { rememberSearchInterest } from "@/lib/browsing-interests";
 import { savedSearchService } from "@/services/saved-search.service";
 import { brazilLocations, brazilRegions } from "@/data/brazil-locations";
 import { locationService } from "@/services/location.service";
@@ -433,6 +434,18 @@ export function SearchResultsClient({
     }),
   }));
   const data = sections.flatMap((page) => page.items);
+  const searchHasResults = data.length > 0;
+  useEffect(() => {
+    if (!results.isSuccess || !searchHasResults) return;
+    rememberSearchInterest({
+      countryCode: market.code,
+      userId: user?.id,
+      query: filters.q,
+      category: filters.category,
+    });
+    void queryClient.invalidateQueries({ queryKey: ["marketplace", "recommendations"] });
+  }, [results.isSuccess, searchHasResults, market.code, user?.id, filters.q, filters.category, queryClient]);
+
   const sentinel = useRef<HTMLDivElement>(null);
   const {
     hasNextPage,

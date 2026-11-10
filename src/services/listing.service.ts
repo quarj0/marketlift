@@ -139,6 +139,9 @@ export const listingService = {
       geography: data.geography,
     };
   },
+  getRecommendationCandidates: (filters: SearchFilters, limit = 8) =>
+    fetchListings(filters, Math.max(1, Math.min(limit, 12))),
+
   getListings: (filters: SearchFilters = {}) => fetchListings(filters, 50),
 
   async getListing(slug: string) {

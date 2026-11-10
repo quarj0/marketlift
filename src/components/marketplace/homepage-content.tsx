@@ -10,7 +10,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   UserCheck,
-  Users,
   Zap,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -24,6 +23,8 @@ import { useLocale } from "@/providers/locale-provider";
 import { useMarketplaceLocation } from "@/providers/marketplace-location-provider";
 import { useMarket } from "@/providers/market-provider";
 import { listingService } from "@/services/listing.service";
+import { getHomeRecommendations } from "@/services/home-recommendations.service";
+import { useAuth } from "@/providers/auth-provider";
 import { marketplaceService } from "@/services/marketplace.service";
 import type { Category, Listing } from "@/types";
 
@@ -222,6 +223,7 @@ export function HomepageContent({
 }) {
   const { t, locale } = useLocale();
   const { market } = useMarket();
+  const { user, hydrated } = useAuth();
   const { location } = useMarketplaceLocation();
 
   const categoriesQuery = useQuery({
@@ -237,6 +239,19 @@ export function HomepageContent({
     queryFn: () => marketplaceService.getHomeFeed(market.code),
     staleTime: 60_000,
     initialData: market.code === "BR" ? initialFeed : undefined,
+  });
+
+  const recommendationsQuery = useQuery({
+    queryKey: ["marketplace", "recommendations", market.code, user?.id ?? "guest"],
+    queryFn: () => getHomeRecommendations(
+      market.code,
+      user?.id,
+      user?.sellerProfile?.sellerId,
+    ),
+    enabled: hydrated,
+    staleTime: 3 * 60_000,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 
   const nearbyQuery = useQuery({
@@ -375,32 +390,24 @@ export function HomepageContent({
         </div>
       </section>
 
-      <section className="border-b bg-white">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-0 px-4 sm:px-6 md:grid-cols-4 lg:px-8">
-          {[
-            [t("home.signalVerified"), ShieldCheck],
-            [t("home.signalLocation"), MapPin],
-            [t("home.signalReporting"), Flag],
-            [t("home.signalCommerce"), Users],
-          ].map(([label, Icon], index) => {
-            const SignalIcon = Icon as typeof ShieldCheck;
-
-            return (
-              <div
-                key={String(label)}
-                className={`flex items-center gap-3 py-4 text-sm font-semibold text-slate-700 ${
-                  index % 2 === 0 ? "pr-3" : "pl-3"
-                } md:px-4`}
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
-                  <SignalIcon className="size-4" />
-                </span>
-                {String(label)}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      {Boolean(recommendationsQuery.data?.length) && (
+        <section className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-8">
+          <SectionHeading
+            eyebrow={locale === "pt-BR" ? "Para você" : "For you"}
+            title={locale === "pt-BR" ? "Recomendados para você" : "Recommended for you"}
+            description={locale === "pt-BR"
+              ? "Com base nos seus anúncios visualizados e buscas recentes."
+              : "Based on your recent searches and viewed listings."}
+            href="/search"
+            action={t("common.viewAll")}
+          />
+          <ListingSection
+            listings={recommendationsQuery.data}
+            loading={false}
+            emptyMessage=""
+          />
+        </section>
+      )}
 
       <section className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-8">
         <SectionHeading

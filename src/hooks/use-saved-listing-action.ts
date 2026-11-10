@@ -63,6 +63,7 @@ export function useSavedListingAction(listingId: string) {
       if (client.isMutating({ mutationKey: ["saved-listing-action"] }) === 1) {
         void client.invalidateQueries({ queryKey: key });
         void client.invalidateQueries({ queryKey: ["saved-listings"] });
+        void client.invalidateQueries({ queryKey: ["marketplace", "recommendations"] });
       }
     },
   });
