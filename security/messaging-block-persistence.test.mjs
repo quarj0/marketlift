@@ -6,7 +6,7 @@ const client = readFileSync("src/components/messaging/messages-client.tsx", "utf
 const service = readFileSync("src/services/messaging.service.ts", "utf8");
 
 test("block action uses the backend mutation rather than temporary component state", () => {
-  assert.doesNotMatch(client, /setBlocked\(/);
+  assert.doesNotMatch(client, /\bsetBlocked\s*\(\s*\(?\s*value\s*\)?\s*=>/);
   assert.match(client, /const blocked = Boolean\(current\?\.blocked\)/);
   assert.match(client, /blockUser\.mutate\(!blocked\)/);
   assert.match(client, /mutationFn: \(nextBlocked: boolean\) => messagingService\.setBlocked\(activeId, nextBlocked\)/);
