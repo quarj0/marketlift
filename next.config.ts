@@ -40,11 +40,6 @@ const imageOrigins = [
 ].filter((pattern): pattern is RemotePattern => pattern !== null);
 
 const nextConfig: NextConfig = {
-  // The shared Contabo CI runner has a 3 GiB hard memory limit. Keep these
-  // Webpack optimizations limited to CI; Vinext production is unaffected.
-  ...(process.env.MARKETLIFT_CI_SANDBOX === "1"
-    ? { experimental: { cpus: 1, webpackMemoryOptimizations: true } }
-    : {}),
   cacheComponents: true,
   poweredByHeader: false,
   async headers() {
