@@ -443,7 +443,8 @@ export function SearchResultsClient({
       query: filters.q,
       category: filters.category,
     });
-  }, [results.isSuccess, searchHasResults, market.code, user?.id, filters.q, filters.category]);
+    void queryClient.invalidateQueries({ queryKey: ["marketplace", "recommendations"] });
+  }, [results.isSuccess, searchHasResults, market.code, user?.id, filters.q, filters.category, queryClient]);
 
   const sentinel = useRef<HTMLDivElement>(null);
   const {
