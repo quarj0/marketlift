@@ -29,7 +29,8 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.login == 'quarj0' &&
        (github.event.pull_request.head.ref == 'release/storefront-revert-recovery-20261109' ||
-        github.event.pull_request.head.ref == 'fix/dependabot-glob-security'))
+        github.event.pull_request.head.ref == 'fix/dependabot-glob-security' ||
+        github.event.pull_request.head.ref == 'fix/persist-message-user-block-20261110'))
     runs-on: [self-hosted, linux, x64, marketlift-ci]
     timeout-minutes: 10
     env:
@@ -65,6 +66,9 @@ jobs:
 
       - name: Verify dependency security guard
         run: pnpm run test:dependency-security
+
+      - name: Verify persisted conversation blocking
+        run: node --test security/messaging-block-persistence.test.mjs
 
       - name: Lint
         run: pnpm lint
