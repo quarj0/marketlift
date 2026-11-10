@@ -81,6 +81,8 @@ export type ApiCategorySummary = {
   icon?: string | null;
   imageUrl?: string | null;
   active?: boolean | null;
+  minimumImages?: number | null;
+  searchKeywords?: string[] | null;
   subcategories?: ApiCategorySummary[] | null;
 };
 
@@ -90,6 +92,8 @@ export type ApiCategory = {
   icon?: string | null;
   imageUrl?: string | null;
   active?: boolean | null;
+  minimumImages?: number | null;
+  searchKeywords?: string[] | null;
   subcategories?: ApiCategorySummary[] | null;
   schemaVersion?: number | null;
   description?: string | null;
@@ -186,6 +190,8 @@ export type ApiMessage = {
 
 export type ApiVerification = {
   id: string;
+  tier?: number;
+  verificationUrl?: string | null;
   identityCountryCode?: string | null;
   identityType?: string | null;
   identityMasked?: string | null;
@@ -232,6 +238,7 @@ export type ApiPayment = {
   status: Payment["status"] | "refunded";
   createdAt: string;
   reference: string;
+  providerOrderId?: string | null;
   checkoutData?: Record<string, string> | null;
   planId?: string | null;
   billingCycle?: Payment["billingCycle"] | null;
@@ -245,6 +252,7 @@ export type ApiSeller = {
   name: string;
   avatarUrl?: string | null;
   phone?: string | null;
+  bio?: string | null;
   verified: boolean;
   sellerType: "individual" | "business" | string;
   storeAddress?: string | null;
@@ -281,6 +289,8 @@ export type ApiListing = {
   attributes?: Record<string, string | number | boolean> | null;
   featured?: boolean;
   urgent?: boolean;
+  topSearch?: boolean;
+  homepage?: boolean;
   favorites?: number;
   inquiries?: number;
 };
@@ -311,6 +321,7 @@ export function mapSeller(raw: ApiSeller): Seller {
       ? resolveApiUrl(raw.avatarUrl.trim())
       : AVATAR_PLACEHOLDER,
     phone: raw.phone?.trim() || undefined,
+    bio: raw.bio || undefined,
     verified: Boolean(raw.verified),
     type: raw.sellerType === "business" ? "business" : "individual",
     storeAddress: raw.storeAddress?.trim() || undefined,
@@ -356,6 +367,8 @@ export function mapListing(raw: ApiListing): Listing {
     views: Number(raw.views || 0),
     featured: Boolean(raw.featured),
     urgent: Boolean(raw.urgent),
+    topSearch: Boolean(raw.topSearch),
+    homepage: Boolean(raw.homepage),
     negotiable: Boolean(raw.negotiable),
     attributes: raw.attributes || undefined,
     specifications: raw.attributes
@@ -385,6 +398,8 @@ function mapCategorySummary(raw: ApiCategorySummary): Category {
     icon: raw.icon || "Tag",
     imageUrl: raw.imageUrl ? resolveApiUrl(raw.imageUrl) : undefined,
     active: raw.active !== false,
+    minimumImages: raw.minimumImages ?? undefined,
+    searchKeywords: raw.searchKeywords ?? [],
     subcategories: (raw.subcategories || [])
       .filter((child) => child.active !== false)
       .map(mapCategorySummary),
@@ -400,6 +415,8 @@ export function mapCategory(raw: ApiCategory): CategoryConfiguration {
     schemaVersion: Number(raw.schemaVersion || 1),
     description: raw.description || "",
     active: raw.active !== false,
+    minimumImages: raw.minimumImages ?? undefined,
+    searchKeywords: raw.searchKeywords ?? [],
     subcategories: (raw.subcategories || [])
       .filter((sub) => sub.active !== false)
       .map(mapCategorySummary),
@@ -558,6 +575,8 @@ export function mapMessage(raw: ApiMessage): Message {
 export function mapVerification(raw: ApiVerification): VerificationSubmission {
   return {
     id: String(raw.id),
+    tier: raw.tier || 1,
+    verificationUrl: raw.verificationUrl || undefined,
     countryCode: raw.identityCountryCode || undefined,
     identityType: raw.identityType || undefined,
     identityMasked: raw.identityMasked || raw.cpfMasked || "",
@@ -569,6 +588,8 @@ export function mapVerification(raw: ApiVerification): VerificationSubmission {
         ? "verified"
         : raw.status === "rejected"
           ? "rejected"
+          : raw.status === "review"
+            ? "review"
           : "pending",
     submittedAt: raw.submittedAt,
     providerResult: raw.providerResult || undefined,
@@ -615,6 +636,7 @@ export function mapPayment(raw: ApiPayment): Payment {
     status: raw.status === "refunded" ? "cancelled" : raw.status,
     createdAt: raw.createdAt,
     reference: raw.reference,
+    providerOrderId: raw.providerOrderId || undefined,
     checkoutData: raw.checkoutData || {},
     planId: raw.planId || undefined,
     billingCycle: raw.billingCycle || undefined,

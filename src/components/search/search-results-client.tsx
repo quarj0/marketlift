@@ -1235,7 +1235,7 @@ export function SearchResultsClient({
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border bg-white p-8 text-center sm:p-10">
+            <div className="rounded-2xl border bg-white p-5 text-center sm:p-10">
               <h2 className="text-xl font-bold">{t("search.noResults")}</h2>
               <p className="mt-2 text-slate-500">{t("search.noResultsBody")}</p>
 

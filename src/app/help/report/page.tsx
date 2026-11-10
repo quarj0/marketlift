@@ -84,7 +84,7 @@ export default function ReportProblem() {
   return (
     <MarketplaceShell>
       <main className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
-        <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-8">
+        <div className="rounded-2xl border bg-white p-4 shadow-sm sm:p-5">
           <h1 className="text-3xl font-black">
             {create.isSuccess ? t("help.report.received") : t("help.report")}
           </h1>

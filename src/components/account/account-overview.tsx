@@ -92,7 +92,7 @@ export function AccountOverview() {
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed bg-white p-8 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-dashed bg-white p-5 text-center text-sm text-slate-500">
             {t('account.overview.recentEmpty')}
           </div>
         )}

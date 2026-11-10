@@ -47,7 +47,7 @@ function SellerOrderCard({ order }: { order: CommerceOrder }) {
   const shipped = useMutation({ mutationFn: () => commerceService.markOrderShipped(order.id, carrier, trackingCode), onSuccess: refresh });
 
   return (
-    <article className="rounded-3xl border bg-white p-5 shadow-sm">
+    <article className="rounded-2xl border bg-white p-5 shadow-sm">
       <div className="flex gap-4">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-slate-100"><Image src={image} alt="" fill className="object-cover" /></div>
         <div className="min-w-0 flex-1">

@@ -38,3 +38,7 @@ Object namespace. The preview binding intentionally uses cf's raw binding escape
 hatch without `script_name`: setting `worker: "marketlift"` targets the production
 script and can cause error 10061 even when the preview bundle exports the class.
 Keep the `CacheMetadata` and `ResponseStoreBinding` export declarations in place.
+
+## Error reporting
+
+See [Sentry setup](docs/SENTRY.md) for project creation, deployment variables, source maps, and privacy defaults.

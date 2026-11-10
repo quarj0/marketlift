@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ImagePlus, Loader2, RefreshCw } from "lucide-react";
 
+import { CategoryPicker } from "@/components/selling/category-picker";
 import { LocationFields } from "@/components/location/location-fields";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { SellingSidebar } from "@/components/selling/selling-sidebar";
@@ -25,7 +26,7 @@ import { sellingService } from "@/services/selling.service";
 import type { ListingAttributes, ListingCondition } from "@/types";
 
 export function EditListingClient() {
-  const { t, tr, locale } = useLocale();
+  const { t, tr, locale, categoryName } = useLocale();
   const { market, listingMediaPolicy } = useMarket();
   const params = useParams<{ id: string }>();
   const listingId = params.id;
@@ -40,6 +41,7 @@ export function EditListingClient() {
     stateCode: "",
     city: "",
     district: "",
+    locationToken: undefined as string | undefined,
     latitude: undefined as number | undefined,
     longitude: undefined as number | undefined,
   });
@@ -55,6 +57,7 @@ export function EditListingClient() {
   const [videoError, setVideoError] = useState("");
   const videoValidationId = useRef(0);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const listingQuery = useQuery({
     queryKey: ["selling", "listing", listingId],
@@ -62,11 +65,15 @@ export function EditListingClient() {
     enabled: Boolean(listingId),
   });
   const listing = listingQuery.data;
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [categoryConfirmed, setCategoryConfirmed] = useState(false);
+  const activeCategoryId = selectedCategoryId ?? listing?.category ?? "";
+  const categoryChanged = Boolean(listing && activeCategoryId !== listing.category);
 
   const categoryQuery = useQuery({
-    queryKey: ["category-configuration", listing?.category],
-    queryFn: () => categoryService.getConfiguration(listing?.category ?? ""),
-    enabled: Boolean(listing?.category),
+    queryKey: ["category-configuration", activeCategoryId],
+    queryFn: () => categoryService.getConfiguration(activeCategoryId),
+    enabled: Boolean(activeCategoryId),
     staleTime: 5 * 60_000,
   });
   const categoriesQuery = useQuery({
@@ -74,7 +81,7 @@ export function EditListingClient() {
     queryFn: categoryService.getCategories,
     staleTime: 5 * 60_000,
   });
-  const maxPhotos = maxListingPhotos(categoriesQuery.data ?? [], listing?.category ?? "", listingMediaPolicy);
+  const maxPhotos = maxListingPhotos(categoriesQuery.data ?? [], activeCategoryId, listingMediaPolicy);
 
   useEffect(() => {
     if (!listing) return;
@@ -89,6 +96,7 @@ export function EditListingClient() {
         stateCode: listing.location.stateCode || "",
         city: listing.location.city || "",
         district: listing.location.district || "",
+        locationToken: listing.location.locationToken,
         latitude: listing.location.latitude,
         longitude: listing.location.longitude,
       });
@@ -105,7 +113,7 @@ export function EditListingClient() {
         title: form.title.trim(),
         description: form.description.trim(),
         price: Number(form.price),
-        category: listing.category,
+        category: activeCategoryId,
         condition: categoryQuery.data.condition.enabled
           ? form.condition
           : undefined,
@@ -116,6 +124,7 @@ export function EditListingClient() {
           stateCode: form.stateCode,
           city: form.city.trim(),
           district: form.district.trim(),
+          locationToken: form.locationToken,
           latitude: form.latitude,
           longitude: form.longitude,
         },
@@ -128,7 +137,13 @@ export function EditListingClient() {
     },
     onSuccess: (updated) => {
       queryClient.setQueryData(["selling", "listing", listingId], updated);
-      void queryClient.invalidateQueries({ queryKey: ["selling", "listings"] });
+      void queryClient.invalidateQueries({ queryKey: ["selling-listings"] });
+      void queryClient.invalidateQueries({ queryKey: ["listing"] });
+      void queryClient.invalidateQueries({ queryKey: ["listing-pages"] });
+      void queryClient.invalidateQueries({ queryKey: ["marketplace"] });
+      void queryClient.invalidateQueries({ queryKey: ["listing-commerce"] });
+      setSelectedCategoryId(null);
+      setCategoryConfirmed(false);
       setReplacementPhotos([]);
       if (replacementVideoPreview.startsWith("blob:")) URL.revokeObjectURL(replacementVideoPreview);
       setReplacementVideo(null);
@@ -141,7 +156,8 @@ export function EditListingClient() {
   });
 
   const save = () => {
-    if (!categoryQuery.data) return;
+    setSaveError("");
+    if (!categoryQuery.data || (categoryChanged && listing?.status === "published" && !categoryConfirmed)) return;
     const errors = validateCategoryAttributes(
       categoryQuery.data,
       attributes,
@@ -150,14 +166,15 @@ export function EditListingClient() {
     );
     setAttributeErrors(errors);
     if (Object.keys(errors).length) return;
-    if (
-      !form.title.trim() ||
-      form.title.trim().length < 8 ||
-      !form.description.trim() ||
-      !form.city.trim() ||
-      !form.district.trim()
-    )
-      return;
+    const invalid = form.title.trim().length < 8
+      ? (locale === "pt-BR" ? "Digite um título com pelo menos 8 caracteres." : "Enter a title with at least 8 characters.")
+      : !form.description.trim()
+        ? (locale === "pt-BR" ? "Preencha a descrição do anúncio." : "Enter a listing description.")
+        : !form.city.trim()
+          ? (locale === "pt-BR" ? "Selecione a cidade do anúncio." : "Choose the listing’s city.")
+          : !form.district.trim()
+            ? (locale === "pt-BR" ? "Preencha o bairro antes de salvar." : "Enter the neighborhood before saving.") : "";
+    if (invalid) { setSaveError(invalid); return; }
     mutation.mutate();
   };
 
@@ -174,7 +191,7 @@ export function EditListingClient() {
           <p className="mt-1 text-slate-500">{t("selling.edit.body")}</p>
         </div>
 
-        <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <SellingSidebar />
 
           {listingQuery.isLoading ? (
@@ -193,7 +210,20 @@ export function EditListingClient() {
               </Button>
             </section>
           ) : (
-            <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
+            <section className="min-w-0 rounded-2xl border bg-white p-5 shadow-sm sm:p-4">
+              <div className="mb-5 space-y-2">
+                <h2 className="text-sm font-bold">{locale === "pt-BR" ? "Categoria" : "Category"}</h2>
+                <CategoryPicker categories={categoriesQuery.data ?? []} title={form.title} selectedId={activeCategoryId} selectedLabel={categoryQuery.data ? categoryName(categoryQuery.data.id, categoryQuery.data.name) : undefined} categoryName={categoryName} onSelect={(id) => {
+                  if (id === activeCategoryId) return;
+                  setSelectedCategoryId(id);
+                  setCategoryConfirmed(false);
+                  setAttributeErrors({});
+                  setAttributes(id === listing.category ? listing.attributes ?? {} : {});
+                  setSaved(false);
+                }} />
+                {categoryChanged && <p className="text-xs leading-5 text-slate-600">{locale === "pt-BR" ? "Preencha os detalhes da nova categoria. Depois de salvar, revise suas configurações de venda online." : "Fill in the new category’s details. After saving, review your online sales settings."}</p>}
+                {categoryChanged && listing.status === "published" && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={categoryConfirmed} onChange={(event) => setCategoryConfirmed(event.target.checked)} className="mt-1" /><span>{locale === "pt-BR" ? "Estou corrigindo a categoria deste mesmo item, sem substituí-lo por outro produto." : "I’m correcting the category of this same item, without replacing it with another product."}</span></label>}
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="sm:col-span-2">
                   <span className="mb-1.5 block text-sm font-bold">
@@ -240,13 +270,9 @@ export function EditListingClient() {
                         }))
                       }
                     >
-                      <option value="Used">{t("search.condition.used")}</option>
-                      <option value="Refurbished">
-                        {t("search.condition.likeNew")}
-                      </option>
-                      <option value="Brand New">
-                        {t("search.condition.new")}
-                      </option>
+                      {categoryQuery.data.condition.options.map((condition) => (
+                        <option key={condition} value={condition}>{tr(condition)}</option>
+                      ))}
                     </select>
                   </label>
                 )}
@@ -295,6 +321,7 @@ export function EditListingClient() {
                       stateCode: form.stateCode,
                       city: form.city,
                       district: form.district,
+                      locationToken: form.locationToken,
                       latitude: form.latitude,
                       longitude: form.longitude,
                     }}
@@ -305,6 +332,7 @@ export function EditListingClient() {
                         stateCode: location.stateCode,
                         city: location.city,
                         district: location.district,
+                        locationToken: location.locationToken,
                         latitude: location.latitude,
                         longitude: location.longitude,
                       }))
@@ -491,6 +519,7 @@ export function EditListingClient() {
                   <CheckCircle2 className="size-4" /> {t("selling.edit.saved")}
                 </div>
               )}
+              {saveError && <p role="alert" className="mt-5 text-sm font-semibold text-rose-700">{saveError}</p>}
               {mutation.isError && (
                 <p className="mt-5 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">
                   {mutation.error instanceof Error
@@ -503,7 +532,7 @@ export function EditListingClient() {
                 <Button
                   onClick={save}
                   loading={mutation.isPending}
-                  disabled={categoryQuery.isLoading}
+                  disabled={categoryQuery.isLoading || !categoryQuery.data || (categoryChanged && listing.status === "published" && !categoryConfirmed)}
                 >
                   {t("selling.edit.save")}
                 </Button>

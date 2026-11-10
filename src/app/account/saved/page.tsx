@@ -6,14 +6,17 @@ import { Heart, Trash2 } from "lucide-react";
 import { AccountSidebar } from "@/components/account/account-sidebar";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { ListingCard } from "@/components/listings/listing-card";
+import { usePendingSavedListingIds } from "@/hooks/use-pending-saved-listing-ids";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/providers/locale-provider";
 import { socialService } from "@/services/social.service";
 import { savedSearchService } from "@/services/saved-search.service";
+import { userFacingError } from "@/lib/api-error-messages";
 
 export default function SavedPage() {
   const { t, locale } = useLocale();
   const queryClient = useQueryClient();
+  const pendingSavedIds = usePendingSavedListingIds();
   const portuguese = locale === "pt-BR";
 
   const alerts = useQuery({
@@ -37,10 +40,60 @@ export default function SavedPage() {
     queryFn: () => socialService.getSaved(),
   });
   const removeSaved = useMutation({
-    mutationFn: (id: string) => socialService.unsaveListing(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
-      queryClient.invalidateQueries({ queryKey: ["saved-listing-ids"] });
+    // Share a mutation family with ListingCard hearts so only the last
+    // overlapping save/unsave operation refreshes the shared caches.
+    mutationKey: ["saved-listing-action", "saved-page-removal"],
+    mutationFn: async (id: string) => {
+      if (!await socialService.unsaveListing(id)) {
+        throw new Error("Could not confirm removal from saved listings.");
+      }
+      return id;
+    },
+    onMutate: async (id) => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: ["saved-listings"] }),
+        queryClient.cancelQueries({ queryKey: ["saved-listing-ids"] }),
+      ]);
+      const previousListings = queryClient.getQueryData<typeof query.data>(["saved-listings"]);
+      const previousIds = queryClient.getQueryData<string[]>(["saved-listing-ids"]);
+      const removedIndex = previousListings?.findIndex((item) => item.id === id) ?? -1;
+      const removedListing = previousListings?.find((item) => item.id === id);
+      const wasSaved = previousIds?.includes(id) ?? false;
+      queryClient.setQueryData<typeof query.data>(["saved-listings"], (items) =>
+        items?.filter((item) => item.id !== id),
+      );
+      queryClient.setQueryData<string[]>(["saved-listing-ids"], (items) =>
+        items?.filter((item) => item !== id),
+      );
+      return { removedListing, removedIndex, wasSaved };
+    },
+    onError: (_error, id, context) => {
+      // Never restore complete snapshots: another listing's save or removal
+      // may have succeeded while this request was pending.
+      const removedListing = context?.removedListing;
+      const removedIndex = context?.removedIndex ?? 0;
+      if (removedListing) {
+        queryClient.setQueryData<typeof query.data>(["saved-listings"], (current) => {
+          const next = [...(current ?? [])];
+          if (next.some((item) => item.id === id)) return next;
+          const position = Math.min(Math.max(removedIndex, 0), next.length);
+          next.splice(position, 0, removedListing);
+          return next;
+        });
+      }
+      if (context?.wasSaved) {
+        queryClient.setQueryData<string[]>(["saved-listing-ids"], (current = []) =>
+          [...new Set([...current, id])],
+        );
+      }
+    },
+    onSettled: () => {
+      // Reconcile both caches after the last overlapping ListingCard/page
+      // mutation settles; never overwrite another optimistic update.
+      if (queryClient.isMutating({ mutationKey: ["saved-listing-action"] }) === 1) {
+        void queryClient.invalidateQueries({ queryKey: ["saved-listings"] });
+        void queryClient.invalidateQueries({ queryKey: ["saved-listing-ids"] });
+      }
     },
   });
 
@@ -75,7 +128,8 @@ export default function SavedPage() {
                       type="button"
                       variant="outline"
                       className="w-full"
-                      disabled={removeSaved.isPending}
+                      disabled={removeSaved.isPending || pendingSavedIds.includes(listing.id)}
+                      translate="no"
                       onClick={() => removeSaved.mutate(listing.id)}
                     >
                       <Heart className="size-4 fill-rose-500 text-rose-500" />
@@ -92,6 +146,12 @@ export default function SavedPage() {
                   {t("account.saved.emptyBody")}
                 </p>
               </div>
+            )}
+
+            {removeSaved.isError && (
+              <p role="alert" className="mt-3 text-sm font-medium text-rose-700">
+                {userFacingError(removeSaved.error, locale, portuguese ? "Não foi possível remover o anúncio salvo." : "Couldn't remove that saved listing.")}
+              </p>
             )}
 
             {alerts.data?.length ? (

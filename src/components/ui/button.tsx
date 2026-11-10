@@ -25,10 +25,10 @@ const buttonVariants = cva(
       },
 
       size: {
-        default: "h-11 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-9 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5",
-        sm: "h-11 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
-        lg: "h-12 rounded-md px-6 has-[>svg]:px-4",
+        default: "h-11 px-4 py-2 has-[svg]:px-3",
+        xs: "h-9 gap-1 rounded-md px-2 text-xs has-[svg]:px-1.5",
+        sm: "h-11 gap-1.5 rounded-md px-3 has-[svg]:px-2.5",
+        lg: "h-12 rounded-md px-6 has-[svg]:px-4",
         icon: "size-11",
         "icon-xs": "size-9 rounded-md",
         "icon-sm": "size-11",
@@ -122,11 +122,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
         )}
 
-        {loading
-          ? loadingText !== undefined
-            ? loadingText
-            : children
-          : children}
+        {/* Keep a stable element beside the spinner. Browser translation can
+            replace bare text nodes, making React's insertBefore target invalid. */}
+        <span className="contents">
+          {loading && loadingText !== undefined ? loadingText : children}
+        </span>
       </Comp>
     );
   },

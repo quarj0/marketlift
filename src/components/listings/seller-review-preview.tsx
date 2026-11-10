@@ -20,7 +20,7 @@ export function SellerReviewPreview({ seller }: { seller: Seller }) {
 
   return (
     <section
-      className="mt-5 rounded-2xl border bg-white p-5 shadow-sm sm:rounded-3xl sm:p-7"
+      className="mt-5 rounded-2xl border bg-white p-5 shadow-sm sm:rounded-2xl sm:p-7"
       aria-labelledby="listing-seller-reviews-heading"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">

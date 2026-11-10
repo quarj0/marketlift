@@ -21,7 +21,7 @@ function SellerProfileFallback() {
       aria-busy="true"
     >
       <div className="animate-pulse space-y-8">
-        <div className="h-40 rounded-3xl border bg-white" />
+        <div className="h-40 rounded-2xl border bg-white" />
         <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -75,6 +75,8 @@ async function SellerProfileContent({ params }: SellerProfilePageProps) {
                 </span>
               )}
             </div>
+
+            {seller.bio && <p className="mt-3 whitespace-pre-line text-sm text-slate-600">{seller.bio}</p>}
 
             <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-slate-500">
               {sellerLocation && (

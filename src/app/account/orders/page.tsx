@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { type InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Copy, QrCode, Truck } from "lucide-react";
 
+import { safeCommerceCheckoutUrl } from "@/lib/commerce-checkout-url";
+import { userFacingError } from "@/lib/api-error-messages";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +24,18 @@ function OrderCard({ order }: { order: CommerceOrder }) {
   const [problemOpen, setProblemOpen] = useState(false);
   const [reason, setReason] = useState("item_not_as_described");
   const [description, setDescription] = useState("");
+  // Checkout expiry depends on wall-clock time. Sample it after hydration
+  // instead of calling Date.now() while React renders.
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNowMs(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 15_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(interval);
+    };
+  }, []);
   const title = String(order.listingSnapshot.title || (locale === "pt-BR" ? "Pedido Marketlift" : "Marketlift order"));
   const image = String((order.listingSnapshot.images as string[] | undefined)?.[0] || "/images/listing-placeholder.svg");
   const deliveryPin = String(order.shipment?.deliveryPin || "");
@@ -40,6 +54,27 @@ function OrderCard({ order }: { order: CommerceOrder }) {
     },
   });
 
+  const pendingPayment = order.status === "pending_payment" && order.payment?.status === "pending";
+  const stripeSession = order.payment?.provider === "stripe";
+  const rawExpiry = order.payment?.checkoutData?.expires_at;
+  const numericExpiry = Number(rawExpiry);
+  const expiresAtMs = stripeSession
+    ? (numericExpiry > 0
+        ? numericExpiry * 1000
+        : new Date(order.createdAt).getTime() + 35 * 60_000)
+    : null;
+  const checkoutWindowEnded = Boolean(
+    pendingPayment && expiresAtMs && nowMs !== null && nowMs >= expiresAtMs,
+  );
+  const paymentUrl = pendingPayment && nowMs !== null && !checkoutWindowEnded
+    ? safeCommerceCheckoutUrl(order.payment?.checkoutData?.checkout_url)
+    : null;
+  const unpaidCancelled = order.status === "cancelled";
+  const refresh = useMutation({
+    mutationFn: () => commerceService.refreshOrderPayment(order.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-commerce-orders"] }),
+  });
+
   const canConfirm =
     order.fulfillmentMethod !== "local_delivery" &&
     ["shipped", "out_for_delivery"].includes(order.status);
@@ -47,7 +82,7 @@ function OrderCard({ order }: { order: CommerceOrder }) {
   const riderName = order.shipment?.rider?.name;
 
   return (
-    <article className="rounded-3xl border bg-white p-5 shadow-sm">
+    <article className="rounded-2xl border bg-white p-5 shadow-sm">
       <div className="flex gap-4">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-slate-100">
           <Image src={image} alt="" fill className="object-cover" />
@@ -64,13 +99,40 @@ function OrderCard({ order }: { order: CommerceOrder }) {
         </div>
       </div>
 
+      {paymentUrl && <a href={paymentUrl} className="mt-4 inline-flex rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white">{locale === "pt-BR" ? "Continuar pagamento seguro" : "Continue secure payment"}</a>}
+      {checkoutWindowEnded && (
+        <p className="mt-4 text-sm text-amber-800">
+          {locale === "pt-BR"
+            ? "O prazo deste checkout terminou. Verifique o status diretamente com o provedor antes de tentar novamente."
+            : "This checkout window has ended. Check the payment provider's final status before trying again."}
+        </p>
+      )}
+      {unpaidCancelled && (
+        <p className="mt-4 text-sm text-slate-600">
+          {locale === "pt-BR"
+            ? "Pedido cancelado. O pagamento não foi concluído; o envio e a proteção não foram iniciados."
+            : "Order cancelled. Payment was not completed, so delivery and buyer protection never started."}
+        </p>
+      )}
+      {pendingPayment && (
+        <div className="mt-3">
+          <Button variant="outline" type="button" disabled={refresh.isPending} onClick={() => refresh.mutate()}>
+            {refresh.isPending
+              ? (locale === "pt-BR" ? "Verificando pagamento..." : "Checking payment...")
+              : (locale === "pt-BR" ? "Verificar status do pagamento" : "Check payment status")}
+          </Button>
+          {refresh.isError && <p role="alert" className="mt-2 text-sm text-red-700">{userFacingError(refresh.error, locale)}</p>}
+        </div>
+      )}
+      {order.status === "refunded" && <p className="mt-4 text-sm text-slate-600">{locale === "pt-BR" ? "Reembolso enviado ao meio de pagamento original. O prazo para aparecer depende do banco ou emissor." : "The refund was sent to the original payment method. Your bank or card issuer determines when it appears."}</p>}
+
       <div className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
-        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Pagamento" : "Payment"}</span><strong>{order.payment?.status || "pending"}</strong></div>
-        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Entrega" : "Delivery"}</span><strong>{order.shipment?.status || order.fulfillmentMethod}</strong>{riderName && <p className="mt-1 text-xs text-slate-500">{locale === "pt-BR" ? "Entregador" : "Rider"}: {riderName}</p>}</div>
-        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Proteção" : "Protection"}</span><strong>{order.settlement?.status || "pending"}</strong></div>
+        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Pagamento" : "Payment"}</span><strong>{order.payment?.status || (unpaidCancelled ? "cancelled" : "pending")}</strong></div>
+        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Entrega" : "Delivery"}</span><strong>{unpaidCancelled ? (locale === "pt-BR" ? "Não iniciado" : "Not started") : (order.shipment?.status || order.fulfillmentMethod)}</strong>{riderName && <p className="mt-1 text-xs text-slate-500">{locale === "pt-BR" ? "Entregador" : "Rider"}: {riderName}</p>}</div>
+        <div><span className="block text-xs font-bold text-slate-400">{locale === "pt-BR" ? "Proteção" : "Protection"}</span><strong>{unpaidCancelled ? (locale === "pt-BR" ? "Não iniciado" : "Not started") : (order.settlement?.status || "pending")}</strong></div>
       </div>
 
-      {order.payment?.method === "pix" && order.payment.status === "pending" && pixCode && (
+      {pendingPayment && order.payment?.method === "pix" && pixCode && !checkoutWindowEnded && (
         <div className="mt-4 space-y-2 text-sm">
           <div className="flex items-center gap-2 font-black"><QrCode className="size-5" /> {locale === "pt-BR" ? "Pix pendente" : "Pending Pix payment"}</div>
           {pixQrUrl && <div className="relative mx-auto mt-4 size-44 overflow-hidden rounded-xl bg-white"><Image src={pixQrUrl} alt="Pix QR code" fill className="object-contain p-2" unoptimized /></div>}
@@ -114,7 +176,7 @@ function OrderCard({ order }: { order: CommerceOrder }) {
         )}
       </div>
 
-      {confirm.isError && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{confirm.error instanceof Error ? confirm.error.message : (locale === "pt-BR" ? "Não foi possível confirmar o recebimento." : "Receipt confirmation failed.")}</p>}
+      {confirm.isError && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{userFacingError(confirm.error, locale, locale === "pt-BR" ? "Não foi possível confirmar o recebimento." : "Receipt confirmation failed.")}</p>}
 
       {problemOpen && (
         <div className="mt-4 space-y-3 rounded-2xl border border-red-100 bg-red-50/50 p-4">
@@ -128,7 +190,7 @@ function OrderCard({ order }: { order: CommerceOrder }) {
             </select>
           </label>
           <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={locale === "pt-BR" ? "Descreva o problema" : "Describe the problem"} />
-          {dispute.isError && <p className="rounded-xl bg-red-100 p-3 text-sm text-red-800">{dispute.error instanceof Error ? dispute.error.message : (locale === "pt-BR" ? "Não foi possível abrir a disputa." : "The dispute could not be opened.")}</p>}
+          {dispute.isError && <p className="rounded-xl bg-red-100 p-3 text-sm text-red-800">{userFacingError(dispute.error, locale, locale === "pt-BR" ? "Não foi possível abrir a disputa." : "The dispute could not be opened.")}</p>}
           <Button variant="destructive" onClick={() => dispute.mutate()} disabled={dispute.isPending || !description.trim()}>{locale === "pt-BR" ? "Abrir disputa" : "Open dispute"}</Button>
         </div>
       )}
@@ -138,8 +200,9 @@ function OrderCard({ order }: { order: CommerceOrder }) {
 
 export default function OrdersPage() {
   const { locale } = useLocale();
-  const query = useInfiniteQuery({
+  const query = useInfiniteQuery<CommerceOrder[], Error, InfiniteData<CommerceOrder[]>, string[], number>({
     queryKey: ["my-commerce-orders"],
+    refetchInterval: (query) => query.state.data?.pages.flat().some((order) => order.status === "pending_payment") ? 15_000 : false,
     initialPageParam: 0,
     queryFn: ({ pageParam }) => commerceService.getMyOrders(pageParam, PAGE_SIZE),
     getNextPageParam: (lastPage, pages) => lastPage.length === PAGE_SIZE ? pages.length * PAGE_SIZE : undefined,
