@@ -78,15 +78,6 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
     getNextPageParam: (page, pages) => page.length === 50 ? pages.length * 50 : undefined,
   });
   const conversations = { ...conversationPages, data: [...new Map(conversationPages.data?.pages.flat().map((item) => [item.id, item])).values()] };
-  // Conversations are listing-specific, but contacts are people. Keep each
-  // product thread distinct while displaying all threads under one account.
-  const conversationsByContact = new Map<string, typeof conversations.data>();
-  for (const conversation of conversations.data) {
-    const contactId = conversation.participant.id;
-    const existing = conversationsByContact.get(contactId) ?? [];
-    existing.push(conversation);
-    conversationsByContact.set(contactId, existing);
-  }
   // The backend keeps one thread per listing. Present those threads under one
   // person so the same seller is not mistaken for multiple accounts.
   const conversationGroups = [...conversations.data.reduce((groups, conversation) => {
