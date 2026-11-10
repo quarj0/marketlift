@@ -65,7 +65,6 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
 
   const [selectedId, setSelectedId] = useState(initialId ?? "");
   const [text, setText] = useState("");
-  const [blocked, setBlocked] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
   const [attachment, setAttachment] = useState<SelectedAttachment | null>(null);
@@ -86,6 +85,7 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
     enabled: Boolean(activeId) && !conversations.data.some((item) => item.id === activeId),
   });
   const current = conversations.data.find((conversation) => conversation.id === activeId) ?? selectedConversation.data;
+  const blocked = Boolean(current?.blocked);
   const messagePages = useInfiniteQuery({
     queryKey: ["messages", activeId, "pages"],
     initialPageParam: undefined as { createdAt: string; id: string } | undefined,
@@ -170,6 +170,16 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
 
     setSelectedId(conversationId);
   }
+
+  const blockUser = useMutation({
+    mutationFn: (nextBlocked: boolean) => messagingService.setBlocked(activeId, nextBlocked),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+        queryClient.invalidateQueries({ queryKey: ["conversation", activeId] }),
+      ]);
+    },
+  });
 
   const send = useMutation({
     mutationFn: () =>
@@ -377,8 +387,9 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
 
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem
+                    disabled={blockUser.isPending}
                     onSelect={() => {
-                      setBlocked((value) => !value);
+                      blockUser.mutate(!blocked);
                     }}
                     className={
                       blocked
@@ -686,6 +697,12 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
               <p className="mt-1.5 pl-1 text-[10px] text-slate-400">
                 {t("messages.fileHint")}
               </p>
+
+              {blockUser.isError && (
+                <p role="alert" className="mt-3 text-xs text-rose-700">
+                  {userFacingError(blockUser.error, locale, "Unable to update the block status.")}
+                </p>
+              )}
 
               {blocked && (
                 <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
