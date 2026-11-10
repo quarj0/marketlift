@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api-client';
+import { apiRequest, graphqlRequest } from '@/lib/api-client';
 import {
   mapConversation,
   mapMessage,
@@ -41,6 +41,7 @@ function mapMessagingConversation(raw: MessagingApiConversation) {
   const mapped = mapConversation(raw);
   return {
     ...mapped,
+    blocked: Boolean(raw.blocked),
     participant: {
       ...mapped.participant,
       phone: raw.participant.phone?.trim() || undefined,
@@ -109,6 +110,17 @@ export const messagingService = {
       },
     );
     return mapMessage(data);
+  },
+
+  async setBlocked(id: string, blocked: boolean) {
+    const mutation = blocked ? 'blockConversationUser' : 'unblockConversationUser';
+    const data = await graphqlRequest<Record<string, { id: string; blocked: boolean }>>(
+      `mutation UpdateConversationBlock($conversationId: ID!) {
+        ${mutation}(conversationId: $conversationId) { id blocked }
+      }`,
+      { conversationId: id },
+    );
+    return Boolean(data[mutation]?.blocked);
   },
 
   async markRead(id: string) {
