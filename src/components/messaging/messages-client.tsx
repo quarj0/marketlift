@@ -65,7 +65,6 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
 
   const [selectedId, setSelectedId] = useState(initialId ?? "");
   const [text, setText] = useState("");
-  const [blocked, setBlocked] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
   const [attachment, setAttachment] = useState<SelectedAttachment | null>(null);
@@ -79,6 +78,15 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
     getNextPageParam: (page, pages) => page.length === 50 ? pages.length * 50 : undefined,
   });
   const conversations = { ...conversationPages, data: [...new Map(conversationPages.data?.pages.flat().map((item) => [item.id, item])).values()] };
+  // The backend keeps one thread per listing. Present those threads under one
+  // person so the same seller is not mistaken for multiple accounts.
+  const conversationGroups = [...conversations.data.reduce((groups, conversation) => {
+    const personId = conversation.participant.id;
+    const existing = groups.get(personId);
+    if (existing) existing.push(conversation);
+    else groups.set(personId, [conversation]);
+    return groups;
+  }, new Map<string, typeof conversations.data>()).values()];
   const activeId = selectedId || conversations.data?.[0]?.id || "";
   const selectedConversation = useQuery({
     queryKey: ["conversation", activeId],
@@ -86,6 +94,7 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
     enabled: Boolean(activeId) && !conversations.data.some((item) => item.id === activeId),
   });
   const current = conversations.data.find((conversation) => conversation.id === activeId) ?? selectedConversation.data;
+  const blocked = Boolean(current?.blocked);
   const messagePages = useInfiniteQuery({
     queryKey: ["messages", activeId, "pages"],
     initialPageParam: undefined as { createdAt: string; id: string } | undefined,
@@ -171,6 +180,16 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
     setSelectedId(conversationId);
   }
 
+  const blockUser = useMutation({
+    mutationFn: (nextBlocked: boolean) => messagingService.setBlocked(activeId, nextBlocked),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+        queryClient.invalidateQueries({ queryKey: ["conversation", activeId] }),
+      ]);
+    },
+  });
+
   const send = useMutation({
     mutationFn: () =>
       messagingService.sendMessage(activeId, {
@@ -247,69 +266,52 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
         </div>
 
         <div className="divide-y">
-          {(conversations.data ?? []).map((conversation) => (
-            <button
-              key={conversation.id}
-              type="button"
-              onClick={() => changeConversation(conversation.id)}
-              aria-pressed={activeId === conversation.id}
-              className={`w-full p-4 text-left transition ${
-                activeId === conversation.id
-                  ? "bg-slate-100/60"
-                  : "hover:bg-slate-50"
-              }`}
-            >
-              <div className="flex gap-3">
-                <Image
-                  src={conversation.participant.avatar}
-                  width={44}
-                  height={44}
-                  unoptimized
-                  className="size-11 shrink-0 rounded-full object-cover"
-                  alt={t("messages.avatar", {
-                    name: conversation.participant.name,
-                  })}
-                />
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex justify-between gap-2">
-                    <p className="truncate text-sm font-black">
-                      {conversation.participant.name}
+          {conversationGroups.map((group) => {
+            const person = group[0].participant;
+            const unread = group.reduce((total, thread) => total + thread.unread, 0);
+            return (
+              <div key={person.id} className="px-3 py-3">
+                <div className="flex min-w-0 items-center gap-3 px-1 pb-2">
+                  <Image
+                    src={person.avatar}
+                    width={40}
+                    height={40}
+                    unoptimized
+                    className="size-10 shrink-0 rounded-full object-cover"
+                    alt={t("messages.avatar", { name: person.name })}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-black">{person.name}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {group.length === 1 ? (locale === "pt-BR" ? "1 anúncio" : "1 listing") : (locale === "pt-BR" ? `${group.length} anúncios` : `${group.length} listings`)}
                     </p>
-
-                    <span className="shrink-0 text-[11px] text-slate-400">
-                      {formatConversationTimestamp(
-                        conversation.lastMessageAt,
-                        locale,
-                      )}
-                    </span>
                   </div>
-
-                  <p className="mt-1 truncate text-xs text-slate-500">
-                    {conversation.lastMessage === "📷 Photo"
-                      ? tr(conversation.lastMessage)
-                      : conversation.lastMessage}
-                  </p>
-
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    {conversation.listing ? (
-                      <span className="min-w-0 truncate text-[11px] font-semibold text-slate-400">
-                        {conversation.listing.title}
-                      </span>
-                    ) : (
-                      <span />
-                    )}
-
-                    {conversation.unread > 0 && (
-                      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-700 text-[10px] font-black text-white">
-                        {conversation.unread}
-                      </span>
-                    )}
-                  </div>
+                  {unread > 0 && (
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-700 text-[10px] font-black text-white">{unread}</span>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  {group.map((conversation) => (
+                    <button
+                      key={conversation.id}
+                      type="button"
+                      onClick={() => changeConversation(conversation.id)}
+                      aria-pressed={conversation.id === activeId}
+                      className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition ${
+                        conversation.id === activeId
+                          ? "bg-slate-100 font-semibold text-slate-900"
+                          : "text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{conversation.listing?.title || (locale === "pt-BR" ? "Conversa" : "Conversation")}</span>
+                      {conversation.unread > 0 && <span className="size-2 shrink-0 rounded-full bg-blue-600" aria-label={locale === "pt-BR" ? "Mensagens não lidas" : "Unread messages"} />}
+                      {conversation.lastMessageAt && <span className="shrink-0 text-[10px] text-slate-400">{formatConversationTimestamp(conversation.lastMessageAt, locale)}</span>}
+                    </button>
+                  ))}
                 </div>
               </div>
-            </button>
-          ))}
+            );
+          })}
         </div>
         {conversationPages.hasNextPage && <Button className="m-3" variant="outline" disabled={conversationPages.isFetchingNextPage} onClick={() => void conversationPages.fetchNextPage()}>{locale === "pt-BR" ? "Mais conversas" : "More conversations"}</Button>}
         {conversationPages.isFetchNextPageError && <p role="alert" className="p-3 text-sm text-rose-700">{t("messages.loadError")}</p>}
@@ -377,8 +379,9 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
 
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem
+                    disabled={blockUser.isPending}
                     onSelect={() => {
-                      setBlocked((value) => !value);
+                      blockUser.mutate(!blocked);
                     }}
                     className={
                       blocked
@@ -686,6 +689,12 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
               <p className="mt-1.5 pl-1 text-[10px] text-slate-400">
                 {t("messages.fileHint")}
               </p>
+
+              {blockUser.isError && (
+                <p role="alert" className="mt-3 text-xs text-rose-700">
+                  {userFacingError(blockUser.error, locale, "Unable to update the block status.")}
+                </p>
+              )}
 
               {blocked && (
                 <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
