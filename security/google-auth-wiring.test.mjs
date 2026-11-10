@@ -29,6 +29,16 @@ test("Google sign-in uses the backend authorization flow and CSRF", () => {
   assert.match(component, /authService\.startGoogle\(/);
   assert.match(component, /safeAuthReturnTo\(/);
   assert.match(component, /url\.hostname\s*!==\s*["']accounts\.google\.com["']/);
-  assert.match(service, /["']\/api\/v1\/auth\/google\/start\/["']/);
-  assert.match(service, /csrf:\s*true/);
+
+  // Inspect the startGoogle request itself. An unrelated auth method must
+  // never satisfy the method, payload, or CSRF assertions.
+  const startGoogle = service.match(
+    /async\s+startGoogle\s*\([^]*?\)\s*\{([^]*?)\n\s{2}\},/,
+  )?.[1];
+  assert.ok(startGoogle, "startGoogle implementation is missing");
+  assert.match(
+    startGoogle,
+    /apiRequest<\{\s*authorizationUrl:\s*string\s*\}>\(\s*["']\/api\/v1\/auth\/google\/start\/["']\s*,\s*\{\s*method:\s*["']POST["']\s*,\s*json:\s*input\s*,\s*csrf:\s*true\s*,?\s*\}\s*\)/,
+    "startGoogle must submit the registration payload with POST and CSRF",
+  );
 });
