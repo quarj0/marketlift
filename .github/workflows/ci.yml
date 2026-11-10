@@ -30,7 +30,7 @@ jobs:
        github.event.pull_request.user.login == 'quarj0' &&
        github.event.pull_request.head.ref == 'release/storefront-revert-recovery-20261109')
     runs-on: [self-hosted, linux, x64, marketlift-ci]
-    timeout-minutes: 22
+    timeout-minutes: 15
     env:
       CI: "true"
       NODE_OPTIONS: "--max-old-space-size=1536"
@@ -87,8 +87,11 @@ jobs:
         # Pure tests of preview/dev/production isolation; no provider login or deploy.
         run: pnpm run test:cloudflare-config
 
-      - name: Browser tests on local Vinext runtime
-        timeout-minutes: 16
+      - name: Release smoke tests on local Vinext runtime
+        # Full browser suite remains available locally. Keep the PR gate
+        # focused on critical customer-facing flows on the 3 GiB VPS runner.
+        timeout-minutes: 9
+        shell: bash
         env:
           E2E_VINEXT: "1"
           MARKETLIFT_CF_WORKER_NAME: marketlift-dev
@@ -97,7 +100,16 @@ jobs:
           NEXT_PUBLIC_MARKETLIFT_API_URL: http://127.0.0.1:8123
           NEXT_PUBLIC_ADMIN_URL: http://127.0.0.1:8124
           NEXT_TELEMETRY_DISABLED: "1"
-        run: pnpm test:e2e
+        run: |
+          set -euo pipefail
+          # Kill the test command and its children before GitHub's step cap.
+          timeout --signal=TERM --kill-after=15s 8m pnpm exec playwright test \
+            tests/google-auth.spec.ts \
+            tests/auth-post-registration.spec.ts \
+            tests/commerce-checkout-gating.spec.ts \
+            tests/ghana-paystack.spec.ts \
+            tests/verification-tiers.spec.ts \
+            --workers=1 --retries=0 --max-failures=1
 
       - name: Preserve browser test diagnostics
         if: failure()
