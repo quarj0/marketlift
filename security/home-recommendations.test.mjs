@@ -7,6 +7,7 @@ const interest = readFileSync("src/lib/browsing-interests.ts", "utf8");
 const recommendations = readFileSync("src/services/home-recommendations.service.ts", "utf8");
 const results = readFileSync("src/components/search/search-results-client.tsx", "utf8");
 const details = readFileSync("src/components/listings/listing-details-client.tsx", "utf8");
+const savedHook = readFileSync("src/hooks/use-saved-listing-action.ts", "utf8");
 
 test("homepage removes the feature strip and displays suggestions only before categories", () => {
   assert.doesNotMatch(home, /home\.signalVerified|home\.signalLocation|home\.signalReporting|home\.signalCommerce/);
@@ -42,4 +43,10 @@ test("recommendations are market-scoped and fail back to categories", () => {
   assert.match(recommendations, /if \(!interests\.length\) return \[\]/);
   assert.match(recommendations, /Promise\.allSettled\(/);
   assert.match(recommendations, /!exclusions\.has\(listing\.id\)/);
+});
+
+test("new searches, views and saved items refresh the homepage recommendations", () => {
+  for (const source of [results, details, savedHook]) {
+    assert.match(source, /invalidateQueries\(\{ queryKey: \["marketplace", "recommendations"\] \}\)/);
+  }
 });
