@@ -78,6 +78,15 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
     getNextPageParam: (page, pages) => page.length === 50 ? pages.length * 50 : undefined,
   });
   const conversations = { ...conversationPages, data: [...new Map(conversationPages.data?.pages.flat().map((item) => [item.id, item])).values()] };
+  // Conversations are listing-specific, but contacts are people. Keep each
+  // product thread distinct while displaying all threads under one account.
+  const conversationsByContact = new Map<string, typeof conversations.data>();
+  for (const conversation of conversations.data) {
+    const contactId = conversation.participant.id;
+    const existing = conversationsByContact.get(contactId) ?? [];
+    existing.push(conversation);
+    conversationsByContact.set(contactId, existing);
+  }
   const activeId = selectedId || conversations.data?.[0]?.id || "";
   const selectedConversation = useQuery({
     queryKey: ["conversation", activeId],
@@ -257,69 +266,69 @@ export function MessagesClient({ initialId }: { initialId?: string }) {
         </div>
 
         <div className="divide-y">
-          {(conversations.data ?? []).map((conversation) => (
-            <button
-              key={conversation.id}
-              type="button"
-              onClick={() => changeConversation(conversation.id)}
-              aria-pressed={activeId === conversation.id}
-              className={`w-full p-4 text-left transition ${
-                activeId === conversation.id
-                  ? "bg-slate-100/60"
-                  : "hover:bg-slate-50"
-              }`}
-            >
-              <div className="flex gap-3">
-                <Image
-                  src={conversation.participant.avatar}
-                  width={44}
-                  height={44}
-                  unoptimized
-                  className="size-11 shrink-0 rounded-full object-cover"
-                  alt={t("messages.avatar", {
-                    name: conversation.participant.name,
-                  })}
-                />
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex justify-between gap-2">
-                    <p className="truncate text-sm font-black">
-                      {conversation.participant.name}
+          {[...conversationsByContact.entries()].map(([contactId, threads]) => {
+            const contact = threads[0].participant;
+            const contactBlocked = threads.some((thread) => thread.blocked);
+            return (
+              <div key={contactId}>
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <Image
+                    src={contact.avatar}
+                    width={40}
+                    height={40}
+                    unoptimized
+                    className="size-10 shrink-0 rounded-full object-cover"
+                    alt={t("messages.avatar", { name: contact.name })}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-black">{contact.name}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {threads.length === 1
+                        ? locale === "pt-BR" ? "1 conversa sobre anúncio" : "1 listing conversation"
+                        : locale === "pt-BR" ? `${threads.length} conversas sobre anúncios` : `${threads.length} listing conversations`}
                     </p>
-
-                    <span className="shrink-0 text-[11px] text-slate-400">
-                      {formatConversationTimestamp(
-                        conversation.lastMessageAt,
-                        locale,
-                      )}
+                  </div>
+                  {contactBlocked && (
+                    <span className="shrink-0 rounded-full bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700">
+                      {locale === "pt-BR" ? "Bloqueado" : "Blocked"}
                     </span>
-                  </div>
-
-                  <p className="mt-1 truncate text-xs text-slate-500">
-                    {conversation.lastMessage === "📷 Photo"
-                      ? tr(conversation.lastMessage)
-                      : conversation.lastMessage}
-                  </p>
-
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    {conversation.listing ? (
-                      <span className="min-w-0 truncate text-[11px] font-semibold text-slate-400">
-                        {conversation.listing.title}
-                      </span>
-                    ) : (
-                      <span />
-                    )}
-
-                    {conversation.unread > 0 && (
-                      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-700 text-[10px] font-black text-white">
-                        {conversation.unread}
-                      </span>
-                    )}
-                  </div>
+                  )}
+                </div>
+                <div className="divide-y divide-slate-100 border-t border-slate-100">
+                  {threads.map((conversation) => (
+                    <button
+                      key={conversation.id}
+                      type="button"
+                      onClick={() => changeConversation(conversation.id)}
+                      aria-pressed={activeId === conversation.id}
+                      className={`w-full px-4 py-3 pl-7 text-left transition ${activeId === conversation.id ? "bg-slate-100/60" : "hover:bg-slate-50"}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="min-w-0 truncate text-xs font-bold text-slate-800">
+                          {conversation.listing?.title || (locale === "pt-BR" ? "Conversa" : "Conversation")}
+                        </p>
+                        {conversation.unread > 0 && (
+                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-700 text-[10px] font-black text-white">
+                            {conversation.unread}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 flex justify-between gap-2">
+                        <p className="min-w-0 truncate text-xs text-slate-500">
+                          {conversation.lastMessage === "📷 Photo"
+                            ? tr(conversation.lastMessage)
+                            : conversation.lastMessage}
+                        </p>
+                        <span className="shrink-0 text-[11px] text-slate-400">
+                          {formatConversationTimestamp(conversation.lastMessageAt, locale)}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
                 </div>
               </div>
-            </button>
-          ))}
+            );
+          })}
         </div>
         {conversationPages.hasNextPage && <Button className="m-3" variant="outline" disabled={conversationPages.isFetchingNextPage} onClick={() => void conversationPages.fetchNextPage()}>{locale === "pt-BR" ? "Mais conversas" : "More conversations"}</Button>}
         {conversationPages.isFetchNextPageError && <p role="alert" className="p-3 text-sm text-rose-700">{t("messages.loadError")}</p>}
