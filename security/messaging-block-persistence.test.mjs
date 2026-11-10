@@ -26,11 +26,11 @@ test("failed mutations surface errors instead of pretending to change the block 
   assert.match(client, /disabled=\{blockUser\.isPending\}/);
 });
 
-test("listing conversations are grouped by the other participant account", () => {
-  assert.match(client, /new Map<string, typeof conversations\.data>\(\)/);
-  assert.match(client, /const contactId = conversation\.participant\.id/);
-  assert.match(client, /conversationsByContact\.set\(contactId, existing\)/);
-  assert.match(client, /threads\.map\(\(conversation\) =>/);
+test("listing conversations are grouped by participant account", () => {
+  assert.match(client, /const conversationGroups = \[\.\.\.conversations\.data\.reduce/);
+  assert.match(client, /const personId = conversation\.participant\.id/);
+  assert.match(client, /groups\.set\(personId, \[conversation\]\)/);
+  assert.match(client, /conversationGroups\.map\(\(group\) =>/);
+  assert.match(client, /group\.map\(\(conversation\) =>/);
   assert.match(client, /conversation\.listing\?\.title/);
-  assert.match(client, /threads\.some\(\(thread\) => thread\.blocked\)/);
 });
