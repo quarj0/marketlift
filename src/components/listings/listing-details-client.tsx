@@ -95,7 +95,8 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
       listingId: listing.id,
       category: listing.category,
     });
-  }, [hydrated, listing?.id, listing?.category, listing?.location.countryCode, market.code, user?.id]);
+    void queryClient.invalidateQueries({ queryKey: ["marketplace", "recommendations"] });
+  }, [hydrated, listing?.id, listing?.category, listing?.location.countryCode, market.code, user?.id, queryClient]);
 
 
   useEffect(() => {
