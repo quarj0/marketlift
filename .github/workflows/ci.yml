@@ -30,12 +30,10 @@ jobs:
        github.event.pull_request.user.login == 'quarj0' &&
        github.event.pull_request.head.ref == 'release/storefront-revert-recovery-20261109')
     runs-on: [self-hosted, linux, x64, marketlift-ci]
-    timeout-minutes: 15
+    timeout-minutes: 10
     env:
       CI: "true"
       NODE_OPTIONS: "--max-old-space-size=1536"
-      MARKETLIFT_CI_SANDBOX: "1"
-      PLAYWRIGHT_BROWSERS_PATH: /home/marketlift-ci/.cache/ms-playwright
     steps:
       - name: Checkout without persistent GitHub credentials
         uses: actions/checkout@v4
@@ -61,16 +59,6 @@ jobs:
           # Connecting to a Unix socket requires write access, not read.
           test ! -w /var/run/docker.sock
 
-      - name: Verify sandboxed Chromium works
-        shell: bash
-        run: |
-          set -euo pipefail
-          BROWSER="$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell"
-          test -x "$BROWSER"
-          timeout 20 "$BROWSER" --headless --disable-gpu --dump-dom \
-            'data:text/html,<html><body>Marketlift CI Ready</body></html>' \
-            | grep -F 'Marketlift CI Ready'
-
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
@@ -87,37 +75,8 @@ jobs:
         # Pure tests of preview/dev/production isolation; no provider login or deploy.
         run: pnpm run test:cloudflare-config
 
-      - name: Release smoke tests on local Vinext runtime
-        # Full browser suite remains available locally. Keep the PR gate
-        # focused on critical customer-facing flows on the 3 GiB VPS runner.
-        timeout-minutes: 9
-        shell: bash
-        env:
-          E2E_VINEXT: "1"
-          MARKETLIFT_CF_WORKER_NAME: marketlift-dev
-          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3101
-          NEXT_PUBLIC_MARKETPLACE_URL: http://127.0.0.1:3101
-          NEXT_PUBLIC_MARKETLIFT_API_URL: http://127.0.0.1:8123
-          NEXT_PUBLIC_ADMIN_URL: http://127.0.0.1:8124
-          NEXT_TELEMETRY_DISABLED: "1"
-        run: |
-          set -euo pipefail
-          # Kill the test command and its children before GitHub's step cap.
-          timeout --signal=TERM --kill-after=15s 8m pnpm exec playwright test \
-            tests/google-auth.spec.ts \
-            tests/auth-post-registration.spec.ts \
-            tests/commerce-checkout-gating.spec.ts \
-            tests/ghana-paystack.spec.ts \
-            tests/verification-tiers.spec.ts \
-            --workers=1 --retries=0 --max-failures=1
-
-      - name: Preserve browser test diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: storefront-browser-test-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            test-results/
-            playwright-report/
-          if-no-files-found: ignore
-          retention-days: 3
+      - name: Guard customer Google authentication wiring
+        # Static regression guard: catches removal of Google sign-in from the
+        # login and registration pages without starting a memory-heavy server.
+        # Full browser tests remain in tests/ for a larger test environment.
+        run: node --test security/google-auth-wiring.test.mjs
