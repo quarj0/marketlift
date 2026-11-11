@@ -5,9 +5,9 @@ import { userFacingError } from '@/lib/api-error-messages';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuth } from '@/providers/auth-provider';
 import { useForm, useWatch } from 'react-hook-form';
+import { zod4FormResolver } from '@/lib/zod4-form-resolver';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -224,7 +224,7 @@ export default function NewListingPage() {
   const [attributeErrors, setAttributeErrors] = useState<CategoryFieldErrors>({});
 
   const form = useForm<Form>({
-    resolver: zodResolver(schema),
+    resolver: zod4FormResolver<Form>(schema),
     defaultValues,
   });
 

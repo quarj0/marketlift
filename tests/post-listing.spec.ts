@@ -20,6 +20,41 @@ async function setupPosting(page: Page, goods = false) {
   return submissions;
 }
 
+test('listing steps show Zod 4 field errors without throwing or validating future steps', async ({ page }) => {
+  await setupPosting(page);
+  const uncaughtValidation: string[] = [];
+  page.on('pageerror', error => {
+    if (/ZodError/.test(error.message)) uncaughtValidation.push(error.message);
+  });
+
+  await page.goto('/selling/listings/new');
+  await page.locator('input[name="title"]').fill('TEST two-step validation check');
+  await page.getByRole('button', { name: /Selecione a categoria|Choose a category/ }).click();
+  await page.locator('#marketlift-category-options').getByRole('button', { name: /Serviços|Services/ }).click();
+  await page.getByRole('button', { name: /Selecionar localização|Select location/ }).click();
+  const location = page.locator('#marketlift-post-location-fields');
+  await location.getByLabel(/Estado|State/, { exact: true }).selectOption('SP');
+  await location.getByLabel(/Cidade|City/, { exact: true }).fill('São Paulo');
+  await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
+
+  const next = page.getByRole('button', { name: /Continuar|Continue/, exact: true });
+  await expect(next).toBeEnabled();
+  await next.click();
+  const description = page.locator('textarea[name="description"]');
+  await expect(description).toBeVisible();
+  expect(uncaughtValidation).toEqual([]);
+
+  // Description belongs to the details stage, not the initial item/location stage.
+  await next.click();
+  await expect(description.locator('xpath=..').locator('span.text-red-600')).toBeVisible();
+  expect(uncaughtValidation).toEqual([]);
+
+  await description.fill('TEST ONLY: listing description is long enough to proceed to review.');
+  await next.click();
+  await expect(page.getByText('TEST two-step validation check', { exact: true })).toBeVisible();
+  expect(uncaughtValidation).toEqual([]);
+});
+
 test('seller can complete and submit a service listing from the posting form', async ({ page }) => {
   const submissions = await setupPosting(page);
   await page.goto('/selling/listings/new');
