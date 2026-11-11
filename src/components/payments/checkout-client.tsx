@@ -87,7 +87,7 @@ export function CheckoutClient() {
   const currency = plan?.currency || sellerMarket.currency;
   // A timed-out Stripe request may leave a pending payment without a checkout
   // URL. Only an explicit user action can retry it using the saved payment.
-  const needsCheckoutRetry = sellerMarket.paymentProvider === 'stripe' && payment?.status === 'pending' && !securePaymentUrl(payment.checkoutData?.authorization_url);
+  const needsCheckoutRetry = sellerMarket.paymentProvider === 'stripe' && payment?.status === 'pending' && !payment.providerOrderId && !securePaymentUrl(payment.checkoutData?.authorization_url);
 
   async function pay() {
     if ((sellerMarket.paymentProvider === 'stripe' && !renewalConsent) || !plan || !method || !allowedMethods.length || status === 'pending' || (payment?.status === 'pending' && !needsCheckoutRetry)) return;
