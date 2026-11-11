@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditCard, ReceiptText } from "lucide-react";
 
@@ -77,7 +78,16 @@ export default function PaymentsPage() {
                         <div className="col-span-2 flex items-center justify-between border-t pt-3 text-left sm:col-span-1 sm:block sm:border-0 sm:pt-0 sm:text-right">
                           <p className="font-black">{formatMoney(payment.amount, payment.currency)}</p>
                           <span className="text-xs font-black uppercase text-brand-700">{t(`selling.payments.status.${payment.status}`)}</span>
-                          {payment.status === "pending" && <Button size="sm" variant="outline" className="ml-2" disabled={refresh.isPending} onClick={() => refresh.mutate(payment.id)}>{locale === "pt-BR" ? "Atualizar" : "Refresh"}</Button>}
+                          {payment.status === "pending" && (
+                            <div className="mt-2 flex flex-wrap justify-end gap-2">
+                              <Button size="sm" variant="outline" disabled={refresh.isPending} onClick={() => refresh.mutate(payment.id)}>{locale === "pt-BR" ? "Atualizar" : "Refresh"}</Button>
+                              {payment.provider === "stripe" && payment.purpose === "subscription" && payment.planId && payment.billingCycle && (
+                                <Button size="sm" asChild>
+                                  <Link href={`/selling/checkout?plan=${encodeURIComponent(payment.planId)}&cycle=${encodeURIComponent(payment.billingCycle)}&payment=${encodeURIComponent(payment.id)}`}>{locale === "pt-BR" ? "Continuar checkout" : "Continue checkout"}</Link>
+                                </Button>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </article>
                     ))}
