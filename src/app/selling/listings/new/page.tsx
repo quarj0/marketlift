@@ -227,7 +227,7 @@ export default function NewListingPage() {
     // reliably, leaving rejected validation promises during step navigation.
     resolver: async (formValues) => {
       const parsed = await schema.safeParseAsync(formValues);
-      if (parsed.success) return { values: parsed.data, errors: {} };
+      if (parsed.success) return { values: { ...formValues, ...parsed.data }, errors: {} };
 
       const errors: Record<string, { type: string; message: string }> = {};
       for (const issue of parsed.error.issues) {
