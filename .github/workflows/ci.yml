@@ -85,6 +85,11 @@ jobs:
         # Pure tests of preview/dev/production isolation; no provider login or deploy.
         run: pnpm run test:cloudflare-config
 
+      - name: Verify listing wizard step progression
+        env:
+          E2E_VINEXT: "1"
+        run: timeout --signal=TERM --kill-after=15s 4m pnpm exec playwright test tests/post-listing.spec.ts --grep "listing steps show Zod 4" --workers=1 --retries=0 --max-failures=1
+
       - name: Guard customer Google authentication wiring
         # Static regression guard: catches removal of Google sign-in from the
         # login and registration pages without starting a memory-heavy server.
