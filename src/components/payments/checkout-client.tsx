@@ -85,6 +85,8 @@ export function CheckoutClient() {
   }, [storageKey, queryClient, searchParams, plan?.id, cycle, locale]);
   const amount = plan ? (cycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice) : 0;
   const currency = plan?.currency || sellerMarket.currency;
+  const stripePendingWithoutCheckout = sellerMarket.paymentProvider === 'stripe' &&
+    payment?.status === 'pending' && !securePaymentUrl(payment.checkoutData?.authorization_url);
 
 
   async function pay() {
@@ -111,6 +113,45 @@ export function CheckoutClient() {
       } else {
         setStatus('idle');
       }
+    } catch (reason) {
+      setFailureReason(userFacingError(reason, locale, t('payments.checkout.failed')));
+      setStatus('failed');
+    }
+  }
+
+  async function retryPendingStripeCheckout() {
+    if (!plan || !payment || payment.status !== 'pending' || sellerMarket.paymentProvider !== 'stripe' || status === 'pending') return;
+    setFailureReason('');
+    setStatus('pending');
+    try {
+      // An explicit seller action: the backend reuses this seller's existing
+      // pending subscription attempt and its original Stripe idempotency key.
+      paymentAttemptKey.current ||= crypto.randomUUID();
+      const recovered = await paymentService.createSubscriptionPayment({
+        planId: plan.id,
+        billingCycle: cycle,
+        method: payment.method,
+        autoRenewConsent: true,
+        idempotencyKey: paymentAttemptKey.current,
+      });
+      setPayment(recovered);
+      if (recovered.status === 'paid') {
+        if (storageKey) sessionStorage.removeItem(storageKey);
+        await queryClient.invalidateQueries({ queryKey: ['seller-subscription'] });
+        setStatus('paid');
+        return;
+      }
+      const authorizationUrl = securePaymentUrl(recovered.checkoutData?.authorization_url);
+      if (authorizationUrl) {
+        if (storageKey) sessionStorage.setItem(storageKey, recovered.id);
+        window.location.assign(authorizationUrl);
+        return;
+      }
+      if (recovered.status === 'pending' && storageKey) sessionStorage.setItem(storageKey, recovered.id);
+      setFailureReason(locale === 'pt-BR'
+        ? 'O pagamento continua pendente. Verifique o status antes de tentar novamente.'
+        : 'Payment is still pending. Check its status before retrying.');
+      setStatus('idle');
     } catch (reason) {
       setFailureReason(userFacingError(reason, locale, t('payments.checkout.failed')));
       setStatus('failed');
@@ -193,7 +234,14 @@ export function CheckoutClient() {
             {status === 'pending' ? t('payments.checkout.confirming') : t('payments.checkout.pay', { amount: formatMoney(amount, currency) })}
           </Button>
         ) : payment.status === 'pending' ? (
-          <Button className="mt-6 w-full" size="lg" onClick={refreshPayment} disabled={status === 'pending'}>{t('payments.checkout.checkStatus')}</Button>
+          <div className="mt-6 space-y-3">
+            <Button className="w-full" size="lg" onClick={refreshPayment} disabled={status === 'pending'}>{t('payments.checkout.checkStatus')}</Button>
+            {stripePendingWithoutCheckout && (
+              <Button className="w-full" size="lg" variant="outline" onClick={retryPendingStripeCheckout} disabled={status === 'pending'}>
+                {locale === 'pt-BR' ? 'Tentar novamente o checkout Stripe' : 'Retry Stripe checkout'}
+              </Button>
+            )}
+          </div>
         ) : <Button className="mt-6 w-full" onClick={() => { setPayment(null); setStatus('idle'); setFailureReason(''); paymentAttemptKey.current = null; }}>{locale === 'pt-BR' ? 'Tentar novo pagamento' : 'Try a new payment'}</Button>}
       </section>
 
