@@ -45,6 +45,41 @@ test('annual subscription requires renewal consent and opens Stripe checkout', a
   expect(state.cycle()).toBe('yearly');
 });
 
+test('pending Stripe subscription resumes only after the seller explicitly retries checkout', async ({ page }) => {
+  await setup(page);
+  const pending = {
+    id: 'pay-existing', reference: 'ML-EXISTING', purpose: 'subscription',
+    method: 'card', status: 'pending', amount: 89.9, currency: 'BRL',
+    provider: 'stripe', checkoutData: {}, planId: 'pro', billingCycle: 'monthly',
+    createdAt: '2026-11-11T00:00:00Z',
+  };
+  let createCalls = 0;
+  let refreshCalls = 0;
+  await page.route('http://127.0.0.1:8123/graphql/**', (route) => {
+    const body = route.request().postDataJSON() as { query?: string };
+    if (body?.query?.includes('mutation RefreshPayment')) {
+      refreshCalls++;
+      return respond(route, { data: { refreshPayment: pending } });
+    }
+    if (body?.query?.includes('mutation CreateSubscriptionPayment')) {
+      createCalls++;
+      return respond(route, { data: { createSubscriptionPayment: {
+        ...pending, checkoutData: { authorization_url: 'https://checkout.stripe.com/c/pay/plan' },
+      } } });
+    }
+    return route.fallback();
+  });
+
+  await page.goto('/selling/checkout?plan=pro&cycle=monthly&payment=pay-existing');
+  const retry = page.getByRole('button', { name: /Tentar novamente o checkout Stripe|Retry Stripe checkout/ });
+  await expect(retry).toBeVisible();
+  expect(refreshCalls).toBeGreaterThan(0);
+  expect(createCalls).toBe(0); // Status lookup must not create a checkout.
+  await retry.click();
+  await expect(page).toHaveURL('https://checkout.stripe.com/c/pay/plan');
+  expect(createCalls).toBe(1);
+});
+
 test('Free downgrade schedules cancellation and can be undone', async ({ page }) => {
   await setup(page, true);
   await page.goto('/selling/plan');
