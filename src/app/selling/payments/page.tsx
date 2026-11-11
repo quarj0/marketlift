@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { CreditCard, ReceiptText } from "lucide-react";
 
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
@@ -9,6 +10,7 @@ import { SellerPaymentsClient } from "@/components/commerce/seller-payments-clie
 import { EmptyState, InlineError, PageLoading } from "@/components/feedback/async-states";
 import { Button } from "@/components/ui/button";
 import { userFacingError } from "@/lib/api-error-messages";
+import { securePaymentUrl } from "@/components/payments/seller-payment-instructions";
 import { paymentService } from "@/services/payment.service";
 import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
@@ -77,6 +79,13 @@ export default function PaymentsPage() {
                         <div className="col-span-2 flex items-center justify-between border-t pt-3 text-left sm:col-span-1 sm:block sm:border-0 sm:pt-0 sm:text-right">
                           <p className="font-black">{formatMoney(payment.amount, payment.currency)}</p>
                           <span className="text-xs font-black uppercase text-brand-700">{t(`selling.payments.status.${payment.status}`)}</span>
+                          {payment.status === "pending" && payment.provider === "stripe" && payment.purpose === "subscription" && payment.planId && !securePaymentUrl(payment.checkoutData?.authorization_url) && (
+                            <Button asChild size="sm" className="ml-2">
+                              <Link href={`/selling/checkout?plan=${encodeURIComponent(payment.planId)}&cycle=${encodeURIComponent(payment.billingCycle || "monthly")}&payment=${encodeURIComponent(payment.id)}`}>
+                                {locale === "pt-BR" ? "Retomar checkout" : "Resume checkout"}
+                              </Link>
+                            </Button>
+                          )}
                           {payment.status === "pending" && <Button size="sm" variant="outline" className="ml-2" disabled={refresh.isPending} onClick={() => refresh.mutate(payment.id)}>{locale === "pt-BR" ? "Atualizar" : "Refresh"}</Button>}
                         </div>
                       </article>
