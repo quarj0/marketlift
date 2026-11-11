@@ -94,3 +94,34 @@ test("older listing APIs remain usable while the backend deployment catches up",
   await expect(page.getByText(/^Destaque$|^Featured$/)).toBeVisible();
   expect(compatibleRequests).toBeGreaterThan(0);
 });
+
+test("payment history can resume a recovered checkout without another purchase", async ({ page }) => {
+  const state = await setup(page);
+  let refreshes = 0;
+  await page.route("http://127.0.0.1:8123/graphql/**", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const { query } = route.request().postDataJSON();
+    const payment = {
+      id: "payment-one", reference: "ML-PENDING", purpose: "subscription", method: "card",
+      status: "pending", amount: 39.9, currency: "BRL", provider: "stripe",
+      providerOrderId: "cs_recovered", planId: "pro", billingCycle: "monthly",
+      checkoutData: refreshes > 1 ? { authorization_url: "https://checkout.stripe.com/c/pay/cs_recovered" } : {},
+      createdAt: "2026-11-11T10:00:00Z",
+    };
+    if (query.includes("query MyPayments")) return respond(route, { data: { myPayments: [payment] } });
+    if (query.includes("mutation RefreshPayment")) {
+      refreshes++;
+      return respond(route, { data: { refreshPayment: { ...payment, checkoutData: refreshes > 1 ? { authorization_url: "https://checkout.stripe.com/c/pay/cs_recovered" } : {} } } });
+    }
+    return route.fallback();
+  });
+  await page.goto("/selling/payments");
+  const history = page.getByRole("region", { name: /Histórico de pagamentos|Payment history/ });
+  await expect(history.getByText(/Pendente|Pending/, { exact: true })).toBeVisible();
+  await expect.poll(() => refreshes).toBe(1);
+  await history.getByRole("button", { name: /Atualizar|Refresh/ }).click();
+  const resume = history.getByRole("link", { name: /Continuar pagamento|Continue payment/ });
+  await expect(resume).toHaveAttribute("href", "https://checkout.stripe.com/c/pay/cs_recovered");
+  await expect(resume).toHaveAttribute("rel", "noopener noreferrer");
+  expect(state.checkouts).toBe(0);
+});

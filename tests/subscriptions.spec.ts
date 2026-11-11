@@ -69,3 +69,54 @@ test('an invalid plan cannot start a payment', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Plano indisponível|Plan unavailable/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Pagar|Pay / })).toHaveCount(0);
 });
+
+test('checkout tolerates a provider response beyond the normal API deadline', async ({ page }) => {
+  await setup(page);
+  await page.route('http://127.0.0.1:8123/graphql/**', async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const { query } = route.request().postDataJSON();
+    if (!query.includes('mutation CreateSubscriptionPayment')) return route.fallback();
+    // A first-time checkout can make four Stripe calls. It must survive the
+    // generic API client's 15-second deadline without cancelling the attempt.
+    await new Promise(resolve => setTimeout(resolve, 16_000));
+    return respond(route, { data: { createSubscriptionPayment: {
+      id: 'pay-slow', reference: 'ML-SLOW', purpose: 'subscription', method: 'card',
+      status: 'pending', amount: 899, currency: 'BRL', provider: 'stripe',
+      checkoutData: { authorization_url: 'https://checkout.stripe.com/c/pay/slow' },
+      planId: 'pro', billingCycle: 'yearly', createdAt: '2026-11-11T00:00:00Z',
+    } } });
+  });
+  await page.goto('/selling/checkout?plan=pro&cycle=yearly');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: /Pagar|Pay / }).click();
+  await expect(page).toHaveURL('https://checkout.stripe.com/c/pay/slow', { timeout: 25_000 });
+});
+
+test('uninitialized payment history returns to explicit checkout retry without creating a session on refresh', async ({ page }) => {
+  await setup(page);
+  let checkouts = 0;
+  const pending = {
+    id: 'pay-pending', reference: 'ML-PENDING', purpose: 'subscription', method: 'card',
+    status: 'pending', amount: 899, currency: 'BRL', provider: 'stripe', providerOrderId: '',
+    checkoutData: {}, planId: 'pro', billingCycle: 'yearly', createdAt: '2026-11-11T00:00:00Z',
+  };
+  await page.route('http://127.0.0.1:8123/graphql/**', async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const { query } = route.request().postDataJSON();
+    if (query.includes('query MyPayments')) return respond(route, { data: { myPayments: [pending] } });
+    if (query.includes('mutation RefreshPayment')) return respond(route, { data: { refreshPayment: pending } });
+    if (query.includes('mutation CreateSubscriptionPayment')) checkouts++;
+    return route.fallback();
+  });
+  await page.goto('/selling/payments');
+  const history = page.getByRole('region', { name: /Histórico de pagamentos|Payment history/ });
+  await history.getByRole('button', { name: /Atualizar|Refresh/ }).click();
+  expect(checkouts).toBe(0);
+  await history.getByRole('link', { name: /Continuar pagamento|Continue payment/ }).click();
+  const retry = page.getByRole('button', { name: /Tentar abrir o checkout novamente|Retry opening checkout/ });
+  await expect(retry).toBeVisible();
+  expect(checkouts).toBe(0);
+  await retry.click();
+  await expect(page).toHaveURL('https://checkout.stripe.com/c/pay/plan');
+  expect(checkouts).toBe(1);
+});
