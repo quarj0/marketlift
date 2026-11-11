@@ -9,7 +9,7 @@ export function zod4FormResolver<TFormValues extends FieldValues>(
   return async (formValues) => {
     const parsed = await schema.safeParseAsync(formValues);
     if (parsed.success) {
-      return { values: { ...formValues, ...parsed.data } as TFormValues, errors: {} };
+      return { values: { ...formValues, ...(parsed.data as Record<string, unknown>) } as TFormValues, errors: {} };
     }
 
     const errors: Record<string, { type: string; message: string }> = {};
