@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useAuth } from '@/providers/auth-provider';
-import { useForm, useWatch, type FieldErrors } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
+import { zod4FormResolver } from '@/lib/zod4-form-resolver';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -223,21 +224,7 @@ export default function NewListingPage() {
   const [attributeErrors, setAttributeErrors] = useState<CategoryFieldErrors>({});
 
   const form = useForm<Form>({
-    // The installed v3 Zod resolver does not handle Zod 4's `issues` shape
-    // reliably, leaving rejected validation promises during step navigation.
-    resolver: async (formValues) => {
-      const parsed = await schema.safeParseAsync(formValues);
-      if (parsed.success) return { values: { ...formValues, ...parsed.data }, errors: {} };
-
-      const errors: Record<string, { type: string; message: string }> = {};
-      for (const issue of parsed.error.issues) {
-        const field = issue.path[0];
-        if (typeof field === 'string' && !errors[field]) {
-          errors[field] = { type: issue.code, message: issue.message };
-        }
-      }
-      return { values: {}, errors: errors as FieldErrors<Form> };
-    },
+    resolver: zod4FormResolver<Form>(schema),
     defaultValues,
   });
 
