@@ -84,7 +84,7 @@ export function CheckoutClient() {
     return () => { active = false; };
   }, [storageKey, queryClient, searchParams, plan?.id, cycle, locale]);
   const pendingWithoutCheckout = sellerMarket.paymentProvider === 'stripe' &&
-    payment?.status === 'pending' &&
+    payment?.status === 'pending' && !payment.providerOrderId &&
     !securePaymentUrl(payment.checkoutData?.authorization_url);
   const amount = plan ? (cycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice) : 0;
   const currency = plan?.currency || sellerMarket.currency;
@@ -95,7 +95,7 @@ export function CheckoutClient() {
     // explicitly. The backend reuses the stored payment/idempotency key.
     const resuming = Boolean(
       retryPending && sellerMarket.paymentProvider === 'stripe' &&
-      payment?.status === 'pending' && payment.planId === plan?.id &&
+      payment?.status === 'pending' && !payment.providerOrderId && payment.planId === plan?.id &&
       payment.billingCycle === cycle &&
       !securePaymentUrl(payment.checkoutData?.authorization_url),
     );
