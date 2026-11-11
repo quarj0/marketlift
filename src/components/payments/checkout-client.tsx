@@ -51,7 +51,9 @@ export function CheckoutClient() {
   const method = selectedMethod && allowedMethods.includes(selectedMethod)
     ? selectedMethod
     : allowedMethods[0];
-  const [status, setStatus] = useState<'idle' | 'pending' | 'paid' | 'failed'>('idle');
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmationDelayed, setConfirmationDelayed] = useState(false);
   const [payment, setPayment] = useState<Payment | null>(null);
   const [failureReason, setFailureReason] = useState('');
   // Browser-only reference to a pending payment, never an access token or card data.
@@ -59,104 +61,84 @@ export function CheckoutClient() {
     ? `marketlift:billing-pending:${user.id}:${plan.id}:${cycle}`
     : null;
 
+  const confirmationId = searchParams.get('payment') || payment?.id;
   useEffect(() => {
-    if (!storageKey || typeof window === 'undefined') return;
-    const paymentId = searchParams.get('payment') || sessionStorage.getItem(storageKey);
+    if (!storageKey) return;
+    let paymentId = confirmationId;
+    try { paymentId ||= sessionStorage.getItem(storageKey) || undefined; } catch { /* Storage is optional. */ }
     if (!paymentId) return;
+    const id = paymentId;
     let active = true;
-    void paymentService.refreshPayment(paymentId).then(async (recovered) => {
-      if (!active) return;
-      if (recovered.purpose !== 'subscription' || recovered.planId !== plan?.id || recovered.billingCycle !== cycle) {
-        setFailureReason(locale === 'pt-BR' ? 'Este pagamento pertence a outro plano ou período.' : 'This payment belongs to another plan or billing period.');
-        return;
+    let checking = false;
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
+      if (!active || checking || settled) return;
+      checking = true;
+      try {
+        const confirmed = await paymentService.refreshPayment(id);
+        if (!active) return;
+        if (confirmed.purpose !== 'subscription' || confirmed.planId !== plan?.id || confirmed.billingCycle !== cycle) {
+          settled = true;
+          setFailureReason(locale === 'pt-BR' ? 'Este pagamento pertence a outro plano ou período.' : 'This payment belongs to another plan or billing period.');
+          return;
+        }
+        setPayment(confirmed);
+        setConfirmationDelayed(false);
+        settled = confirmed.status !== 'pending';
+        if (settled) {
+          try { sessionStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
+          if (confirmed.status === 'paid') {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['seller-subscription'] }),
+              queryClient.invalidateQueries({ queryKey: ['seller-payments-history'] }),
+              queryClient.invalidateQueries({ queryKey: ['seller-billing-history'] }),
+            ]);
+          }
+        }
+      } catch {
+        // A failed status request cannot tell us whether Stripe charged the card.
+        if (active) setConfirmationDelayed(true);
+      } finally {
+        checking = false;
+        if (active && !settled) timer = setTimeout(check, 5_000);
       }
-      setPayment(recovered);
-      if (recovered.status === 'paid') {
-        setStatus('paid');
-        sessionStorage.removeItem(storageKey);
-        await queryClient.invalidateQueries({ queryKey: ['seller-subscription'] });
-      } else if (recovered.status !== 'pending') {
-        sessionStorage.removeItem(storageKey);
-        paymentAttemptKey.current = null;
-        setStatus('failed');
-      }
-    }).catch(() => { /* Pending reference remains available for a retry. */ });
-    return () => { active = false; };
-  }, [storageKey, queryClient, searchParams, plan?.id, cycle, locale]);
-  const pendingWithoutCheckout = sellerMarket.paymentProvider === 'stripe' &&
-    payment?.status === 'pending' && !payment.providerOrderId &&
-    !securePaymentUrl(payment.checkoutData?.authorization_url);
+    };
+    const onFocus = () => { clearTimeout(timer); void check(); };
+    void check();
+    window.addEventListener('focus', onFocus);
+    return () => { active = false; clearTimeout(timer); window.removeEventListener('focus', onFocus); };
+  }, [storageKey, queryClient, plan?.id, cycle, locale, confirmationId]);
   const amount = plan ? (cycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice) : 0;
   const currency = plan?.currency || sellerMarket.currency;
 
-
-  async function pay(retryPending = false) {
-    // A returned pending payment with no Stripe Checkout URL can be retried
-    // explicitly. The backend reuses the stored payment/idempotency key.
-    const resuming = Boolean(
-      retryPending && sellerMarket.paymentProvider === 'stripe' &&
-      payment?.status === 'pending' && !payment.providerOrderId && payment.planId === plan?.id &&
-      payment.billingCycle === cycle &&
-      !securePaymentUrl(payment.checkoutData?.authorization_url),
-    );
-    if (retryPending && !resuming) return;
-    if (!plan || !method || !allowedMethods.length || status === 'pending' ||
-      (payment?.status === 'pending' && !resuming) ||
-      (sellerMarket.paymentProvider === 'stripe' && !renewalConsent && !resuming)) return;
+  async function pay() {
+    if (submittingRef.current || payment || failureReason || !plan || !method || !allowedMethods.length ||
+      (sellerMarket.paymentProvider === 'stripe' && !renewalConsent)) return;
+    submittingRef.current = true;
+    setSubmitting(true);
     setFailureReason('');
-    setStatus('pending');
     try {
       paymentAttemptKey.current ||= crypto.randomUUID();
       const created = await paymentService.createSubscriptionPayment({
-        planId: plan.id, billingCycle: cycle,
-        // The first attempt already recorded renewal consent on the server.
-        autoRenewConsent: resuming ? true : renewalConsent,
-        method: resuming && payment ? payment.method : method,
-        idempotencyKey: paymentAttemptKey.current,
+        planId: plan.id, billingCycle: cycle, autoRenewConsent: renewalConsent,
+        method, idempotencyKey: paymentAttemptKey.current,
       });
       setPayment(created);
-      if (created.status === 'pending' && storageKey) sessionStorage.setItem(storageKey, created.id);
-      if (created.status === 'paid') {
-        if (storageKey) sessionStorage.removeItem(storageKey);
-        await queryClient.invalidateQueries({ queryKey: ['seller-subscription'] });
-        setStatus('paid');
-        return;
+      if (storageKey) {
+        try {
+          if (created.status === 'pending') sessionStorage.setItem(storageKey, created.id);
+          else sessionStorage.removeItem(storageKey);
+        } catch { /* Confirmation still works without browser storage. */ }
       }
-      const authorizationUrl = securePaymentUrl(created.checkoutData?.authorization_url);
+      if (created.status === 'paid') await queryClient.invalidateQueries({ queryKey: ['seller-subscription'] });
+      const authorizationUrl = created.status === 'pending' ? securePaymentUrl(created.checkoutData?.authorization_url) : null;
       if (authorizationUrl) window.location.assign(authorizationUrl);
-      if (created.status === 'failed' || created.status === 'cancelled') {
-        if (storageKey) sessionStorage.removeItem(storageKey);
-        paymentAttemptKey.current = null;
-        setStatus('failed');
-      } else {
-        setStatus('idle');
-      }
     } catch (reason) {
       setFailureReason(userFacingError(reason, locale, t('payments.checkout.failed')));
-      setStatus('failed');
-    }
-  }
-
-  async function refreshPayment() {
-    if (!payment) return;
-    setStatus('pending');
-    setFailureReason('');
-    try {
-      const refreshed = await paymentService.refreshPayment(payment.id);
-      setPayment(refreshed);
-      if (refreshed.status === 'paid') {
-        if (storageKey) sessionStorage.removeItem(storageKey);
-        await queryClient.invalidateQueries({ queryKey: ['seller-subscription'] });
-        setStatus('paid');
-      } else if (refreshed.status === 'failed' || refreshed.status === 'cancelled') {
-        if (storageKey) sessionStorage.removeItem(storageKey);
-        setStatus('failed');
-      } else {
-        setStatus('idle');
-      }
-    } catch (reason) {
-      setFailureReason(userFacingError(reason, locale, t('payments.checkout.failed')));
-      setStatus('failed');
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   }
 
@@ -164,13 +146,20 @@ export function CheckoutClient() {
   if (plans.isError) return <InlineError title={t('payments.plan.error')} description={t('payments.plan.errorBody')} onRetry={() => plans.refetch()} />;
   if (!plan) return <EmptyState title={locale === 'pt-BR' ? 'Plano indisponível' : 'Plan unavailable'} description={locale === 'pt-BR' ? 'Escolha um plano pago disponível para continuar.' : 'Choose an available paid plan to continue.'} href="/selling/plan" action={locale === 'pt-BR' ? 'Ver planos' : 'View plans'} />;
 
-  if (status === 'paid') {
+  if ((payment && payment.status !== 'pending') || (!payment && failureReason)) {
+    const paid = payment?.status === 'paid';
+    const pt = locale === 'pt-BR';
+    const title = paid ? t('payments.checkout.success')
+      : payment?.status === 'refunded' ? (pt ? 'Pagamento reembolsado' : 'Payment refunded')
+      : payment?.status === 'cancelled' ? (pt ? 'Pagamento cancelado' : 'Payment cancelled')
+      : payment?.status === 'failed' ? (pt ? 'Pagamento falhou' : 'Payment failed')
+      : (pt ? 'Não foi possível confirmar o pagamento' : 'Payment could not be confirmed');
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border bg-white p-5 text-center shadow-sm">
-        <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700"><CheckCircle2 className="size-9" /></span>
-        <h2 className="mt-5 text-2xl font-black">{t('payments.checkout.success')}</h2>
-        <p className="mt-2 text-slate-500">{t('payments.checkout.successBody', { name: plan ? tr(plan.name) : '' })}</p>
-        <Button className="mt-6" onClick={() => router.push('/selling')}>{t('payments.checkout.back')}</Button>
+      <div role={paid ? 'status' : 'alert'} className="mx-auto max-w-xl rounded-2xl border bg-white p-5 text-center shadow-sm">
+        {paid && <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700"><CheckCircle2 className="size-9" /></span>}
+        <h2 className="mt-5 text-2xl font-black">{title}</h2>
+        <p className="mt-2 text-slate-500">{paid ? t('payments.checkout.successBody', { name: tr(plan.name) }) : failureReason || (pt ? 'Consulte o histórico de pagamentos para acompanhar esta transação.' : 'You can view this transaction in your payment history.')}</p>
+        <Button className="mt-6" onClick={() => router.push(paid ? '/selling' : '/selling/payments')}>{paid ? t('payments.checkout.back') : (pt ? 'Ver pagamentos' : 'View payments')}</Button>
       </div>
     );
   }
@@ -204,26 +193,14 @@ export function CheckoutClient() {
           </div>
         )}
 
-        {status === 'failed' && <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{failureReason || t('payments.checkout.failed')}</p>}
+        {confirmationDelayed && <p role="status" className="mt-4 text-sm text-amber-800">{locale === 'pt-BR' ? 'A confirmação está demorando. Esta página será atualizada automaticamente.' : 'Confirmation is taking longer than usual. This page will update automatically.'}</p>}
 
         {!payment && sellerMarket.paymentProvider === 'stripe' && <label className="mt-5 flex items-start gap-2 text-sm"><input type="checkbox" checked={renewalConsent} onChange={(event) => setRenewalConsent(event.target.checked)} />{locale === 'pt-BR' ? 'Concordo com a renovação automática do plano pelo valor e período exibidos. Posso cancelar antes da próxima cobrança.' : 'I agree to automatic renewal at the displayed price and billing interval. I can cancel before the next charge.'}</label>}
 
-        {!payment ? (
-          <Button className="mt-6 w-full" size="lg" onClick={() => void pay()} disabled={status === 'pending' || !plan || !allowedMethods.length || (sellerMarket.paymentProvider === 'stripe' && !renewalConsent)}>
-            {status === 'pending' ? t('payments.checkout.confirming') : t('payments.checkout.pay', { amount: formatMoney(amount, currency) })}
-          </Button>
-        ) : payment.status === 'pending' ? (
-          <div className="mt-6 space-y-3">
-            {pendingWithoutCheckout && (
-              <Button className="w-full" size="lg" onClick={() => void pay(true)} disabled={status === 'pending'}>
-                {locale === 'pt-BR' ? 'Tentar abrir o checkout novamente' : 'Retry opening checkout'}
-              </Button>
-            )}
-            <Button className="w-full" variant={pendingWithoutCheckout ? 'outline' : 'default'} size="lg" onClick={refreshPayment} disabled={status === 'pending'}>
-              {t('payments.checkout.checkStatus')}
-            </Button>
-          </div>
-        ) : <Button className="mt-6 w-full" onClick={() => { setPayment(null); setStatus('idle'); setFailureReason(''); paymentAttemptKey.current = null; }}>{locale === 'pt-BR' ? 'Tentar novo pagamento' : 'Try a new payment'}</Button>}
+        {!payment && <Button className="mt-6 w-full" size="lg" onClick={() => void pay()} disabled={submitting || !allowedMethods.length || (sellerMarket.paymentProvider === 'stripe' && !renewalConsent)}>
+          {submitting ? t('payments.checkout.confirming') : t('payments.checkout.pay', { amount: formatMoney(amount, currency) })}
+        </Button>}
+
       </section>
 
       <aside className="h-fit rounded-2xl border bg-white p-4 shadow-sm">
