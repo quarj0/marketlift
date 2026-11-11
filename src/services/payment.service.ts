@@ -9,6 +9,10 @@ import {
 } from '@/lib/api-mappers';
 import type { BillingCycle, PaymentMethod } from '@/types';
 
+// A new Stripe checkout may create a customer, product, price and session.
+// Allow those bounded backend calls to finish before aborting the request.
+const BILLING_REQUEST_OPTIONS = { timeoutMs: 45_000 };
+
 const PAYMENT_FIELDS = `
   id reference sellerId sellerName purpose method status amount currency provider
   providerOrderId providerStatus providerStatusDetail checkoutData planId billingCycle
@@ -52,7 +56,7 @@ export const paymentService = {
         mySubscription { id billingCycle status currentPeriodStart currentPeriodEnd cancelAtPeriodEnd promotionCreditsRemaining autoRenew providerStatus plan { ${PLAN_FIELDS} } }
         mySellerPlan { ${PLAN_FIELDS} }
       }
-    `);
+    `, {}, BILLING_REQUEST_OPTIONS);
     const plan = data.mySellerPlan || data.mySubscription?.plan;
     if (!plan) return null;
     return {
@@ -74,13 +78,13 @@ export const paymentService = {
       mutation CreateSellerBillingPortal($planId: String, $billingCycle: String) {
         createSellerBillingPortal(planId: $planId, billingCycle: $billingCycle)
       }
-    `, { planId: input.planId || null, billingCycle: input.billingCycle || null });
+    `, { planId: input.planId || null, billingCycle: input.billingCycle || null }, BILLING_REQUEST_OPTIONS);
     return data.createSellerBillingPortal;
   },
   async cancelPendingPlanPayment(id: string) {
     const data = await graphqlRequest<{ cancelPendingPlanPayment: ApiPayment }>(`
       mutation CancelPendingPlanPayment($id: ID!) { cancelPendingPlanPayment(id: $id) { ${PAYMENT_FIELDS} } }
-    `, { id });
+    `, { id }, BILLING_REQUEST_OPTIONS);
     return mapPayment(data.cancelPendingPlanPayment);
   },
 
@@ -89,7 +93,7 @@ export const paymentService = {
       mutation CancelMySubscription {
         cancelMySubscription(atPeriodEnd: true) { id cancelAtPeriodEnd currentPeriodEnd }
       }
-    `);
+    `, {}, BILLING_REQUEST_OPTIONS);
     return data.cancelMySubscription;
   },
 
@@ -98,7 +102,7 @@ export const paymentService = {
       mutation ResumeMySubscription {
         resumeMySubscription { id cancelAtPeriodEnd currentPeriodEnd }
       }
-    `);
+    `, {}, BILLING_REQUEST_OPTIONS);
     return data.resumeMySubscription;
   },
 
@@ -125,7 +129,7 @@ export const paymentService = {
           idempotencyKey: $idempotencyKey
         ) { ${PAYMENT_FIELDS} }
       }
-    `, { ...input, autoRenewConsent: input.autoRenewConsent ?? false, idempotencyKey: input.idempotencyKey || crypto.randomUUID() });
+    `, { ...input, autoRenewConsent: input.autoRenewConsent ?? false, idempotencyKey: input.idempotencyKey || crypto.randomUUID() }, BILLING_REQUEST_OPTIONS);
     return mapPayment(data.createSubscriptionPayment);
   },
 
@@ -149,7 +153,7 @@ export const paymentService = {
           idempotencyKey: $idempotencyKey
         ) { ${PAYMENT_FIELDS} }
       }
-    `, { ...input, idempotencyKey: input.idempotencyKey || crypto.randomUUID() });
+    `, { ...input, idempotencyKey: input.idempotencyKey || crypto.randomUUID() }, BILLING_REQUEST_OPTIONS);
     return mapPayment(data.createPromotionPayment);
   },
 
@@ -158,7 +162,7 @@ export const paymentService = {
       mutation RefreshPayment($id: ID!) {
         refreshPayment(id: $id) { ${PAYMENT_FIELDS} }
       }
-    `, { id });
+    `, { id }, BILLING_REQUEST_OPTIONS);
     return mapPayment(data.refreshPayment);
   },
 

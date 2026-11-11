@@ -68,12 +68,12 @@ test("changing Ghana and Brazil on a phone preserves the current page and search
   const searchDraft = page.locator("main form input").first();
   await searchDraft.fill("Samsung Galaxy");
   await page.getByRole("button", { name: "Marketplace country: Ghana" }).click();
-  await page.getByRole("button", { name: /BR.*Brazil/ }).click();
+  await page.getByRole("menuitem", { name: /BR.*Brazil/ }).click();
   await expect(page.getByRole("button", { name: "Marketplace country: Brazil" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await expect(searchDraft).toHaveValue("Samsung Galaxy");
   await page.getByRole("button", { name: "Marketplace country: Brazil" }).click();
-  await page.getByRole("button", { name: /GH.*Ghana/ }).click();
+  await page.getByRole("menuitem", { name: /GH.*Ghana/ }).click();
   await expect(searchDraft).toHaveValue("Samsung Galaxy");
   await expect(page.getByRole("button", { name: "Marketplace country: Ghana" })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);

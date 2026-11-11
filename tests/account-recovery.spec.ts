@@ -34,3 +34,9 @@ test("recovery flow only confirms after the emailed code is validated", async ({
   await expect(page.getByText(/Account recovered|Conta recuperada/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Sign in|Entrar/ })).toBeVisible();
 });
+
+test("private account settings still require sign-in", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/account/settings");
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Faccount%2Fsettings/);
+});
