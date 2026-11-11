@@ -79,7 +79,7 @@ export default function PaymentsPage() {
                         <div className="col-span-2 flex items-center justify-between border-t pt-3 text-left sm:col-span-1 sm:block sm:border-0 sm:pt-0 sm:text-right">
                           <p className="font-black">{formatMoney(payment.amount, payment.currency)}</p>
                           <span className="text-xs font-black uppercase text-brand-700">{t(`selling.payments.status.${payment.status}`)}</span>
-                          {payment.status === "pending" && payment.provider === "stripe" && payment.purpose === "subscription" && payment.planId && !securePaymentUrl(payment.checkoutData?.authorization_url) && (
+                          {payment.status === "pending" && payment.provider === "stripe" && payment.purpose === "subscription" && payment.planId && !payment.providerOrderId && !securePaymentUrl(payment.checkoutData?.authorization_url) && (
                             <Button asChild size="sm" className="ml-2">
                               <Link href={`/selling/checkout?plan=${encodeURIComponent(payment.planId)}&cycle=${encodeURIComponent(payment.billingCycle || "monthly")}&payment=${encodeURIComponent(payment.id)}`}>
                                 {locale === "pt-BR" ? "Retomar checkout" : "Resume checkout"}
