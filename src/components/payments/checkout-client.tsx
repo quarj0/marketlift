@@ -85,10 +85,12 @@ export function CheckoutClient() {
   }, [storageKey, queryClient, searchParams, plan?.id, cycle, locale]);
   const amount = plan ? (cycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice) : 0;
   const currency = plan?.currency || sellerMarket.currency;
-
+  // A timed-out Stripe request may leave a pending payment without a checkout
+  // URL. Only an explicit user action can retry it using the saved payment.
+  const needsCheckoutRetry = sellerMarket.paymentProvider === 'stripe' && payment?.status === 'pending' && !securePaymentUrl(payment.checkoutData?.authorization_url);
 
   async function pay() {
-    if ((sellerMarket.paymentProvider === 'stripe' && !renewalConsent) || !plan || !method || !allowedMethods.length || status === 'pending' || payment?.status === 'pending') return;
+    if ((sellerMarket.paymentProvider === 'stripe' && !renewalConsent) || !plan || !method || !allowedMethods.length || status === 'pending' || (payment?.status === 'pending' && !needsCheckoutRetry)) return;
     setFailureReason('');
     setStatus('pending');
     try {
@@ -186,14 +188,20 @@ export function CheckoutClient() {
 
         {status === 'failed' && <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{failureReason || t('payments.checkout.failed')}</p>}
 
-        {!payment && sellerMarket.paymentProvider === 'stripe' && <label className="mt-5 flex items-start gap-2 text-sm"><input type="checkbox" checked={renewalConsent} onChange={(event) => setRenewalConsent(event.target.checked)} />{locale === 'pt-BR' ? 'Concordo com a renovação automática do plano pelo valor e período exibidos. Posso cancelar antes da próxima cobrança.' : 'I agree to automatic renewal at the displayed price and billing interval. I can cancel before the next charge.'}</label>}
+        {(!payment || needsCheckoutRetry) && sellerMarket.paymentProvider === 'stripe' && <label className="mt-5 flex items-start gap-2 text-sm"><input type="checkbox" checked={renewalConsent} onChange={(event) => setRenewalConsent(event.target.checked)} />{locale === 'pt-BR' ? 'Concordo com a renovação automática do plano pelo valor e período exibidos. Posso cancelar antes da próxima cobrança.' : 'I agree to automatic renewal at the displayed price and billing interval. I can cancel before the next charge.'}</label>}
 
         {!payment ? (
           <Button className="mt-6 w-full" size="lg" onClick={pay} disabled={status === 'pending' || !plan || !allowedMethods.length || (sellerMarket.paymentProvider === 'stripe' && !renewalConsent)}>
             {status === 'pending' ? t('payments.checkout.confirming') : t('payments.checkout.pay', { amount: formatMoney(amount, currency) })}
           </Button>
         ) : payment.status === 'pending' ? (
-          <Button className="mt-6 w-full" size="lg" onClick={refreshPayment} disabled={status === 'pending'}>{t('payments.checkout.checkStatus')}</Button>
+          needsCheckoutRetry ? (
+            <Button className="mt-6 w-full" size="lg" onClick={pay} disabled={status === 'pending' || !renewalConsent || !allowedMethods.length}>
+              {status === 'pending' ? t('payments.checkout.confirming') : locale === 'pt-BR' ? 'Tentar abrir o checkout seguro' : 'Retry secure checkout'}
+            </Button>
+          ) : (
+            <Button className="mt-6 w-full" size="lg" onClick={refreshPayment} disabled={status === 'pending'}>{t('payments.checkout.checkStatus')}</Button>
+          )
         ) : <Button className="mt-6 w-full" onClick={() => { setPayment(null); setStatus('idle'); setFailureReason(''); paymentAttemptKey.current = null; }}>{locale === 'pt-BR' ? 'Tentar novo pagamento' : 'Try a new payment'}</Button>}
       </section>
 
