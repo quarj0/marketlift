@@ -69,3 +69,32 @@ test('an invalid plan cannot start a payment', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Plano indisponível|Plan unavailable/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Pagar|Pay / })).toHaveCount(0);
 });
+
+
+test('pending Stripe payment without a session can be retried only by seller action', async ({ page }) => {
+  await setup(page);
+  let attempted = 0;
+  await page.route('http://127.0.0.1:8123/graphql/**', (route) => {
+    const body = route.request().postDataJSON() as { query: string; variables?: Record<string, unknown> };
+    const p = { id: 'pay-pending', reference: 'ML-PENDING', purpose: 'subscription', method: 'card', status: 'pending', amount: 899, currency: 'BRL', provider: 'stripe', planId: 'pro', billingCycle: 'yearly', createdAt: '2026-11-11T00:00:00Z' };
+    if (body.query.includes('mutation RefreshPayment')) {
+      return respond(route, { data: { refreshPayment: { ...p, checkoutData: {} } } });
+    }
+    if (body.query.includes('mutation CreateSubscriptionPayment')) {
+      attempted++;
+      expect(body.variables?.autoRenewConsent).toBe(true);
+      return respond(route, { data: { createSubscriptionPayment: { ...p, checkoutData: { authorization_url: 'https://checkout.stripe.com/c/pay/recovered' } } } });
+    }
+    return route.fallback();
+  });
+
+  await page.goto('/selling/checkout?plan=pro&cycle=yearly&payment=pay-pending');
+  const retry = page.getByRole('button', { name: /Tentar abrir o checkout seguro|Retry secure checkout/ });
+  await expect(retry).toBeDisabled();
+  await page.getByRole('checkbox').check();
+  await expect(retry).toBeEnabled();
+  expect(attempted).toBe(0);
+  await retry.click();
+  await expect(page).toHaveURL('https://checkout.stripe.com/c/pay/recovered');
+  expect(attempted).toBe(1);
+});
