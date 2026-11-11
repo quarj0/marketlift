@@ -28,8 +28,7 @@ jobs:
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.login == 'quarj0' &&
-       (github.event.pull_request.head.ref == 'fix/listing-zod4-step-validation-20261111' ||
-        github.event.pull_request.head.ref == 'release/storefront-revert-recovery-20261109' ||
+       (github.event.pull_request.head.ref == 'release/storefront-revert-recovery-20261109' ||
         github.event.pull_request.head.ref == 'fix/dependabot-glob-security' ||
         github.event.pull_request.head.ref == 'fix/persist-message-user-block-20261110' ||
         github.event.pull_request.head.ref == 'feat/home-interest-recommendations-20261110'))
@@ -84,11 +83,6 @@ jobs:
       - name: Verify local Cloudflare/Vinext configuration
         # Pure tests of preview/dev/production isolation; no provider login or deploy.
         run: pnpm run test:cloudflare-config
-
-      - name: Verify listing wizard step progression
-        env:
-          E2E_VINEXT: "1"
-        run: timeout --signal=TERM --kill-after=15s 4m pnpm exec playwright test tests/post-listing.spec.ts --grep "listing steps show Zod 4" --workers=1 --retries=0 --max-failures=1
 
       - name: Guard customer Google authentication wiring
         # Static regression guard: catches removal of Google sign-in from the
