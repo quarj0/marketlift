@@ -83,17 +83,37 @@ export function CheckoutClient() {
     }).catch(() => { /* Pending reference remains available for a retry. */ });
     return () => { active = false; };
   }, [storageKey, queryClient, searchParams, plan?.id, cycle, locale]);
+  const pendingWithoutCheckout = sellerMarket.paymentProvider === 'stripe' &&
+    payment?.status === 'pending' &&
+    !securePaymentUrl(payment.checkoutData?.authorization_url);
   const amount = plan ? (cycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice) : 0;
   const currency = plan?.currency || sellerMarket.currency;
 
 
-  async function pay() {
-    if ((sellerMarket.paymentProvider === 'stripe' && !renewalConsent) || !plan || !method || !allowedMethods.length || status === 'pending' || payment?.status === 'pending') return;
+  async function pay(retryPending = false) {
+    // A returned pending payment with no Stripe Checkout URL can be retried
+    // explicitly. The backend reuses the stored payment/idempotency key.
+    const resuming = Boolean(
+      retryPending && sellerMarket.paymentProvider === 'stripe' &&
+      payment?.status === 'pending' && payment.planId === plan?.id &&
+      payment.billingCycle === cycle &&
+      !securePaymentUrl(payment.checkoutData?.authorization_url),
+    );
+    if (retryPending && !resuming) return;
+    if (!plan || !method || !allowedMethods.length || status === 'pending' ||
+      (payment?.status === 'pending' && !resuming) ||
+      (sellerMarket.paymentProvider === 'stripe' && !renewalConsent && !resuming)) return;
     setFailureReason('');
     setStatus('pending');
     try {
       paymentAttemptKey.current ||= crypto.randomUUID();
-      const created = await paymentService.createSubscriptionPayment({ planId: plan.id, billingCycle: cycle, autoRenewConsent: renewalConsent, method, idempotencyKey: paymentAttemptKey.current });
+      const created = await paymentService.createSubscriptionPayment({
+        planId: plan.id, billingCycle: cycle,
+        // The first attempt already recorded renewal consent on the server.
+        autoRenewConsent: resuming ? true : renewalConsent,
+        method: resuming && payment ? payment.method : method,
+        idempotencyKey: paymentAttemptKey.current,
+      });
       setPayment(created);
       if (created.status === 'pending' && storageKey) sessionStorage.setItem(storageKey, created.id);
       if (created.status === 'paid') {
@@ -189,11 +209,20 @@ export function CheckoutClient() {
         {!payment && sellerMarket.paymentProvider === 'stripe' && <label className="mt-5 flex items-start gap-2 text-sm"><input type="checkbox" checked={renewalConsent} onChange={(event) => setRenewalConsent(event.target.checked)} />{locale === 'pt-BR' ? 'Concordo com a renovação automática do plano pelo valor e período exibidos. Posso cancelar antes da próxima cobrança.' : 'I agree to automatic renewal at the displayed price and billing interval. I can cancel before the next charge.'}</label>}
 
         {!payment ? (
-          <Button className="mt-6 w-full" size="lg" onClick={pay} disabled={status === 'pending' || !plan || !allowedMethods.length || (sellerMarket.paymentProvider === 'stripe' && !renewalConsent)}>
+          <Button className="mt-6 w-full" size="lg" onClick={() => void pay()} disabled={status === 'pending' || !plan || !allowedMethods.length || (sellerMarket.paymentProvider === 'stripe' && !renewalConsent)}>
             {status === 'pending' ? t('payments.checkout.confirming') : t('payments.checkout.pay', { amount: formatMoney(amount, currency) })}
           </Button>
         ) : payment.status === 'pending' ? (
-          <Button className="mt-6 w-full" size="lg" onClick={refreshPayment} disabled={status === 'pending'}>{t('payments.checkout.checkStatus')}</Button>
+          <div className="mt-6 space-y-3">
+            {pendingWithoutCheckout && (
+              <Button className="w-full" size="lg" onClick={() => void pay(true)} disabled={status === 'pending'}>
+                {locale === 'pt-BR' ? 'Tentar abrir o checkout novamente' : 'Retry opening checkout'}
+              </Button>
+            )}
+            <Button className="w-full" variant={pendingWithoutCheckout ? 'outline' : 'default'} size="lg" onClick={refreshPayment} disabled={status === 'pending'}>
+              {t('payments.checkout.checkStatus')}
+            </Button>
+          </div>
         ) : <Button className="mt-6 w-full" onClick={() => { setPayment(null); setStatus('idle'); setFailureReason(''); paymentAttemptKey.current = null; }}>{locale === 'pt-BR' ? 'Tentar novo pagamento' : 'Try a new payment'}</Button>}
       </section>
 
