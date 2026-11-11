@@ -44,7 +44,7 @@ export function SellerPaymentInstructions({ payment }: { payment: Payment }) {
         {portuguese ? "Referência" : "Reference"}: {payment.reference}
       </p>
       {payment.method === 'pix' && payment.checkoutData?.qr_code && <div className="space-y-3"><p>{portuguese ? 'Copie o código Pix e pague no aplicativo do seu banco.' : 'Copy the Pix code and pay in your banking app.'}</p><label className="block text-xs font-bold">{portuguese ? 'Pix copia e cola' : 'Pix payment code'}<textarea readOnly value={payment.checkoutData.qr_code} className="mt-1 block min-h-24 w-full rounded-xl border bg-white p-3 text-xs" /></label><Button variant="outline" onClick={() => navigator.clipboard.writeText(payment.checkoutData?.qr_code || '')}>{portuguese ? 'Copiar código Pix' : 'Copy Pix code'}</Button></div>}
-      {checkoutUrl && (
+      {checkoutUrl && payment.provider !== 'stripe' && (
         <Button asChild variant="outline">
           <a href={checkoutUrl} target="_blank" rel="noopener noreferrer">
             <ExternalLink className="size-4" aria-hidden="true" />
@@ -52,11 +52,12 @@ export function SellerPaymentInstructions({ payment }: { payment: Payment }) {
           </a>
         </Button>
       )}
-      {!checkoutUrl && !payment.checkoutData?.qr_code && (
+      {payment.provider === 'stripe' && <p className="text-xs text-slate-600">{portuguese ? 'Esta página será atualizada automaticamente assim que o Stripe confirmar o pagamento.' : 'This page updates automatically when Stripe confirms your payment.'}</p>}
+      {payment.provider !== 'stripe' && !checkoutUrl && !payment.checkoutData?.qr_code && (
         <p className="text-xs text-amber-800">
           {portuguese
-            ? "O link de pagamento não está disponível. Verifique o status antes de tentar novamente."
-            : "The payment link is unavailable. Check the status before retrying."}
+            ? "Aguardando confirmação do pagamento. Esta página será atualizada automaticamente."
+            : "Payment confirmation is pending. This page updates automatically."}
         </p>
       )}
       <p className="text-xs text-slate-500">

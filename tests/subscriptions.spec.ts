@@ -92,31 +92,74 @@ test('checkout tolerates a provider response beyond the normal API deadline', as
   await expect(page).toHaveURL('https://checkout.stripe.com/c/pay/slow', { timeout: 25_000 });
 });
 
-test('uninitialized payment history returns to explicit checkout retry without creating a session on refresh', async ({ page }) => {
+test('pending checkout confirms automatically without retry or status controls', async ({ page }) => {
   await setup(page);
+  let checks = 0;
+  let paid = false;
   let checkouts = 0;
-  const pending = {
-    id: 'pay-pending', reference: 'ML-PENDING', purpose: 'subscription', method: 'card',
-    status: 'pending', amount: 899, currency: 'BRL', provider: 'stripe', providerOrderId: '',
-    checkoutData: {}, planId: 'pro', billingCycle: 'yearly', createdAt: '2026-11-11T00:00:00Z',
-  };
   await page.route('http://127.0.0.1:8123/graphql/**', async route => {
     if (route.request().method() !== 'POST') return route.fallback();
     const { query } = route.request().postDataJSON();
-    if (query.includes('query MyPayments')) return respond(route, { data: { myPayments: [pending] } });
-    if (query.includes('mutation RefreshPayment')) return respond(route, { data: { refreshPayment: pending } });
     if (query.includes('mutation CreateSubscriptionPayment')) checkouts++;
+    if (!query.includes('mutation RefreshPayment')) return route.fallback();
+    checks++;
+    return respond(route, { data: { refreshPayment: {
+      id: 'pay-pending', reference: 'ML-PENDING', purpose: 'subscription', method: 'card',
+      status: paid ? 'paid' : 'pending', amount: 899, currency: 'BRL', provider: 'stripe',
+      providerOrderId: paid ? 'cs_confirmed' : '', checkoutData: {}, planId: 'pro',
+      billingCycle: 'yearly', createdAt: '2026-11-11T00:00:00Z',
+    } } });
+  });
+  await page.goto('/selling/checkout?plan=pro&cycle=yearly&payment=pay-pending');
+  await expect(page.getByText(/Pagamento aguardando confirmação|Waiting for payment confirmation/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Retry|Tentar|Check payment|Verificar pagamento|Refresh|Atualizar/ })).toHaveCount(0);
+  paid = true;
+  await expect(page.getByRole('heading', { name: /Plano ativado com sucesso|Plan activated successfully/ })).toBeVisible();
+  expect(checks).toBeGreaterThan(1);
+  expect(checkouts).toBe(0);
+  const finalChecks = checks;
+  await page.clock.install();
+  await page.clock.fastForward(15_000);
+  expect(checks).toBe(finalChecks);
+});
+
+for (const status of ['failed', 'cancelled'] as const) {
+  test(`confirmed ${status} checkout shows a terminal result without another payment action`, async ({ page }) => {
+    await setup(page);
+    let checkouts = 0;
+    await page.route('http://127.0.0.1:8123/graphql/**', async route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const { query } = route.request().postDataJSON();
+      if (query.includes('mutation CreateSubscriptionPayment')) checkouts++;
+      if (!query.includes('mutation RefreshPayment')) return route.fallback();
+      return respond(route, { data: { refreshPayment: {
+        id: 'pay-terminal', reference: 'ML-TERMINAL', purpose: 'subscription', method: 'card',
+        status, amount: 899, currency: 'BRL', provider: 'stripe', checkoutData: {},
+        planId: 'pro', billingCycle: 'yearly', createdAt: '2026-11-11T00:00:00Z',
+      } } });
+    });
+    await page.goto('/selling/checkout?plan=pro&cycle=yearly&payment=pay-terminal');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Retry|Tentar|Check payment|Verificar pagamento|Refresh|Atualizar|Pay |Pagar/ })).toHaveCount(0);
+    expect(checkouts).toBe(0);
+  });
+}
+
+test('one pay action submits exactly once and leaves confirmation to Stripe', async ({ page }) => {
+  await setup(page);
+  let checkouts = 0;
+  const pending = { id: 'pay-once', reference: 'ML-ONCE', purpose: 'subscription', method: 'card', status: 'pending', amount: 899, currency: 'BRL', provider: 'stripe', checkoutData: {}, planId: 'pro', billingCycle: 'yearly', createdAt: '2026-11-11T00:00:00Z' };
+  await page.route('http://127.0.0.1:8123/graphql/**', async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const { query } = route.request().postDataJSON();
+    if (query.includes('mutation CreateSubscriptionPayment')) { checkouts++; return respond(route, { data: { createSubscriptionPayment: pending } }); }
+    if (query.includes('mutation RefreshPayment')) return respond(route, { data: { refreshPayment: pending } });
     return route.fallback();
   });
-  await page.goto('/selling/payments');
-  const history = page.getByRole('region', { name: /Histórico de pagamentos|Payment history/ });
-  await history.getByRole('button', { name: /Atualizar|Refresh/ }).click();
-  expect(checkouts).toBe(0);
-  await history.getByRole('link', { name: /Continuar pagamento|Continue payment/ }).click();
-  const retry = page.getByRole('button', { name: /Tentar abrir o checkout novamente|Retry opening checkout/ });
-  await expect(retry).toBeVisible();
-  expect(checkouts).toBe(0);
-  await retry.click();
-  await expect(page).toHaveURL('https://checkout.stripe.com/c/pay/plan');
+  await page.goto('/selling/checkout?plan=pro&cycle=yearly');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: /Pagar|Pay / }).evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+  await expect(page.getByText(/Pagamento aguardando confirmação|Waiting for payment confirmation/)).toBeVisible();
   expect(checkouts).toBe(1);
+  await expect(page.getByRole('button', { name: /Retry|Tentar|Check payment|Verificar pagamento|Refresh|Atualizar/ })).toHaveCount(0);
 });
