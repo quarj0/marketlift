@@ -14,18 +14,21 @@ class MarketliftFailure implements Exception {
 /// Stores the native Django session in the device Keychain/Keystore.
 class MarketliftApi {
   MarketliftApi({String? baseUrl})
-      : baseUrl = (baseUrl ??
-                const String.fromEnvironment(
-                  'MARKETLIFT_API_URL',
-                  defaultValue: 'https://api.marketlift.com.br',
-                ))
-            .replaceAll(RegExp(r'/$'), ''),
-        _dio = Dio(BaseOptions(
+    : baseUrl =
+          (baseUrl ??
+                  const String.fromEnvironment(
+                    'MARKETLIFT_API_URL',
+                    defaultValue: 'https://api.marketlift.com.br',
+                  ))
+              .replaceAll(RegExp(r'/$'), ''),
+      _dio = Dio(
+        BaseOptions(
           connectTimeout: const Duration(seconds: 12),
           receiveTimeout: const Duration(seconds: 20),
           contentType: Headers.jsonContentType,
           headers: {'Accept': 'application/json'},
-        ));
+        ),
+      );
 
   final String baseUrl;
   final Dio _dio;
@@ -58,6 +61,11 @@ class MarketliftApi {
     if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
   };
 
+  Future<String?> preference(String name) =>
+      _storage.read(key: 'marketlift.preference.$name');
+  Future<void> savePreference(String name, String value) =>
+      _storage.write(key: 'marketlift.preference.$name', value: value);
+
   Future<void> initialize() async {
     try {
       final value = await _storage.read(key: 'marketlift.native.cookies');
@@ -83,8 +91,7 @@ class MarketliftApi {
 
   Future<void> _capture(Response<dynamic> response) async {
     var changed = false;
-    for (final cookie in response.headers['set-cookie'] ??
-        const <String>[]) {
+    for (final cookie in response.headers['set-cookie'] ?? const <String>[]) {
       final first = cookie.split(';').first;
       final equals = first.indexOf('=');
       if (equals < 1) continue;
@@ -133,7 +140,9 @@ class MarketliftApi {
           ? data['detail'] ?? data['message'] ?? data['errors']
           : null;
       throw MarketliftFailure(
-        detail is String ? detail : 'Unable to complete this request. Try again.',
+        detail is String
+            ? detail
+            : 'Unable to complete this request. Try again.',
         statusCode: error.response?.statusCode,
       );
     }
@@ -169,10 +178,15 @@ class MarketliftApi {
     if (csrf && writes) await _ensureCsrf();
     final headers = <String, String>{
       if (writes && csrf && _csrfToken != null) 'X-CSRFToken': _csrfToken!,
+      if (writes && csrf) 'Referer': '$websocketOrigin/',
     };
     try {
       final response = await _raw(
-        method, path, body: body, query: query, headers: headers,
+        method,
+        path,
+        body: body,
+        query: query,
+        headers: headers,
       );
       return response.data;
     } on MarketliftFailure catch (error) {
@@ -180,8 +194,11 @@ class MarketliftApi {
       _csrfToken = null;
       await _ensureCsrf();
       final response = await _raw(
-        method, path, body: body, query: query,
-        headers: {'X-CSRFToken': _csrfToken!},
+        method,
+        path,
+        body: body,
+        query: query,
+        headers: {'X-CSRFToken': _csrfToken!, 'Referer': '$websocketOrigin/'},
       );
       return response.data;
     }
@@ -209,7 +226,9 @@ class MarketliftApi {
     if (errors is List && errors.isNotEmpty) {
       final first = errors.first;
       throw MarketliftFailure(
-        first is Map ? (first['message'] ?? 'Query failed.').toString() : 'Query failed.',
+        first is Map
+            ? (first['message'] ?? 'Query failed.').toString()
+            : 'Query failed.',
       );
     }
     return _object(raw['data']);
@@ -224,8 +243,11 @@ class MarketliftApi {
     required String contentType,
   }) async {
     final origin = Uri.parse(baseUrl);
-    final target = Uri.parse(url).hasScheme ? Uri.parse(url) : origin.resolve(url);
-    final sameHost = target.host == origin.host &&
+    final target = Uri.parse(url).hasScheme
+        ? Uri.parse(url)
+        : origin.resolve(url);
+    final sameHost =
+        target.host == origin.host &&
         target.scheme == origin.scheme &&
         target.port == origin.port;
     final sentHeaders = <String, String>{...headers};

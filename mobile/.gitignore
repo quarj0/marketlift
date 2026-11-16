@@ -16,3 +16,12 @@ ios/Flutter/flutter_export_environment.sh
 ios/Pods/
 ios/Runner.xcworkspace/xcuserdata/
 .DS_Store
+
+# Signing material must never be committed.
+*.jks
+*.keystore
+android/.gradle/
+android/captures/
+
+# iOS runner remains generated; Android release configuration is versioned.
+ios/

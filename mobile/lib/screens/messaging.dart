@@ -122,6 +122,9 @@ class _ConversationScreenState extends State<ConversationScreen>
   bool loading = true;
   bool sending = false;
   bool connected = false;
+  bool blocked = false;
+  bool moderating = false;
+  String participantId = '';
   String? error;
 
   @override
@@ -138,11 +141,13 @@ class _ConversationScreenState extends State<ConversationScreen>
   Future<void> load() async {
     try {
       final repository = context.read<MarketliftState>().repository;
-      final conversation = repository.conversation(widget.id);
+      final conversation = await repository.conversation(widget.id);
       final history = await repository.messages(widget.id);
       if (!mounted) return;
       setState(() {
-        thread = conversation;
+        thread = Future.value(conversation);
+        blocked = conversation.blocked;
+        participantId = conversation.participantId;
         messages
           ..clear()
           ..addAll(history);
@@ -250,7 +255,7 @@ class _ConversationScreenState extends State<ConversationScreen>
 
   Future<void> send() async {
     final body = input.text.trim();
-    if (body.isEmpty || sending) return;
+    if (body.isEmpty || sending || blocked) return;
     setState(() => sending = true);
     try {
       final message = await context
@@ -297,6 +302,59 @@ class _ConversationScreenState extends State<ConversationScreen>
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: app.t('Denunciar conversa', 'Report conversation'),
+            icon: const Icon(Icons.flag_outlined),
+            onPressed: participantId.isEmpty
+                ? null
+                : () => context.push('/report/user/$participantId'),
+          ),
+          IconButton(
+            tooltip: blocked
+                ? app.t('Desbloquear usuário', 'Unblock user')
+                : app.t('Bloquear usuário', 'Block user'),
+            icon: Icon(blocked ? Icons.lock_open : Icons.block),
+            onPressed: moderating
+                ? null
+                : () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: Text(
+                          blocked
+                              ? app.t('Desbloquear usuário?', 'Unblock user?')
+                              : app.t('Bloquear usuário?', 'Block user?'),
+                        ),
+                        content: Text(
+                          app.t(
+                            'O bloqueio impede novas mensagens entre as contas.',
+                            'Blocking prevents further messages between these accounts.',
+                          ),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c, false),
+                            child: Text(app.t('Cancelar', 'Cancel')),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            child: Text(app.t('Confirmar', 'Confirm')),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true || !mounted) return;
+                    setState(() => moderating = true);
+                    try {
+                      await app.repository.setBlocked(widget.id, !blocked);
+                      if (mounted) setState(() => blocked = !blocked);
+                    } catch (e) {
+                      if (context.mounted) showError(context, e);
+                    } finally {
+                      if (mounted) setState(() => moderating = false);
+                    }
+                  },
+          ),
           IconButton(
             tooltip: app.t('Atualizar mensagens', 'Refresh messages'),
             onPressed: reloadMessages,
@@ -382,6 +440,22 @@ class _ConversationScreenState extends State<ConversationScreen>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
+                                  if (item.attachmentUrl != null)
+                                    ListingPhoto(item.attachmentUrl!),
+                                  if (!mine)
+                                    IconButton(
+                                      tooltip: app.t(
+                                        'Denunciar mensagem',
+                                        'Report message',
+                                      ),
+                                      icon: const Icon(
+                                        Icons.flag_outlined,
+                                        size: 16,
+                                      ),
+                                      onPressed: () => context.push(
+                                        '/report/message/${item.id}',
+                                      ),
+                                    ),
                                   Text(
                                     item.text,
                                     style: TextStyle(
@@ -425,6 +499,7 @@ class _ConversationScreenState extends State<ConversationScreen>
                 children: [
                   Expanded(
                     child: TextField(
+                      enabled: !blocked,
                       controller: input,
                       textCapitalization: TextCapitalization.sentences,
                       minLines: 1,
@@ -442,7 +517,7 @@ class _ConversationScreenState extends State<ConversationScreen>
                   const SizedBox(width: 8),
                   IconButton.filled(
                     tooltip: app.t('Enviar mensagem', 'Send message'),
-                    onPressed: sending ? null : send,
+                    onPressed: sending || blocked ? null : send,
                     icon: const Icon(Icons.send_rounded),
                   ),
                 ],

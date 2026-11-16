@@ -7,6 +7,7 @@ import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
 import 'category_attributes.dart';
+import 'location_picker.dart';
 
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
@@ -114,6 +115,36 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton(
+                onPressed: () => context.push('/seller-profile'),
+                child: Text(app.t('Perfil da loja', 'Store profile')),
+              ),
+              TextButton(
+                onPressed: () => context.push('/seller-settings'),
+                child: Text(app.t('Preferências', 'Preferences')),
+              ),
+              TextButton(
+                onPressed: () => context.push('/seller-reviews'),
+                child: Text(app.t('Avaliações', 'Reviews')),
+              ),
+            ],
+          ),
+          TextButton(
+            onPressed: () => context.push('/payment-verification'),
+            child: Text(
+              app.t(
+                'Verificação para pagamentos',
+                'Payment identity verification',
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => context.push('/seller-payments'),
+            child: Text(app.t('Recebimentos e saldo', 'Payouts and balance')),
+          ),
           SectionHeading(app.t('Meus anúncios', 'My listings')),
           FilledButton.icon(
             onPressed: () => context.push('/sell/create'),
@@ -130,7 +161,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           OutlinedButton.icon(
             onPressed: () => context.push('/seller-verification'),
             icon: const Icon(Icons.verified_user_outlined),
-            label: Text(app.t('Verificação de identidade', 'Identity verification')),
+            label: Text(
+              app.t('Verificação de identidade', 'Identity verification'),
+            ),
           ),
           const SizedBox(height: 16),
           AsyncPanel<List<MarketListing>>(
@@ -171,9 +204,32 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                     onTap: () =>
                                         context.push('/listing/${item.slug}'),
                                   ),
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        context.push('/sell/online/${item.id}'),
+                                    icon: const Icon(
+                                      Icons.shopping_bag_outlined,
+                                    ),
+                                    label: Text(
+                                      app.t('Venda online', 'Online sales'),
+                                    ),
+                                  ),
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
+                                      TextButton(
+                                        onPressed: () async {
+                                          await context.push(
+                                            '/sell/edit/${item.id}',
+                                          );
+                                          if (mounted)
+                                            setState(
+                                              () => future = app.repository
+                                                  .myListings(),
+                                            );
+                                        },
+                                        child: Text(app.t('Editar', 'Edit')),
+                                      ),
                                       if (item.status == 'draft' ||
                                           item.status == 'paused')
                                         TextButton(
@@ -221,7 +277,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
 }
 
 class CreateListingScreen extends StatefulWidget {
-  const CreateListingScreen({super.key});
+  const CreateListingScreen({this.listingId, super.key});
+  final String? listingId;
   @override
   State<CreateListingScreen> createState() => _CreateListingScreenState();
 }
@@ -240,6 +297,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   Map<String, dynamic> categoryDetails = {};
   Map<String, dynamic> attributes = {};
   bool categoriesRequested = false;
+  List<String> existingImages = [];
+  Map<String, dynamic> verifiedLocation = {};
+  String? loadError;
   List<XFile> photos = [];
   List<Map<String, dynamic>> categories = [];
   String? category;
@@ -254,6 +314,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     if (!categoriesRequested) {
       categoriesRequested = true;
       final repo = context.read<MarketliftState>().repository;
+      if (repo.countryCode != 'BR') state.text = '';
       statesFuture = repo.brazilStates();
       citiesFuture = repo.brazilCities(state.text);
       loadCategories();
@@ -261,12 +322,33 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   }
 
   Future<void> loadCategories() async {
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+      loadError = null;
+    });
     try {
-      final result = await context
-          .read<MarketliftState>()
-          .repository
-          .categories();
+      final repo = context.read<MarketliftState>().repository;
+      final result = await repo.categories();
+      if (widget.listingId != null) {
+        final raw = await repo.ownedListing(widget.listingId!);
+        if (!mounted) return;
+        final location = objectOf(raw['location']);
+        title.text = textOf(raw['title']);
+        description.text = textOf(raw['description']);
+        price.text = textOf(raw['price']);
+        city.text = textOf(location['city']);
+        state.text = textOf(location['stateCode']);
+        district.text = textOf(location['district']);
+        category = textOf(raw['category']);
+        condition = textOf(raw['condition']);
+        negotiable = raw['negotiable'] == true;
+        attributes = objectOf(raw['attributes']);
+        existingImages = (raw['images'] as List<dynamic>? ?? [])
+            .map((e) => '$e')
+            .toList();
+        categoryDetailsFuture = repo.categoryDetails(category!);
+        categoryDetails = await categoryDetailsFuture!;
+      }
       if (mounted) {
         setState(() {
           categories = result.where((item) => item['active'] != false).toList();
@@ -276,7 +358,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         }
       }
     } catch (error) {
-      if (mounted) showError(context, error);
+      if (mounted) setState(() => loadError = error.toString());
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -290,8 +372,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       attributes = {};
       categoryDetails = {};
       categoryDetailsFuture = context
-          .read<MarketliftState>().repository.categoryDetails(id);
-      if (photos.length > (id == 'vehicles' ? 10 : id == 'properties' ? 7 : 6)) {
+          .read<MarketliftState>()
+          .repository
+          .categoryDetails(id);
+      if (photos.length >
+          (id == 'vehicles'
+              ? 10
+              : id == 'properties'
+              ? 7
+              : 6)) {
         photos = [];
       }
     });
@@ -302,10 +391,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     void visit(List<Map<String, dynamic>> nodes, int depth) {
       for (final node in nodes) {
         if (node['active'] == false) continue;
-        values.add({...node, 'displayName': '${List.filled(depth, '  ').join()}${textOf(node['name'])}'});
+        values.add({
+          ...node,
+          'displayName':
+              '${List.filled(depth, '  ').join()}${textOf(node['name'])}',
+        });
         visit(listOfObjects(node['subcategories']), depth + 1);
       }
     }
+
     visit(categories, 0);
     return values;
   }
@@ -334,11 +428,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
 
   Future<void> publish() async {
     if (!form.currentState!.validate() || publishing) return;
-    if (category == null || photos.length < 3) {
+    if (category == null ||
+        (photos.isEmpty ? existingImages.length : photos.length) < 3) {
       showError(context, 'Select a category and at least three real photos.');
       return;
     }
-    final optionalPrice = objectOf(categoryDetails['pricing'])['mode'] == 'optional';
+    final optionalPrice =
+        objectOf(categoryDetails['pricing'])['mode'] == 'optional';
     final amount = double.tryParse(price.text.replaceAll(',', '.'));
     if ((!optionalPrice && (amount == null || amount <= 0)) ||
         (optionalPrice && amount != null && amount < 0)) {
@@ -349,9 +445,17 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       showError(context, 'Wait for the category fields to load.');
       return;
     }
+    if (context.read<MarketliftState>().countryCode != 'BR' &&
+        verifiedLocation.isEmpty) {
+      showError(context, 'Escolha uma localização / Choose a location');
+      return;
+    }
     setState(() => publishing = true);
     try {
       final item = await context.read<MarketliftState>().repository.publish(
+        verifiedLocation: verifiedLocation,
+        listingId: widget.listingId,
+        existingImageCount: existingImages.length,
         title: title.text,
         description: description.text,
         price: amount ?? 0,
@@ -406,7 +510,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               .toList()
         : <String>[];
     return Scaffold(
-      appBar: AppBar(title: Text(app.t('Novo anúncio', 'New listing'))),
+      appBar: AppBar(
+        title: Text(
+          widget.listingId == null
+              ? app.t('Novo anúncio', 'New listing')
+              : app.t('Editar anúncio', 'Edit listing'),
+        ),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
@@ -415,6 +525,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
               children: [
+                if (loadError != null)
+                  TextButton(
+                    onPressed: loadCategories,
+                    child: Text(
+                      '${app.t('Tentar novamente', 'Retry')}: $loadError',
+                    ),
+                  ),
                 SectionHeading(
                   app.t('O que você vai vender?', 'What are you selling?'),
                 ),
@@ -455,14 +572,18 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       if (snapshot.hasError) {
                         return Text(
                           'Could not load category details: ${snapshot.error}',
-                          style: TextStyle(color: Theme.of(context).colorScheme.error),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
                         );
                       }
-                      if (!snapshot.hasData) return const LinearProgressIndicator();
+                      if (!snapshot.hasData)
+                        return const LinearProgressIndicator();
                       if (categoryDetails != snapshot.data) {
                         // Synchronize data outside build to avoid setState in build.
                         WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted && categoryDetailsFuture != null &&
+                          if (mounted &&
+                              categoryDetailsFuture != null &&
                               category == textOf(snapshot.data!['id'])) {
                             setState(() => categoryDetails = snapshot.data!);
                           }
@@ -473,6 +594,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                         categoryId: category!,
                         fields: listOfObjects(snapshot.data!['fields']),
                         repository: app.repository,
+                        initial: attributes,
                         onChanged: (changes) => attributes = changes,
                       );
                     },
@@ -540,13 +662,20 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(labelText: 'Preço (R\$)'),
+                  decoration: InputDecoration(
+                    labelText:
+                        '${app.t('Preço', 'Price')} (${textOf(app.market['currency'], 'BRL')})',
+                  ),
                   validator: (v) {
                     final value = (v ?? '').trim();
-                    final optional = objectOf(categoryDetails['pricing'])['mode'] == 'optional';
+                    final optional =
+                        objectOf(categoryDetails['pricing'])['mode'] ==
+                        'optional';
                     if (optional && value.isEmpty) return null;
                     final amount = double.tryParse(value.replaceAll(',', '.'));
-                    return amount == null || amount <= 0 ? 'Enter a valid price.' : null;
+                    return amount == null || amount <= 0
+                        ? 'Enter a valid price.'
+                        : null;
                   },
                 ),
                 SwitchListTile(
@@ -557,8 +686,39 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                 ),
                 const SizedBox(height: 18),
                 SectionHeading(app.t('Localização', 'Location')),
+                if (app.countryCode != 'BR')
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.place_outlined),
+                    label: Text(
+                      verifiedLocation.isEmpty
+                          ? app.t(
+                              'Escolher cidade ou bairro',
+                              'Choose city or neighborhood',
+                            )
+                          : '${city.text} · ${state.text}',
+                    ),
+                    onPressed: () async {
+                      final place = await Navigator.push<Map<String, dynamic>>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const LocationPickerScreen(),
+                        ),
+                      );
+                      if (place == null || !mounted) return;
+                      setState(() {
+                        verifiedLocation = place;
+                        city.text = textOf(place['city']);
+                        state.text = textOf(
+                          place['stateCode'],
+                          textOf(place['state']),
+                        );
+                        district.text = textOf(place['district']);
+                      });
+                    },
+                  ),
                 TextFormField(
                   controller: city,
+                  readOnly: app.countryCode != 'BR',
                   decoration: InputDecoration(
                     labelText: app.t('Cidade', 'City'),
                   ),
@@ -566,42 +726,65 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       (v ?? '').trim().length < 2 ? 'Enter city.' : null,
                 ),
                 const SizedBox(height: 14),
-                FutureBuilder<List<Map<String, dynamic>>>(
-                  future: statesFuture,
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return TextFormField(
-                        controller: state,
-                        decoration: const InputDecoration(labelText: 'Estado (UF)'),
-                        maxLength: 2,
-                        validator: (value) => (value ?? '').trim().length != 2
-                            ? 'Use a valid state code' : null,
+                if (app.countryCode != 'BR')
+                  TextFormField(
+                    controller: state,
+                    readOnly: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Região / Region',
+                    ),
+                  )
+                else
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: statesFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return TextFormField(
+                          controller: state,
+                          decoration: const InputDecoration(
+                            labelText: 'Estado (UF)',
+                          ),
+                          maxLength: 2,
+                          validator: (value) => (value ?? '').trim().length != 2
+                              ? 'Use a valid state code'
+                              : null,
+                        );
+                      }
+                      final states = snapshot.data ?? [];
+                      if (states.isEmpty)
+                        return const LinearProgressIndicator();
+                      return DropdownButtonFormField<String>(
+                        initialValue:
+                            states.any((e) => textOf(e['code']) == state.text)
+                            ? state.text
+                            : null,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Estado (UF)',
+                        ),
+                        items: states
+                            .map(
+                              (row) => DropdownMenuItem(
+                                value: textOf(row['code']),
+                                child: Text(
+                                  '${textOf(row['name'])} (${textOf(row['code'])})',
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value == null || value == state.text) return;
+                          setState(() {
+                            state.text = value;
+                            city.clear();
+                            citiesFuture = app.repository.brazilCities(value);
+                          });
+                        },
+                        validator: (value) =>
+                            value == null ? 'Select a Brazilian state.' : null,
                       );
-                    }
-                    final states = snapshot.data ?? [];
-                    if (states.isEmpty) return const LinearProgressIndicator();
-                    return DropdownButtonFormField<String>(
-                      initialValue: states.any((e) => textOf(e['code']) == state.text)
-                          ? state.text : null,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Estado (UF)'),
-                      items: states.map((row) => DropdownMenuItem(
-                        value: textOf(row['code']),
-                        child: Text('${textOf(row['name'])} (${textOf(row['code'])})'),
-                      )).toList(),
-                      onChanged: (value) {
-                        if (value == null || value == state.text) return;
-                        setState(() {
-                          state.text = value;
-                          city.clear();
-                          citiesFuture = app.repository.brazilCities(value);
-                        });
-                      },
-                      validator: (value) =>
-                          value == null ? 'Select a Brazilian state.' : null,
-                    );
-                  },
-                ),
+                    },
+                  ),
                 const SizedBox(height: 8),
                 FutureBuilder<List<String>>(
                   future: citiesFuture,
@@ -609,19 +792,26 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                     final rows = snapshot.data ?? const <String>[];
                     if (rows.isEmpty) return const SizedBox.shrink();
                     return Wrap(
-                      spacing: 5, runSpacing: 0,
+                      spacing: 5,
+                      runSpacing: 0,
                       children: [
                         for (final name in rows.take(5))
-                          ActionChip(label: Text(name),
-                            onPressed: () => setState(() => city.text = name)),
+                          ActionChip(
+                            label: Text(name),
+                            onPressed: () => setState(() => city.text = name),
+                          ),
                       ],
                     );
                   },
                 ),
                 TextFormField(
                   controller: district,
-                  decoration: InputDecoration(labelText: app.t(
-                      'Bairro (opcional)', 'Neighborhood (optional)')),
+                  decoration: InputDecoration(
+                    labelText: app.t(
+                      'Bairro (opcional)',
+                      'Neighborhood (optional)',
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 SectionHeading(
@@ -640,6 +830,19 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   icon: const Icon(Icons.add_photo_alternate_outlined),
                   label: Text(app.t('Escolher fotos', 'Choose photos')),
                 ),
+                if (photos.isEmpty && existingImages.isNotEmpty)
+                  SizedBox(
+                    height: 82,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: existingImages
+                          .map(
+                            (url) =>
+                                SizedBox(width: 85, child: ListingPhoto(url)),
+                          )
+                          .toList(),
+                    ),
+                  ),
                 if (photos.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   SizedBox(
@@ -673,7 +876,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                 ],
                 const SizedBox(height: 23),
                 FilledButton.icon(
-                  onPressed: publishing ? null : publish,
+                  onPressed: publishing || loading || loadError != null
+                      ? null
+                      : publish,
                   icon: publishing
                       ? const SizedBox(
                           width: 18,
@@ -681,7 +886,11 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.publish_rounded),
-                  label: Text(app.t('Publicar anúncio', 'Publish listing')),
+                  label: Text(
+                    widget.listingId == null
+                        ? app.t('Publicar anúncio', 'Publish listing')
+                        : app.t('Salvar alterações', 'Save changes'),
+                  ),
                 ),
               ],
             ),

@@ -249,6 +249,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                       ),
                       title: Text(item.sellerName),
                       subtitle: Text(item.location),
+                      onTap: () => context.push('/seller/${item.sellerId}'),
                     ),
                     const SizedBox(height: 10),
                     SizedBox(
@@ -260,7 +261,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                       ),
                     ),
                     FutureBuilder<Map<String, dynamic>>(
-                      future: _commerce ??= app.repository.listingCommerce(item.id),
+                      future: _commerce ??= app.repository.listingCommerce(
+                        item.id,
+                      ),
                       builder: (context, snapshot) {
                         if (snapshot.data?['checkoutEnabled'] != true) {
                           return const SizedBox.shrink();
@@ -274,8 +277,12 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                                   ? context.push('/checkout/${item.id}')
                                   : context.push('/sign-in'),
                               icon: const Icon(Icons.shopping_bag_outlined),
-                              label: Text(app.t('Comprar com proteção',
-                                  'Buy with protection')),
+                              label: Text(
+                                app.t(
+                                  'Comprar com proteção',
+                                  'Buy with protection',
+                                ),
+                              ),
                             ),
                           ),
                         );
@@ -292,7 +299,12 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                         children: [0.95, 0.90, 0.85].map((rate) {
                           final amount = (item.price * rate).floorToDouble();
                           return ActionChip(
-                            label: Text(money(amount)),
+                            label: Text(
+                              money(
+                                amount,
+                                currency: currencyFor(item.countryCode),
+                              ),
+                            ),
                             onPressed: sending
                                 ? null
                                 : () => message(item, amount: amount),
@@ -311,8 +323,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                                   ),
                               decoration: InputDecoration(
                                 labelText: app.t(
-                                  'Sua oferta (R\$)',
-                                  'Your offer (R\$)',
+                                  'Sua oferta (${currencyFor(item.countryCode)})',
+                                  'Your offer (${currencyFor(item.countryCode)})',
                                 ),
                               ),
                             ),
@@ -325,6 +337,12 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                         ],
                       ),
                     ],
+                    TextButton.icon(
+                      onPressed: () =>
+                          context.push('/report/listing/${item.id}'),
+                      icon: const Icon(Icons.flag_outlined),
+                      label: Text(app.t('Denunciar anúncio', 'Report listing')),
+                    ),
                     const SizedBox(height: 25),
                     Card(
                       child: Padding(

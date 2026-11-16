@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
+import 'account_management.dart';
+import '../core/payment_links.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key, this.seller = false});
@@ -113,7 +116,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    money(price),
+                                    money(
+                                      price,
+                                      currency: textOf(
+                                        order['currency'],
+                                        'BRL',
+                                      ),
+                                    ),
                                     style: const TextStyle(
                                       color: electric,
                                       fontSize: 17,
@@ -125,6 +134,212 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       'Shipping: ${textOf(shipment['status'])}',
                                       style: const TextStyle(fontSize: 12),
                                     ),
+                                  if (textOf(
+                                    shipment['trackingCode'],
+                                  ).isNotEmpty)
+                                    SelectableText(
+                                      '${textOf(shipment['carrier'])}: ${shipment['trackingCode']}',
+                                    ),
+                                  if (!widget.seller &&
+                                      textOf(
+                                        shipment['deliveryPin'],
+                                      ).isNotEmpty)
+                                    Text(
+                                      '${state.t('Código de entrega', 'Delivery PIN')}: ${shipment['deliveryPin']}',
+                                    ),
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [
+                                      if (status == 'pending_payment')
+                                        TextButton(
+                                          onPressed: () async {
+                                            try {
+                                              await state.repository
+                                                  .refreshOrderPayment(
+                                                    textOf(order['id']),
+                                                  );
+                                              if (mounted) refresh();
+                                            } catch (e) {
+                                              if (context.mounted)
+                                                showError(context, e);
+                                            }
+                                          },
+                                          child: Text(
+                                            state.t(
+                                              'Atualizar pagamento',
+                                              'Refresh payment',
+                                            ),
+                                          ),
+                                        ),
+                                      if (!widget.seller &&
+                                          status == 'pending_payment')
+                                        TextButton(
+                                          onPressed: () async {
+                                            try {
+                                              final uri = Uri.tryParse(
+                                                textOf(
+                                                  objectOf(
+                                                    objectOf(
+                                                      order['payment'],
+                                                    )['checkoutData'],
+                                                  )['checkout_url'],
+                                                ),
+                                              );
+                                              if (uri == null ||
+                                                  !isPaymentLink(uri))
+                                                throw Exception(
+                                                  'Link indisponível / Payment link unavailable',
+                                                );
+                                              if (!await launchUrl(
+                                                uri,
+                                                mode: LaunchMode
+                                                    .externalApplication,
+                                              ))
+                                                throw Exception(
+                                                  'Could not open payment',
+                                                );
+                                            } catch (e) {
+                                              if (context.mounted)
+                                                showError(context, e);
+                                            }
+                                          },
+                                          child: Text(
+                                            state.t(
+                                              'Continuar pagamento',
+                                              'Resume payment',
+                                            ),
+                                          ),
+                                        ),
+                                      if (widget.seller && status == 'paid')
+                                        TextButton(
+                                          onPressed: () async {
+                                            try {
+                                              await state.repository
+                                                  .processOrder(
+                                                    textOf(order['id']),
+                                                  );
+                                              if (mounted) refresh();
+                                            } catch (e) {
+                                              if (context.mounted)
+                                                showError(context, e);
+                                            }
+                                          },
+                                          child: Text(
+                                            state.t(
+                                              'Preparar pedido',
+                                              'Process order',
+                                            ),
+                                          ),
+                                        ),
+                                      if (widget.seller &&
+                                          [
+                                            'paid',
+                                            'processing',
+                                          ].contains(status) &&
+                                          order['fulfillmentMethod'] ==
+                                              'shipping')
+                                        TextButton(
+                                          onPressed: () async {
+                                            await Navigator.push(
+                                              context,
+                                              MaterialPageRoute<void>(
+                                                builder: (c) => ActionForm(
+                                                  title: state.t(
+                                                    'Informar envio',
+                                                    'Mark shipped',
+                                                  ),
+                                                  fields: const [
+                                                    'carrier',
+                                                    'tracking',
+                                                  ],
+                                                  labels: const {
+                                                    'carrier':
+                                                        'Transportadora / Carrier',
+                                                    'tracking':
+                                                        'Rastreio / Tracking code',
+                                                  },
+                                                  validators: {
+                                                    'carrier': requiredText,
+                                                    'tracking': requiredText,
+                                                  },
+                                                  submit: (v) async {
+                                                    await state.repository
+                                                        .shipOrder(
+                                                          textOf(order['id']),
+                                                          v['carrier']!.trim(),
+                                                          v['tracking']!.trim(),
+                                                        );
+                                                    if (c.mounted)
+                                                      Navigator.pop(c);
+                                                  },
+                                                ),
+                                              ),
+                                            );
+                                            if (mounted) refresh();
+                                          },
+                                          child: Text(
+                                            state.t(
+                                              'Informar envio',
+                                              'Mark shipped',
+                                            ),
+                                          ),
+                                        ),
+                                      if (!widget.seller &&
+                                          [
+                                            'paid',
+                                            'processing',
+                                            'shipped',
+                                            'out_for_delivery',
+                                            'delivered',
+                                          ].contains(status))
+                                        TextButton(
+                                          onPressed: () async {
+                                            await Navigator.push(
+                                              context,
+                                              MaterialPageRoute<void>(
+                                                builder: (c) => ActionForm(
+                                                  title: state.t(
+                                                    'Abrir disputa',
+                                                    'Open dispute',
+                                                  ),
+                                                  fields: const [
+                                                    'reason',
+                                                    'description',
+                                                  ],
+                                                  labels: const {
+                                                    'reason': 'Motivo / Reason',
+                                                    'description':
+                                                        'Descrição / Description',
+                                                  },
+                                                  validators: {
+                                                    'reason': requiredText,
+                                                    'description': requiredText,
+                                                  },
+                                                  submit: (v) async {
+                                                    await state.repository
+                                                        .openDispute(
+                                                          textOf(order['id']),
+                                                          v['reason']!.trim(),
+                                                          v['description']!
+                                                              .trim(),
+                                                        );
+                                                    if (c.mounted)
+                                                      Navigator.pop(c);
+                                                  },
+                                                ),
+                                              ),
+                                            );
+                                            if (mounted) refresh();
+                                          },
+                                          child: Text(
+                                            state.t(
+                                              'Abrir disputa',
+                                              'Open dispute',
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                   if (canConfirmReceipt) ...[
                                     const SizedBox(height: 12),
                                     FilledButton.icon(

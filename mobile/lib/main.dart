@@ -16,6 +16,14 @@ import 'screens/selling.dart';
 import 'screens/orders.dart';
 import 'screens/checkout.dart';
 import 'screens/seller_verification.dart';
+import 'screens/account_management.dart';
+import 'screens/support.dart';
+import 'screens/online_sales.dart';
+import 'screens/saved_searches.dart';
+import 'screens/seller_payments.dart';
+import 'screens/payment_verification.dart';
+import 'screens/markets.dart';
+import 'screens/seller_profile.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +36,12 @@ Future<void> main() async {
   final state = MarketliftState();
   await state.initialize();
   runApp(
-    ChangeNotifierProvider.value(value: state, child: const MarketliftApp()),
+    ChangeNotifierProvider.value(
+      value: state,
+      child: Consumer<MarketliftState>(
+        builder: (_, app, _) => MarketliftApp(key: ValueKey(app.countryCode)),
+      ),
+    ),
   );
 }
 
@@ -68,8 +81,105 @@ class _MarketliftAppState extends State<MarketliftApp> {
   }
 
   late final GoRouter router = GoRouter(
-    initialLocation: '/',
+    initialLocation: context.read<MarketliftState>().initialRoute,
+    redirect: (context, route) {
+      final app = context.read<MarketliftState>();
+      const private = [
+        '/saved-searches',
+        '/seller-payments',
+        '/payment-verification',
+        '/reviews',
+        '/seller-reviews',
+        '/seller-profile',
+        '/seller-settings',
+        '/profile',
+        '/security',
+        '/delete-account',
+        '/support',
+        '/saved',
+        '/orders',
+        '/seller-orders',
+        '/seller-verification',
+        '/conversation',
+        '/sell/online',
+        '/sell/create',
+        '/sell/edit',
+      ];
+      if (!app.signedIn &&
+          private.any(
+            (p) => route.uri.path == p || route.uri.path.startsWith('$p/'),
+          ))
+        return Uri(
+          path: '/sign-in',
+          queryParameters: {'returnTo': route.uri.toString()},
+        ).toString();
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: '/sell/online/:id',
+        builder: (_, s) => OnlineSalesScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/saved-searches',
+        builder: (_, _) => const SavedSearchesScreen(),
+      ),
+      GoRoute(
+        path: '/seller-payments',
+        builder: (_, _) => const SellerPaymentsScreen(),
+      ),
+      GoRoute(
+        path: '/payment-verification',
+        builder: (_, _) => const PaymentVerificationScreen(),
+      ),
+      GoRoute(
+        path: '/sell/edit/:id',
+        builder: (_, s) =>
+            CreateListingScreen(listingId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/seller/:id',
+        builder: (_, s) => SellerProfileScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(path: '/reviews', builder: (_, _) => const ReviewsScreen()),
+      GoRoute(
+        path: '/seller-reviews',
+        builder: (_, _) => const ReviewsScreen(seller: true),
+      ),
+      GoRoute(
+        path: '/seller-profile',
+        builder: (_, _) => const SellerEditProfileScreen(),
+      ),
+      GoRoute(
+        path: '/seller-settings',
+        builder: (_, _) => const SellerSettingsScreen(),
+      ),
+      GoRoute(path: '/markets', builder: (_, _) => const MarketsScreen()),
+      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(path: '/security', builder: (_, _) => const SecurityScreen()),
+      GoRoute(
+        path: '/delete-account',
+        builder: (_, _) => const DeleteAccountScreen(),
+      ),
+      GoRoute(path: '/help', builder: (_, _) => const LegalScreen()),
+      GoRoute(path: '/support', builder: (_, _) => const SupportScreen()),
+      GoRoute(path: '/support/new', builder: (_, _) => const NewTicketScreen()),
+      GoRoute(
+        path: '/support/:id',
+        builder: (_, s) => TicketScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/report/:type/:id',
+        builder: (_, s) => ReportScreen(
+          type: s.pathParameters['type']!,
+          id: s.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (_, s) =>
+            ResetConfirmScreen(token: s.uri.queryParameters['token'] ?? ''),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, route, navigationShell) =>
             MobileShell(navigationShell: navigationShell),
@@ -83,6 +193,7 @@ class _MarketliftAppState extends State<MarketliftApp> {
                 path: '/search',
                 builder: (_, route) => SearchScreen(
                   initialCategory: route.uri.queryParameters['category'] ?? '',
+                  criteria: route.uri.queryParameters,
                 ),
               ),
             ],
@@ -124,6 +235,59 @@ class _MarketliftAppState extends State<MarketliftApp> {
         builder: (_, state) =>
             ConversationScreen(id: state.pathParameters['id'] ?? ''),
       ),
+      GoRoute(
+        path: '/verify',
+        redirect: (_, s) => s.uri.queryParameters['userId'] == null
+            ? '/sign-in'
+            : '/verify/${Uri.encodeComponent(s.uri.queryParameters['userId']!)}',
+      ),
+      GoRoute(
+        path: '/category/:id',
+        redirect: (_, s) => Uri(
+          path: '/search',
+          queryParameters: {'category': s.pathParameters['id']!},
+        ).toString(),
+      ),
+      GoRoute(
+        path: '/account/support/:id',
+        redirect: (_, s) => '/support/${s.pathParameters['id']}',
+      ),
+      GoRoute(path: '/selling/profile', redirect: (_, _) => '/seller-profile'),
+      GoRoute(
+        path: '/selling/settings',
+        redirect: (_, _) => '/seller-settings',
+      ),
+      GoRoute(path: '/selling/reviews', redirect: (_, _) => '/seller-reviews'),
+      GoRoute(
+        path: '/selling/payments',
+        redirect: (_, _) => '/seller-payments',
+      ),
+      GoRoute(path: '/selling/online-sales', redirect: (_, _) => '/sell'),
+      GoRoute(path: '/selling/listings', redirect: (_, _) => '/sell'),
+      GoRoute(
+        path: '/selling/listings/new',
+        redirect: (_, _) => '/sell/create',
+      ),
+      GoRoute(
+        path: '/selling/listings/:id/edit',
+        redirect: (_, s) => '/sell/edit/${s.pathParameters['id']}',
+      ),
+      GoRoute(path: '/login', redirect: (_, _) => '/sign-in'),
+      GoRoute(path: '/account/profile', redirect: (_, _) => '/profile'),
+      GoRoute(path: '/account/settings', redirect: (_, _) => '/settings'),
+      GoRoute(path: '/account/orders', redirect: (_, _) => '/orders'),
+      GoRoute(path: '/account/saved', redirect: (_, _) => '/saved'),
+      GoRoute(path: '/account/support', redirect: (_, _) => '/support'),
+      GoRoute(path: '/selling', redirect: (_, _) => '/sell'),
+      GoRoute(path: '/selling/orders', redirect: (_, _) => '/seller-orders'),
+      GoRoute(
+        path: '/selling/verification',
+        redirect: (_, _) => '/seller-verification',
+      ),
+      GoRoute(
+        path: '/messages/:id',
+        redirect: (_, s) => '/conversation/${s.pathParameters['id']}',
+      ),
       GoRoute(path: '/sign-in', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(
@@ -147,9 +311,8 @@ class _MarketliftAppState extends State<MarketliftApp> {
       ),
       GoRoute(
         path: '/checkout/:id',
-        builder: (_, state) => CheckoutScreen(
-          listingId: state.pathParameters['id'] ?? '',
-        ),
+        builder: (_, state) =>
+            CheckoutScreen(listingId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: '/notifications',
@@ -163,7 +326,12 @@ class _MarketliftAppState extends State<MarketliftApp> {
     ],
     errorBuilder: (_, state) => Scaffold(
       appBar: AppBar(title: const Text('Marketlift')),
-      body: Center(child: Text('Page unavailable: ${state.error}')),
+      body: Center(
+        child: FilledButton(
+          onPressed: () => router.go('/'),
+          child: const Text('Voltar ao início / Go home'),
+        ),
+      ),
     ),
   );
 
@@ -207,6 +375,11 @@ class MobileShell extends StatelessWidget {
       appBar: AppBar(
         title: const Brand(),
         actions: [
+          IconButton(
+            tooltip: state.t('País', 'Country'),
+            icon: const Icon(Icons.public),
+            onPressed: () => context.push('/markets'),
+          ),
           IconButton(
             tooltip: state.t('Notificações', 'Notifications'),
             icon: state.unreadNotifications > 0
