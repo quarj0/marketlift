@@ -18,10 +18,17 @@ class MarketliftRepository {
 
   Future<Map<String, dynamic>> capabilities() => api.get('/api/v1/market/');
 
-  Future<List<Map<String, dynamic>>> searchLocations(String query) async {
+  Future<List<Map<String, dynamic>>> searchLocations(
+    String query, {
+    String? countryCode,
+  }) async {
     final data = await api.get(
       '/api/v1/locations/search/',
-      query: {'q': query.trim(), 'countryCode': countryCode, 'limit': 8},
+      query: {
+        'q': query.trim(),
+        'countryCode': countryCode ?? this.countryCode,
+        'limit': 8,
+      },
     );
     return listOfObjects(data['results']);
   }
@@ -657,20 +664,24 @@ class MarketliftRepository {
     return listOfObjects(data['categoryFieldOptions']);
   }
 
-  Future<List<Map<String, dynamic>>> brazilStates() async {
+  Future<List<Map<String, dynamic>>> brazilStates({String? countryCode}) async {
     final data = await api.get(
       '/api/v1/locations/states/',
-      query: {'countryCode': countryCode},
+      query: {'countryCode': countryCode ?? this.countryCode},
     );
     return listOfObjects(data['states']);
   }
 
-  Future<List<String>> brazilCities(String state, {String query = ''}) async {
+  Future<List<String>> brazilCities(
+    String state, {
+    String query = '',
+    String? countryCode,
+  }) async {
     if (state.isEmpty) return const [];
     final data = await api.get(
       '/api/v1/locations/cities/',
       query: {
-        'countryCode': countryCode,
+        'countryCode': countryCode ?? this.countryCode,
         'state': state,
         'q': query.trim(),
         'limit': 100,
@@ -832,15 +843,25 @@ class MarketliftRepository {
     required String city,
     required String state,
     required List<XFile> photos,
+    String? stateCode,
     bool negotiable = false,
     String condition = '',
     Map<String, dynamic> attributes = const {},
     String district = '',
     bool priceOptional = false,
     String? listingId,
+    String? listingCountryCode,
     int existingImageCount = 0,
     Map<String, dynamic> verifiedLocation = const {},
   }) async {
+    final effectiveCountry = listingId == null
+        ? countryCode
+        : listingCountryCode;
+    if (effectiveCountry == null || effectiveCountry.isEmpty) {
+      throw MarketliftFailure(
+        'Reload this listing before editing its location.',
+      );
+    }
     final limit = category == 'vehicles'
         ? 10
         : category == 'properties'
@@ -878,9 +899,9 @@ class MarketliftRepository {
               'longitude': verifiedLocation['longitude'],
             'title': title.trim(),
             'description': description.trim(),
-            'countryCode': countryCode,
+            'countryCode': effectiveCountry,
             'state': state.trim(),
-            'stateCode': state.trim(),
+            'stateCode': (stateCode ?? state).trim(),
             'city': city.trim(),
             'price': priceOptional && price <= 0 ? null : price,
             'negotiable': negotiable,

@@ -130,6 +130,7 @@ void main() {
         };
       final listing = await MarketliftRepository(api).publish(
         listingId: 'listing',
+        listingCountryCode: 'BR',
         existingImageCount: 3,
         title: 'Phone',
         description: 'A used phone',

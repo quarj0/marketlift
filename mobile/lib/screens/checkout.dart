@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/marketlift_api.dart';
 import '../core/payment_links.dart';
+import '../core/checkout_address.dart';
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
@@ -74,7 +75,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return bits.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
   }
 
-  Future<void> _placeOrder() async {
+  Future<void> _placeOrder(String countryCode) async {
     if (_fulfillment == null || _busy) return;
     if (_fulfillment != 'pickup' && !_form.currentState!.validate()) return;
     setState(() => _busy = true);
@@ -122,10 +123,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               idempotencyKey: _key!,
               shippingAddress: _fulfillment == 'pickup'
                   ? const {}
-                  : _address.map(
-                      (key, controller) =>
-                          MapEntry(key, controller.text.trim()),
-                    ),
+                  : {
+                      ..._address.map(
+                        (key, controller) =>
+                            MapEntry(key, controller.text.trim()),
+                      ),
+                      'zipCode': countryCode == 'GH'
+                          ? _address['zipCode']!.text.trim()
+                          : _address['zipCode']!.text.replaceAll(
+                              RegExp(r'\D'),
+                              '',
+                            ),
+                      'country': countryCode,
+                    },
             );
         final payment = objectOf(result['payment']);
         final checkoutUrl = textOf(
@@ -207,6 +217,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   );
                 }
                 final currency = textOf(data['currency'], 'BRL');
+                final countryCode = currency == 'GHS' ? 'GH' : 'BR';
                 final payments = currency == 'GHS'
                     ? ['mobile_money', 'card']
                     : ['card'];
@@ -257,6 +268,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 10),
                                     child: TextFormField(
+                                      key: ValueKey(
+                                        'checkout-address-${item.key}',
+                                      ),
                                       controller: item.value,
                                       enabled: !_busy,
                                       textCapitalization:
@@ -264,34 +278,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                       decoration: InputDecoration(
                                         labelText: switch (item.key) {
                                           'street' => 'Rua / Street',
-                                          'number' => 'Número / Number',
+                                          'number' =>
+                                            countryCode == 'GH'
+                                                ? 'Building/house number (optional)'
+                                                : 'Número / Number',
                                           'district' => 'Bairro / District',
                                           'city' => 'Cidade / City',
-                                          'state' => 'Estado / UF',
-                                          'zipCode' => 'CEP',
+                                          'state' =>
+                                            countryCode == 'GH'
+                                                ? 'Region'
+                                                : 'Estado / UF',
+                                          'zipCode' =>
+                                            countryCode == 'GH'
+                                                ? 'Postal code (optional)'
+                                                : 'CEP',
                                           _ => item.key,
                                         },
                                       ),
                                       onChanged: (_) => _key = null,
-                                      validator: (raw) {
-                                        final v = (raw ?? '').trim();
-                                        if (v.isEmpty) return 'Required';
-                                        if (item.key == 'state' &&
-                                            v.length != 2) {
-                                          return 'Use a two-letter state code';
-                                        }
-                                        if (item.key == 'zipCode' &&
-                                            v
-                                                    .replaceAll(
-                                                      RegExp(r'\D'),
-                                                      '',
-                                                    )
-                                                    .length !=
-                                                8) {
-                                          return 'Enter an eight-digit CEP';
-                                        }
-                                        return null;
-                                      },
+                                      validator: (raw) =>
+                                          validateCheckoutAddress(
+                                            countryCode,
+                                            item.key,
+                                            raw ?? '',
+                                          ),
                                     ),
                                   ),
                               ],
@@ -361,14 +371,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         FilledButton.icon(
                           onPressed: _busy || _fulfillment == null
                               ? null
-                              : _placeOrder,
+                              : () => _placeOrder(countryCode),
                           icon: const Icon(Icons.lock_outline),
                           label: Text(
                             _busy
                                 ? 'Creating order...'
                                 : state.t(
-                                    'Continuar ao Stripe',
-                                    'Continue to Stripe',
+                                    'Continuar ao pagamento',
+                                    'Continue to payment',
                                   ),
                           ),
                         ),

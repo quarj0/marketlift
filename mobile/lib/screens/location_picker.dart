@@ -5,7 +5,8 @@ import '../core/marketlift_state.dart';
 import '../models/market_models.dart';
 
 class LocationPickerScreen extends StatefulWidget {
-  const LocationPickerScreen({super.key});
+  const LocationPickerScreen({this.countryCode, super.key});
+  final String? countryCode;
   @override
   State<LocationPickerScreen> createState() => _LocationPickerScreenState();
 }
@@ -36,7 +37,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
         final items = await context
             .read<MarketliftState>()
             .repository
-            .searchLocations(value);
+            .searchLocations(value, countryCode: widget.countryCode);
         if (mounted && request == generation)
           setState(
             () => results = items

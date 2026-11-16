@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../core/marketlift_state.dart';
+import '../core/marketlift_api.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
 import 'category_attributes.dart';
@@ -299,6 +300,11 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   bool categoriesRequested = false;
   List<String> existingImages = [];
   Map<String, dynamic> verifiedLocation = {};
+  String? listingCountryCode;
+  Map<String, String>? originalLocation;
+  String? originalStateSelection;
+  String get locationCountry =>
+      listingCountryCode ?? context.read<MarketliftState>().countryCode;
   String? loadError;
   List<XFile> photos = [];
   List<Map<String, dynamic>> categories = [];
@@ -313,10 +319,6 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     super.didChangeDependencies();
     if (!categoriesRequested) {
       categoriesRequested = true;
-      final repo = context.read<MarketliftState>().repository;
-      if (repo.countryCode != 'BR') state.text = '';
-      statesFuture = repo.brazilStates();
-      citiesFuture = repo.brazilCities(state.text);
       loadCategories();
     }
   }
@@ -333,11 +335,23 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         final raw = await repo.ownedListing(widget.listingId!);
         if (!mounted) return;
         final location = objectOf(raw['location']);
+        listingCountryCode = textOf(location['countryCode']);
+        if (listingCountryCode!.isEmpty)
+          throw MarketliftFailure(
+            'This listing has no country. Reload it before editing.',
+          );
+        originalLocation = {
+          for (final key in ['state', 'stateCode', 'city', 'district'])
+            key: textOf(location[key]),
+        };
         title.text = textOf(raw['title']);
         description.text = textOf(raw['description']);
         price.text = textOf(raw['price']);
         city.text = textOf(location['city']);
-        state.text = textOf(location['stateCode']);
+        state.text = locationCountry == 'BR'
+            ? textOf(location['stateCode'])
+            : textOf(location['state']);
+        originalStateSelection = state.text;
         district.text = textOf(location['district']);
         category = textOf(raw['category']);
         condition = textOf(raw['condition']);
@@ -349,6 +363,12 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         categoryDetailsFuture = repo.categoryDetails(category!);
         categoryDetails = await categoryDetailsFuture!;
       }
+      if (widget.listingId == null && locationCountry != 'BR') state.text = '';
+      statesFuture = repo.brazilStates(countryCode: locationCountry);
+      citiesFuture = repo.brazilCities(
+        state.text,
+        countryCode: locationCountry,
+      );
       if (mounted) {
         setState(() {
           categories = result.where((item) => item['active'] != false).toList();
@@ -445,7 +465,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       showError(context, 'Wait for the category fields to load.');
       return;
     }
-    if (context.read<MarketliftState>().countryCode != 'BR' &&
+    final locationChanged =
+        originalLocation == null ||
+        originalStateSelection != state.text.trim() ||
+        originalLocation!['city'] != city.text.trim() ||
+        originalLocation!['district'] != district.text.trim();
+    if (locationCountry != 'BR' &&
+        locationChanged &&
         verifiedLocation.isEmpty) {
       showError(context, 'Escolha uma localização / Choose a location');
       return;
@@ -455,6 +481,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final item = await context.read<MarketliftState>().repository.publish(
         verifiedLocation: verifiedLocation,
         listingId: widget.listingId,
+        listingCountryCode: listingCountryCode,
         existingImageCount: existingImages.length,
         title: title.text,
         description: description.text,
@@ -462,7 +489,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         priceOptional: optionalPrice,
         category: category!,
         city: city.text,
-        state: state.text,
+        state: verifiedLocation.isEmpty && state.text == originalStateSelection
+            ? originalLocation!['state']!
+            : textOf(verifiedLocation['state'], state.text),
+        stateCode:
+            verifiedLocation.isEmpty && state.text == originalStateSelection
+            ? originalLocation!['stateCode']!
+            : textOf(verifiedLocation['stateCode'], state.text),
         district: district.text,
         attributes: attributes,
         photos: photos,
@@ -664,7 +697,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   ),
                   decoration: InputDecoration(
                     labelText:
-                        '${app.t('Preço', 'Price')} (${textOf(app.market['currency'], 'BRL')})',
+                        '${app.t('Preço', 'Price')} (${currencyFor(locationCountry)})',
                   ),
                   validator: (v) {
                     final value = (v ?? '').trim();
@@ -686,7 +719,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                 ),
                 const SizedBox(height: 18),
                 SectionHeading(app.t('Localização', 'Location')),
-                if (app.countryCode != 'BR')
+                if (locationCountry != 'BR')
                   OutlinedButton.icon(
                     icon: const Icon(Icons.place_outlined),
                     label: Text(
@@ -701,7 +734,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       final place = await Navigator.push<Map<String, dynamic>>(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const LocationPickerScreen(),
+                          builder: (_) => LocationPickerScreen(
+                            countryCode: locationCountry,
+                          ),
                         ),
                       );
                       if (place == null || !mounted) return;
@@ -709,8 +744,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                         verifiedLocation = place;
                         city.text = textOf(place['city']);
                         state.text = textOf(
-                          place['stateCode'],
-                          textOf(place['state']),
+                          place['state'],
+                          textOf(place['stateCode']),
                         );
                         district.text = textOf(place['district']);
                       });
@@ -718,7 +753,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   ),
                 TextFormField(
                   controller: city,
-                  readOnly: app.countryCode != 'BR',
+                  readOnly: locationCountry != 'BR',
                   decoration: InputDecoration(
                     labelText: app.t('Cidade', 'City'),
                   ),
@@ -726,7 +761,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       (v ?? '').trim().length < 2 ? 'Enter city.' : null,
                 ),
                 const SizedBox(height: 14),
-                if (app.countryCode != 'BR')
+                if (locationCountry != 'BR')
                   TextFormField(
                     controller: state,
                     readOnly: true,
@@ -777,7 +812,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                           setState(() {
                             state.text = value;
                             city.clear();
-                            citiesFuture = app.repository.brazilCities(value);
+                            citiesFuture = app.repository.brazilCities(
+                              value,
+                              countryCode: locationCountry,
+                            );
                           });
                         },
                         validator: (value) =>
