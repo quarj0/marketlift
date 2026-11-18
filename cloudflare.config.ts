@@ -25,6 +25,22 @@ export default defineConfig(async ({ isPreview }) => {
       entrypoint: "vinext/server/fetch-handler",
       compatibilityDate: "2026-10-23",
       compatibilityFlags: ["nodejs_compat"],
+      // Persist production Worker failures and invocation logs for diagnosis.
+      // Preview and the persistent dev Worker keep their existing settings.
+      ...(workerName === "marketlift" && !isPreview
+        ? {
+            observability: {
+              enabled: true,
+              redactQueryString: true,
+              logs: {
+                enabled: true,
+                headSamplingRate: 1,
+                invocationLogs: true,
+                persist: true,
+              },
+            },
+          }
+        : {}),
       assets: {
         htmlHandling: "none",
         notFoundHandling: "none",
