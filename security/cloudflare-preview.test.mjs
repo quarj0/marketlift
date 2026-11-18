@@ -65,3 +65,29 @@ test("persistent dev Worker uses a separate script, durable object and R2 cache"
     }
   }
 });
+
+test("only production enables persisted Workers Logs with query redaction", async () => {
+  const production = await uploadConfig(false);
+  assert.equal(production.observability?.enabled, true);
+  assert.equal(production.observability?.redact_query_string, true);
+  assert.equal(production.observability?.logs?.enabled, true);
+  assert.equal(production.observability?.logs?.head_sampling_rate, 1);
+  assert.equal(production.observability?.logs?.invocation_logs, true);
+  assert.equal(production.observability?.logs?.persist, true);
+
+  const preview = await uploadConfig(true);
+  assert.notEqual(preview.observability?.logs?.enabled, true);
+
+  const original = process.env.MARKETLIFT_CF_WORKER_NAME;
+  try {
+    process.env.MARKETLIFT_CF_WORKER_NAME = "marketlift-dev";
+    const development = await uploadConfig(false);
+    assert.notEqual(development.observability?.logs?.enabled, true);
+  } finally {
+    if (original === undefined) {
+      delete process.env.MARKETLIFT_CF_WORKER_NAME;
+    } else {
+      process.env.MARKETLIFT_CF_WORKER_NAME = original;
+    }
+  }
+});
