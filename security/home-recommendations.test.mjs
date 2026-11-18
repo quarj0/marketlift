@@ -8,6 +8,7 @@ const recommendations = readFileSync("src/services/home-recommendations.service.
 const results = readFileSync("src/components/search/search-results-client.tsx", "utf8");
 const details = readFileSync("src/components/listings/listing-details-client.tsx", "utf8");
 const savedHook = readFileSync("src/hooks/use-saved-listing-action.ts", "utf8");
+const sellerListings = readFileSync("src/app/selling/listings/page.tsx", "utf8");
 
 test("homepage removes the feature strip and displays suggestions only before categories", () => {
   assert.doesNotMatch(home, /home\.signalVerified|home\.signalLocation|home\.signalReporting|home\.signalCommerce/);
@@ -48,5 +49,21 @@ test("recommendations are market-scoped and fail back to categories", () => {
 test("new searches, views and saved items refresh the homepage recommendations", () => {
   for (const source of [results, details, savedHook]) {
     assert.match(source, /invalidateQueries\(\{ queryKey: \["marketplace", "recommendations"\] \}\)/);
+  }
+});
+
+test("deleted listings are refreshed in the public home feed and other public listing views", () => {
+  // Server-cached initial feed data must be treated as stale immediately.
+  assert.match(home, /initialDataUpdatedAt: 0/);
+  assert.match(home, /refetchOnMount: "always"/);
+  const successfulDelete = sellerListings.split("const deleteMutation = useMutation({")[1]?.split("onSettled: async () => {")[0] ?? "";
+  for (const key of [
+    '["marketplace", "home-feed"]',
+    '["marketplace", "recommendations"]',
+    '["listings", "nearby"]',
+    '["listing-pages"]',
+    '["listing"]',
+  ]) {
+    assert.ok(successfulDelete.includes(key), `Missing public cache invalidation for ${key}`);
   }
 });
