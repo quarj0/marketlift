@@ -1,4 +1,4 @@
-const CACHE = "marketlift-shell-v4";
+const CACHE = "marketlift-shell-v5";
 const FALLBACK = "/offline";
 
 self.addEventListener("install", (event) =>
@@ -6,9 +6,10 @@ self.addEventListener("install", (event) =>
     caches
       .open(CACHE)
       .then(async (cache) => {
-        // An unavailable manifest must not prevent service-worker installation.
-        await cache.add(FALLBACK);
-        await cache.add("/manifest.webmanifest").catch(() => undefined);
+        await cache.add(new Request(FALLBACK, { cache: "reload" }));
+        // This worker only handles document navigations and push. Its activation
+        // can happen immediately without switching or reloading an open app.
+        await self.skipWaiting();
       }),
   ),
 );
@@ -30,9 +31,9 @@ self.addEventListener("activate", (event) =>
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || event.request.mode !== "navigate") return;
   event.respondWith(
-    fetch(event.request).catch(
+    fetch(event.request, { cache: "no-cache" }).catch(
       async () =>
-        (await caches.match(FALLBACK)) ||
+        (await (await caches.open(CACHE)).match(FALLBACK)) ||
         new Response("Offline", {
           status: 503,
           headers: { "Content-Type": "text/plain" },

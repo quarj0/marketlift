@@ -1,9 +1,11 @@
 'use client';
 
 import Image from 'next/image';
+import { DeploymentUpdate, useDeploymentUpdate } from '@/components/deployment-update';
+import { readListingRecovery, removeListingRecovery, saveListingRecovery } from '@/lib/listing-draft-recovery';
 import { userFacingError } from '@/lib/api-error-messages';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useAuth } from '@/providers/auth-provider';
 import { useForm, useWatch } from 'react-hook-form';
@@ -62,6 +64,12 @@ type PhotoPreview = {
   file: File;
   hash: string;
   perceptualHash: string;
+};
+
+type DraftMedia = {
+  photos: Omit<PhotoPreview, 'url'>[];
+  cover: number;
+  video: File | null;
 };
 
 const MIN_PHOTO_WIDTH = 400;
@@ -231,48 +239,78 @@ export default function NewListingPage() {
   const draftKey = `marketlift-listing-draft:v1:${user?.id}:${market.code}`;
   const draftLoaded = useRef(false);
   const draftSubmitted = useRef(false);
+  const recoveryReload = useRef(false);
+  const restoredRecoveryKey = useRef<string | undefined>(undefined);
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState('');
+  const [mediaChecks, setMediaChecks] = useState(0);
+  const updateAvailable = useDeploymentUpdate(Boolean(user));
   const [draftNotice, setDraftNotice] = useState('');
   const [draftReady, setDraftReady] = useState(false);
   useEffect(() => {
     if (!user || draftLoaded.current) return;
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
       try {
         const raw = sessionStorage.getItem(draftKey);
         if (raw) {
           const draft = JSON.parse(raw);
           if (draft.version === 1 && Date.now() - draft.savedAt < 7 * 86400000 && draft.values && typeof draft.values === 'object') {
-            // Expired location tokens and file handles must be selected again.
+            const recoveryKey = typeof draft.recoveryKey === 'string' && draft.recoveryKey.startsWith(`${draftKey}:`)
+              ? draft.recoveryKey
+              : undefined;
+            const media = recoveryKey
+              ? await readListingRecovery<DraftMedia>(recoveryKey).catch(() => undefined)
+              : undefined;
+            if (cancelled) return;
+            if (media) {
+              restoredRecoveryKey.current = recoveryKey;
+              setPhotos(media.photos.map(photo => ({ ...photo, url: URL.createObjectURL(photo.file) })));
+              setCover(media.cover);
+              setVideo(media.video);
+              if (media.video) setVideoPreview(URL.createObjectURL(media.video));
+            }
+            // The seller must reconfirm the location to get a fresh token.
             form.reset({ ...defaultValues, ...draft.values, locationToken: '' });
             setAttributes(draft.attributes || {});
-            setDraftNotice(locale === 'pt-BR' ? 'Rascunho restaurado. Confira os dados, selecione as fotos e confirme a localização novamente.' : 'Draft restored. Review the details, select photos and confirm the location again.');
+            setDraftNotice(media
+              ? (locale === 'pt-BR' ? 'Rascunho e mídia restaurados. Confirme a localização novamente.' : 'Draft and media restored. Confirm the location again.')
+              : locale === 'pt-BR' ? 'Rascunho restaurado. Confira os dados, selecione as fotos e confirme a localização novamente.' : 'Draft restored. Review the details, select photos and confirm the location again.');
           }
         }
       } catch { /* Malformed or unavailable storage does not prevent posting. */ }
       draftLoaded.current = true;
       setDraftReady(true);
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => { cancelled = true; window.clearTimeout(timer); };
   }, [draftKey, form, locale, user]);
+  const saveDraft = useCallback((recoveryKey?: string) => {
+    sessionStorage.setItem(draftKey, JSON.stringify({
+      version: 1, savedAt: Date.now(),
+      values: { ...form.getValues(), locationToken: '' }, attributes, recoveryKey,
+    }));
+  }, [draftKey, form, attributes]);
   const values = useWatch({ control: form.control });
   useEffect(() => {
     if (!draftReady || done) return;
     const save = () => {
-      if (draftSubmitted.current) return;
+      if (draftSubmitted.current || recoveryReload.current) return;
       try {
         const current = form.getValues();
         if (current.category || current.title || current.description) {
-          sessionStorage.setItem(draftKey, JSON.stringify({ version: 1, savedAt: Date.now(), values: { ...current, locationToken: '' }, attributes }));
+          saveDraft();
         }
       } catch { /* The unload prompt still protects unsaved input. */ }
     };
     const timer = window.setTimeout(save, 400);
     const warn = (event: BeforeUnloadEvent) => {
+      if (recoveryReload.current) return;
       save();
       if (form.getValues('title') || photos.length) { event.preventDefault(); event.returnValue = ''; }
     };
     window.addEventListener('beforeunload', warn);
     return () => { window.clearTimeout(timer); save(); window.removeEventListener('beforeunload', warn); };
-  }, [draftReady, draftKey, values, attributes, done, form, photos.length]);
+  }, [draftReady, values, done, form, photos.length, saveDraft]);
   const selectedCategory = findCategoryPath(categories, values.category || '')?.at(-1);
   const categoryName = selectedCategory ? localizedCategoryName(selectedCategory.id, selectedCategory.name) : t('selling.new.step.details');
   const maxPhotos = maxListingPhotos(categories, values.category || '', listingMediaPolicy);
@@ -289,10 +327,46 @@ export default function NewListingPage() {
 
   const categoryConfig = categoryQuery.data ?? null;
 
+  const clearDraft = () => {
+    try { sessionStorage.removeItem(draftKey); } catch { /* Storage may be disabled. */ }
+    if (restoredRecoveryKey.current) {
+      void removeListingRecovery(restoredRecoveryKey.current).catch(() => undefined);
+      restoredRecoveryKey.current = undefined;
+    }
+  };
+
   const mutation = useMutation({
     mutationFn: sellingService.createListing,
-    onSuccess: () => { draftSubmitted.current = true; setDone(true); try { sessionStorage.removeItem(draftKey); } catch { /* Storage may be disabled. */ } },
+    onSuccess: () => { draftSubmitted.current = true; setDone(true); clearDraft(); },
   });
+
+  const updateWithDraft = async () => {
+    setUpdating(true);
+    setUpdateError('');
+    let recoveryKey: string | undefined;
+    try {
+      if (!done) {
+        if (photos.length || video) {
+          recoveryKey = await saveListingRecovery<DraftMedia>(draftKey, {
+            photos: photos.map(({ file, name, hash, perceptualHash }) => ({ file, name, hash, perceptualHash })),
+            cover,
+            video,
+          });
+        }
+        saveDraft(recoveryKey);
+      }
+      if (restoredRecoveryKey.current) void removeListingRecovery(restoredRecoveryKey.current).catch(() => undefined);
+      recoveryReload.current = true;
+      window.location.reload();
+    } catch {
+      recoveryReload.current = false;
+      if (recoveryKey) void removeListingRecovery(recoveryKey).catch(() => undefined);
+      setUpdating(false);
+      setUpdateError(locale === 'pt-BR'
+        ? 'Não foi possível salvar o rascunho neste navegador. Termine o anúncio antes de atualizar.'
+        : 'This browser could not save the draft. Finish the listing before updating.');
+    }
+  };
 
   const chooseCategory = (categoryId: string) => {
     form.setValue('category', categoryId, { shouldValidate: true });
@@ -484,6 +558,15 @@ export default function NewListingPage() {
     setVideoError('');
   };
 
+  const checkMedia = async (inspect: () => Promise<void>) => {
+    setMediaChecks(count => count + 1);
+    try {
+      await inspect();
+    } finally {
+      setMediaChecks(count => count - 1);
+    }
+  };
+
   const removePhoto = (index: number) => {
     setPhotos((current) => {
       const target = current[index];
@@ -514,7 +597,7 @@ export default function NewListingPage() {
     form.reset(defaultValues);
     setLocationOpen(false);
     setClearOpen(false);
-    try { sessionStorage.removeItem(draftKey); } catch { /* Session storage can be unavailable. */ }
+    clearDraft();
   };
 
   const submit = form.handleSubmit((data) => {
@@ -583,6 +666,7 @@ export default function NewListingPage() {
   if (done) {
     return (
       <MarketplaceShell>
+        {updateAvailable && <DeploymentUpdate onUpdate={() => window.location.reload()} />}
         <main className="mx-auto max-w-2xl px-4 py-16 text-center">
 
 
@@ -606,9 +690,11 @@ export default function NewListingPage() {
 
   return (
     <MarketplaceShell>
-      <main className="mx-auto max-w-7xl px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
+      {updateAvailable && <DeploymentUpdate onUpdate={updateWithDraft} error={updateError}
+        disabled={!draftReady || updating || mediaChecks > 0 || mutation.isPending} />}
+      <main inert={updating || (Boolean(user) && !draftReady)} className="mx-auto max-w-7xl px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
         {draftNotice && <div role="status" className="mb-5 text-sm text-slate-600">{draftNotice}</div>}
-        {draftReady && <p className="mb-4 text-xs text-slate-600">{locale === 'pt-BR' ? 'O texto é salvo nesta aba por até 7 dias. Fotos precisam ser selecionadas novamente após recarregar.' : 'Text is saved in this tab for up to 7 days. Select photos again after reloading.'}</p>}
+        {draftReady && <p className="mb-4 text-xs text-slate-600">{locale === 'pt-BR' ? 'O texto é salvo nesta aba por até 7 dias. Use o aviso de atualização para preservar a mídia ao atualizar o aplicativo.' : 'Text is saved in this tab for up to 7 days. Use the update notice to keep media when updating the app.'}</p>}
         <div className="mb-5 sm:mb-7">
           <p className="text-sm font-bold uppercase tracking-wider text-brand-700">{t('selling.new.title')}</p>
           <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{t('selling.new.heading')}</h1>
@@ -810,7 +896,7 @@ export default function NewListingPage() {
                         accept="image/png,image/jpeg,image/webp"
                         multiple
                         className="sr-only"
-                        onChange={(event) => { void addPhotos(event.target.files); event.target.value = ''; }}
+                        onChange={(event) => { void checkMedia(() => addPhotos(event.target.files)); event.target.value = ''; }}
                       />
                       <Plus className="size-6" aria-hidden="true" />
                       <span className="text-xs font-semibold">{t('selling.new.choosePhotos')}</span>
@@ -859,7 +945,7 @@ export default function NewListingPage() {
                     {!video && (
                       <label className="mt-3 flex min-h-24 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed p-4 text-sm font-semibold text-slate-600 hover:border-brand-400">
                         {locale === 'pt-BR' ? 'Adicionar vídeo' : 'Add video'}
-                        <input type="file" accept="video/mp4" className="hidden" onChange={(event) => void selectVideo(event.target.files?.[0])} />
+                        <input type="file" accept="video/mp4" className="hidden" onChange={(event) => void checkMedia(() => selectVideo(event.target.files?.[0]))} />
                       </label>
                     )}
                     {videoPreview && <video src={videoPreview} controls preload="metadata" className="mt-3 max-h-72 w-full rounded-xl bg-black" />}

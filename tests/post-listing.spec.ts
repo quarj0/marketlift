@@ -77,8 +77,13 @@ test('seller can complete and submit a service listing from the posting form', a
 
 
 for (const directStorageBlocked of [false, true]) {
-  test(`seller can publish a product with three photos${directStorageBlocked ? ' when direct storage is unreachable' : ''}`, async ({ page }) => {
+  test(`seller can publish a product with three photos${directStorageBlocked ? ' when direct storage is unreachable' : ' after a deployment update'}`, async ({ page }) => {
     const submissions = await setupPosting(page, true);
+    let serveNewVersion = false;
+    await page.route('**/app-version', async route => {
+      if (!serveNewVersion) return route.continue();
+      await route.fulfill({ contentType: 'text/plain', body: '11111111-1111-4111-8111-111111111111' });
+    });
     let prepared = 0;
     let proxied = 0;
     await page.route('https://storage.example.invalid/**', route => route.abort('failed'));
@@ -120,6 +125,32 @@ for (const directStorageBlocked of [false, true]) {
     await next.click();
     await page.locator('textarea[name="description"]').fill('TEST ONLY: checking a product listing with three photos through the upload and publish flow.');
     await page.locator('input[name="price"]').fill('50');
+    if (!directStorageBlocked) {
+      serveNewVersion = true;
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      const update = page.getByRole('button', { name: /Atualizar agora|Update now/ });
+      await expect(update).toBeEnabled();
+      // Storage failure must leave the draft in the current document.
+      await page.evaluate(() => {
+        const open = indexedDB.open;
+        indexedDB.open = () => { throw new DOMException('Storage disabled', 'SecurityError'); };
+        window.addEventListener('restore-test-storage', () => { indexedDB.open = open; }, { once: true });
+      });
+      await update.click();
+      await expect(page.getByRole('alert').filter({ hasText: /Não foi possível salvar o rascunho|could not save the draft/ })).toBeVisible();
+      await expect(page.locator('input[name="price"]')).toHaveValue('50');
+      await page.evaluate(() => window.dispatchEvent(new Event('restore-test-storage')));
+
+      serveNewVersion = false;
+      await Promise.all([page.waitForEvent('load'), update.click()]);
+      await expect(page.getByRole('status').filter({ hasText: /Rascunho e mídia restaurados|Draft and media restored/ })).toBeVisible();
+      await expect(page.locator('input[name="title"]')).toHaveValue('TEST product posting check');
+      await page.getByRole('button', { name: /Centro/ }).click();
+      await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
+      await next.click();
+      await expect(page.locator('textarea[name="description"]')).toHaveValue(/checking a product listing/);
+      await expect(page.locator('input[name="price"]')).toHaveValue('50');
+    }
     await page.getByRole('button', { name: /Continuar|Continue/, exact: true }).click();
     await page.getByRole('button', { name: /Publicar anúncio|Publish listing|Post ad/ }).click();
     await expect.poll(() => submissions.length).toBe(1);
