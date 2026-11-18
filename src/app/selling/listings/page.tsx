@@ -72,17 +72,14 @@ export default function SellerListings() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => sellingService.deleteListing(id),
     onMutate: (id) => setRowAction({ id, action: "delete" }),
-    onSuccess: async () => {
+    onSuccess: () => {
       setConfirmDelete(null);
-      // Seller deletion is a soft-delete in Django. Invalidate public cards so
-      // the deleted item stops appearing on this browser's home/search views.
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["marketplace", "home-feed"] }),
-        queryClient.invalidateQueries({ queryKey: ["marketplace", "recommendations"] }),
-        queryClient.invalidateQueries({ queryKey: ["listings", "nearby"] }),
-        queryClient.invalidateQueries({ queryKey: ["listing-pages"] }),
-        queryClient.invalidateQueries({ queryKey: ["listing"] }),
-      ]);
+      // Refresh cached public cards without delaying the successful deletion UI.
+      void queryClient.invalidateQueries({ queryKey: ["marketplace", "home-feed"] });
+      void queryClient.invalidateQueries({ queryKey: ["marketplace", "recommendations"] });
+      void queryClient.invalidateQueries({ queryKey: ["listings", "nearby"] });
+      void queryClient.invalidateQueries({ queryKey: ["listing-pages"] });
+      void queryClient.invalidateQueries({ queryKey: ["listing"] });
     },
     onSettled: async () => {
       setRowAction(null);
