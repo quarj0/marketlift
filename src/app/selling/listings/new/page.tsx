@@ -263,10 +263,10 @@ export default function NewListingPage() {
               ? await readListingRecovery<DraftMedia>(recoveryKey).catch(() => undefined)
               : undefined;
             if (cancelled) return;
+            restoredRecoveryKey.current = recoveryKey;
             if (media) {
-              restoredRecoveryKey.current = recoveryKey;
               setPhotos(media.photos.map(photo => ({ ...photo, url: URL.createObjectURL(photo.file) })));
-              setCover(media.cover);
+              setCover(Number.isInteger(draft.cover) ? draft.cover : media.cover);
               setVideo(media.video);
               if (media.video) setVideoPreview(URL.createObjectURL(media.video));
             }
@@ -284,12 +284,12 @@ export default function NewListingPage() {
     }, 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [draftKey, form, locale, user]);
-  const saveDraft = useCallback((recoveryKey?: string) => {
+  const saveDraft = useCallback((recoveryKey = restoredRecoveryKey.current) => {
     sessionStorage.setItem(draftKey, JSON.stringify({
       version: 1, savedAt: Date.now(),
-      values: { ...form.getValues(), locationToken: '' }, attributes, recoveryKey,
+      values: { ...form.getValues(), locationToken: '' }, attributes, recoveryKey, cover,
     }));
-  }, [draftKey, form, attributes]);
+  }, [draftKey, form, attributes, cover]);
   const values = useWatch({ control: form.control });
   useEffect(() => {
     if (!draftReady || done) return;
@@ -310,7 +310,7 @@ export default function NewListingPage() {
     };
     window.addEventListener('beforeunload', warn);
     return () => { window.clearTimeout(timer); save(); window.removeEventListener('beforeunload', warn); };
-  }, [draftReady, values, done, form, photos.length, saveDraft]);
+  }, [draftReady, values, done, form, photos.length, video, saveDraft]);
   const selectedCategory = findCategoryPath(categories, values.category || '')?.at(-1);
   const categoryName = selectedCategory ? localizedCategoryName(selectedCategory.id, selectedCategory.name) : t('selling.new.step.details');
   const maxPhotos = maxListingPhotos(categories, values.category || '', listingMediaPolicy);
@@ -327,12 +327,16 @@ export default function NewListingPage() {
 
   const categoryConfig = categoryQuery.data ?? null;
 
-  const clearDraft = () => {
-    try { sessionStorage.removeItem(draftKey); } catch { /* Storage may be disabled. */ }
+  const discardRecovery = () => {
     if (restoredRecoveryKey.current) {
       void removeListingRecovery(restoredRecoveryKey.current).catch(() => undefined);
       restoredRecoveryKey.current = undefined;
     }
+  };
+
+  const clearDraft = () => {
+    try { sessionStorage.removeItem(draftKey); } catch { /* Storage may be disabled. */ }
+    discardRecovery();
   };
 
   const mutation = useMutation({
@@ -355,7 +359,7 @@ export default function NewListingPage() {
         }
         saveDraft(recoveryKey);
       }
-      if (restoredRecoveryKey.current) void removeListingRecovery(restoredRecoveryKey.current).catch(() => undefined);
+      if (recoveryKey) discardRecovery();
       recoveryReload.current = true;
       window.location.reload();
     } catch {
@@ -506,6 +510,7 @@ export default function NewListingPage() {
       }
     }
 
+    if (accepted.length !== photos.length) discardRecovery();
     setPhotos(accepted);
     if (messages.length) setPhotoError(messages[0]);
   };
@@ -541,6 +546,7 @@ export default function NewListingPage() {
         return;
       }
       if (videoPreview.startsWith('blob:')) URL.revokeObjectURL(videoPreview);
+      discardRecovery();
       setVideo(file);
       setVideoPreview(url);
     } catch {
@@ -551,6 +557,7 @@ export default function NewListingPage() {
   };
 
   const removeVideo = () => {
+    discardRecovery();
     videoValidationId.current += 1;
     if (videoPreview.startsWith('blob:')) URL.revokeObjectURL(videoPreview);
     setVideo(null);
@@ -568,6 +575,7 @@ export default function NewListingPage() {
   };
 
   const removePhoto = (index: number) => {
+    discardRecovery();
     setPhotos((current) => {
       const target = current[index];
       if (target?.url.startsWith('blob:')) URL.revokeObjectURL(target.url);

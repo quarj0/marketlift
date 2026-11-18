@@ -145,6 +145,10 @@ for (const directStorageBlocked of [false, true]) {
       await Promise.all([page.waitForEvent('load'), update.click()]);
       await expect(page.getByRole('status').filter({ hasText: /Rascunho e mídia restaurados|Draft and media restored/ })).toBeVisible();
       await expect(page.locator('input[name="title"]')).toHaveValue('TEST product posting check');
+      // A later reload should still restore the same checkpoint after autosave.
+      page.once('dialog', dialog => dialog.accept());
+      await page.reload();
+      await expect(page.getByRole('status').filter({ hasText: /Rascunho e mídia restaurados|Draft and media restored/ })).toBeVisible();
       await page.getByRole('button', { name: /Centro/ }).click();
       await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
       await next.click();
