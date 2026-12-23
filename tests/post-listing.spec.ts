@@ -109,6 +109,10 @@ for (const directStorageBlocked of [false, true]) {
     await location.getByLabel(/Estado|State/, { exact: true }).selectOption('SP');
     await location.getByLabel(/Cidade|City/, { exact: true }).fill('São Paulo');
     await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
+    // Exercise the mobile-browser fallback when createImageBitmap is unavailable.
+    if (directStorageBlocked) await page.evaluate(() => {
+      Object.defineProperty(window, 'createImageBitmap', { configurable: true, value: undefined });
+    });
     const photos = await page.evaluate(() => [1, 2, 3].map(seed => {
       const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480;
       const ctx = canvas.getContext('2d')!;
@@ -122,6 +126,16 @@ for (const directStorageBlocked of [false, true]) {
     await page.locator('input[type=file][accept*="image/png"]').setInputFiles(photos.map((base64, index) => ({ name: `test-item-view-${index}.png`, mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') })));
     const next = page.getByRole('button', { name: /Continuar|Continue/, exact: true });
     await expect(next).toBeEnabled();
+    if (directStorageBlocked) {
+      await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage).some(key =>
+        key.startsWith('marketlift-listing-draft:v1:') && Boolean(JSON.parse(sessionStorage.getItem(key) || '{}').recoveryKey)
+      ))).toBe(true);
+      page.once('dialog', dialog => dialog.accept());
+      await page.reload();
+      await expect(page.getByRole('status').filter({ hasText: /Rascunho e mídia restaurados|Draft and media restored/ })).toBeVisible();
+      await page.getByRole('button', { name: /Centro/ }).click();
+      await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
+    }
     await next.click();
     await page.locator('textarea[name="description"]').fill('TEST ONLY: checking a product listing with three photos through the upload and publish flow.');
     await page.locator('input[name="price"]').fill('50');
