@@ -109,18 +109,34 @@ async function inspectPhoto(file: File) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const hash = bufferHex(digest);
 
-  const bitmap = await createImageBitmap(file);
-  const { width, height } = bitmap;
+  let bitmap: ImageBitmap | undefined;
+  let image: HTMLImageElement | undefined;
+  let objectUrl: string | undefined;
+  try {
+    if (typeof createImageBitmap === 'function') {
+      try { bitmap = await createImageBitmap(file); } catch { /* Browser decoder fallback. */ }
+    }
+    if (!bitmap) {
+      objectUrl = URL.createObjectURL(file);
+      image = new window.Image();
+      const source = image;
+      await new Promise<void>((resolve, reject) => {
+        source.onload = () => resolve();
+        source.onerror = () => reject(new Error('Could not decode image.'));
+        source.src = objectUrl!;
+      });
+    }
+    const width = bitmap?.width ?? image!.naturalWidth;
+    const height = bitmap?.height ?? image!.naturalHeight;
   const canvas = document.createElement('canvas');
   canvas.width = 9;
   canvas.height = 8;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) {
-    bitmap.close();
     throw new Error('Could not inspect this image.');
   }
 
-  context.drawImage(bitmap, 0, 0, 9, 8);
+  context.drawImage(bitmap ?? image!, 0, 0, 9, 8);
   const pixels = context.getImageData(0, 0, 9, 8).data;
   const bits: number[] = [];
   for (let y = 0; y < 8; y += 1) {
@@ -138,7 +154,6 @@ async function inspectPhoto(file: File) {
       bits.push(left > right ? 1 : 0);
     }
   }
-  bitmap.close();
 
   let perceptualHash = '';
   for (let index = 0; index < bits.length; index += 4) {
@@ -156,6 +171,11 @@ async function inspectPhoto(file: File) {
     width,
     height,
   };
+  } finally {
+    bitmap?.close();
+    if (image) image.src = '';
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
 }
 
 
@@ -244,6 +264,7 @@ export default function NewListingPage() {
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState('');
   const [mediaChecks, setMediaChecks] = useState(0);
+  const mediaBusy = useRef(false);
   const updateAvailable = useDeploymentUpdate(Boolean(user));
   const [draftNotice, setDraftNotice] = useState('');
   const [draftReady, setDraftReady] = useState(false);
@@ -393,6 +414,7 @@ export default function NewListingPage() {
   };
 
   const next = async () => {
+    if (mediaBusy.current) return;
     if (step === 1) {
       const valid = await form.trigger(['description', 'price', 'condition']);
       if (!valid || !categoryConfig) return;
@@ -442,7 +464,7 @@ export default function NewListingPage() {
     setStep(1);
   };
 
-  const addPhotos = async (files: FileList | null) => {
+  const addPhotos = async (files: File[]) => {
     if (!files) return;
 
     setPhotoError('');
@@ -566,10 +588,13 @@ export default function NewListingPage() {
   };
 
   const checkMedia = async (inspect: () => Promise<void>) => {
+    if (mediaBusy.current) return;
+    mediaBusy.current = true;
     setMediaChecks(count => count + 1);
     try {
       await inspect();
     } finally {
+      mediaBusy.current = false;
       setMediaChecks(count => count - 1);
     }
   };
@@ -609,7 +634,7 @@ export default function NewListingPage() {
   };
 
   const submit = form.handleSubmit((data) => {
-    if (step !== 2) return;
+    if (step !== 2 || mediaBusy.current || mutation.isPending) return;
     if (photos.length < minPhotos) {
       setPhotoError(t('selling.new.validation.minimumPhotosPublish', { count: minPhotos }));
       setStep(0);
@@ -714,7 +739,7 @@ export default function NewListingPage() {
           <div className="min-w-0 max-w-xl">
             <div className="mb-3 flex items-center justify-between gap-3">
               <span className="text-sm font-bold text-slate-900">{locale === 'pt-BR' ? 'Publicar anúncio' : 'Post an ad'}</span>
-              <button type="button" onClick={() => setClearOpen(true)} disabled={mutation.isPending} className="rounded-md px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40">{locale === 'pt-BR' ? 'Limpar' : 'Clear'}</button>
+              <button type="button" onClick={() => setClearOpen(true)} disabled={mutation.isPending || mediaChecks > 0} className="rounded-md px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40">{locale === 'pt-BR' ? 'Limpar' : 'Clear'}</button>
             </div>
             <div className="mb-5 flex gap-2 overflow-x-auto pb-2" aria-label={t('selling.new.progress')}>
               {steps.map((label, index) => (
@@ -900,11 +925,12 @@ export default function NewListingPage() {
                     <label className="flex size-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-brand-200 bg-brand-50/50 text-center text-brand-700 transition hover:border-brand-500 hover:bg-brand-50 focus-within:ring-2 focus-within:ring-brand-500">
                       <input
                         type="file"
+                        disabled={mediaChecks > 0 || mutation.isPending}
                         aria-label={t('selling.new.choosePhotos')}
                         accept="image/png,image/jpeg,image/webp"
                         multiple
                         className="sr-only"
-                        onChange={(event) => { void checkMedia(() => addPhotos(event.target.files)); event.target.value = ''; }}
+                        onChange={(event) => { void checkMedia(() => addPhotos(Array.from(event.target.files ?? []))); event.target.value = ''; }}
                       />
                       <Plus className="size-6" aria-hidden="true" />
                       <span className="text-xs font-semibold">{t('selling.new.choosePhotos')}</span>
@@ -953,7 +979,7 @@ export default function NewListingPage() {
                     {!video && (
                       <label className="mt-3 flex min-h-24 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed p-4 text-sm font-semibold text-slate-600 hover:border-brand-400">
                         {locale === 'pt-BR' ? 'Adicionar vídeo' : 'Add video'}
-                        <input type="file" accept="video/mp4" className="hidden" onChange={(event) => void checkMedia(() => selectVideo(event.target.files?.[0]))} />
+                        <input type="file" disabled={mediaChecks > 0 || mutation.isPending} accept="video/mp4" className="hidden" onChange={(event) => void checkMedia(() => selectVideo(event.target.files?.[0]))} />
                       </label>
                     )}
                     {videoPreview && <video src={videoPreview} controls preload="metadata" className="mt-3 max-h-72 w-full rounded-xl bg-black" />}
@@ -1058,7 +1084,7 @@ export default function NewListingPage() {
                   <ArrowLeft className="size-4" /> {t('common.back')}
                 </Button>
                 {step < 2 && (
-                  <Button type="button" disabled={mutation.isPending || categoryQuery.isLoading || (step === 0 && !canContinue)} onClick={next}>
+                  <Button type="button" disabled={mediaChecks > 0 || mutation.isPending || categoryQuery.isLoading || (step === 0 && !canContinue)} onClick={next}>
                     {t('common.continue')} <ArrowRight className="size-4" />
                   </Button>
                 )}
