@@ -556,8 +556,26 @@ export default function NewListingPage() {
       const duration = await new Promise<number>((resolve, reject) => {
         const element = document.createElement('video');
         element.preload = 'metadata';
-        element.onloadedmetadata = () => resolve(element.duration);
-        element.onerror = () => reject(new Error('invalid video'));
+        const cleanup = () => {
+          window.clearTimeout(timeout);
+          element.onloadedmetadata = null;
+          element.onerror = null;
+          element.removeAttribute('src');
+          element.load();
+        };
+        const timeout = window.setTimeout(() => {
+          cleanup();
+          reject(new Error('video metadata timeout'));
+        }, 15000);
+        element.onloadedmetadata = () => {
+          const duration = element.duration;
+          cleanup();
+          resolve(duration);
+        };
+        element.onerror = () => {
+          cleanup();
+          reject(new Error('invalid video'));
+        };
         element.src = url;
       });
       if (requestId !== videoValidationId.current) {
@@ -595,6 +613,8 @@ export default function NewListingPage() {
     setMediaChecks(count => count + 1);
     try {
       await inspect();
+    } catch {
+      setPhotoError(locale === 'pt-BR' ? 'Não foi possível processar a mídia. Tente novamente.' : 'Could not process the media. Please try again.');
     } finally {
       mediaBusy.current = false;
       setMediaChecks(count => count - 1);
