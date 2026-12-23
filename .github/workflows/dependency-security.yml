@@ -44,3 +44,36 @@ jobs:
         run: pnpm run test:dependency-security
       - name: Audit all resolved dependencies
         run: pnpm audit --audit-level moderate
+
+  # Temporary review-only lockfile regeneration. Never writes to GitHub or
+  # bypasses the frozen-lockfile audit above. Remove after reviewing the output.
+  prepare-lockfile:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'security/current-dependency-audit-20261223'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - name: Regenerate lockfile for review without lifecycle scripts
+        run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+      - name: Preserve generated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-lockfile-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install generated locked tree
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify patched dependency safeguards
+        run: pnpm run test:dependency-security
+      - name: Audit generated dependency tree
+        run: pnpm audit --audit-level moderate
