@@ -142,7 +142,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           objectOf(payment['checkoutData'])['checkout_url'],
         );
         final uri = Uri.tryParse(checkoutUrl);
-        if (uri == null || !isPaymentLink(uri)) {
+        if (uri == null || !isListingCheckoutLink(uri, countryCode)) {
           throw MarketliftFailure(
             'A secure payment link was not returned. '
             'Check your order history; do not submit another payment.',
