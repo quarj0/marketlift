@@ -314,6 +314,32 @@ export default function NewListingPage() {
   }, [draftKey, form, attributes, cover]);
   const values = useWatch({ control: form.control });
   useEffect(() => {
+    if (!user || !draftReady || done || updating || (!photos.length && !video)) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      let key: string | undefined;
+      try {
+        if (draftSubmitted.current || recoveryReload.current) return;
+        key = await saveListingRecovery<DraftMedia>(draftKey, {
+          photos: photos.map(({ file, name, hash, perceptualHash }) => ({ file, name, hash, perceptualHash })),
+          cover,
+          video,
+        });
+        if (cancelled || draftSubmitted.current || recoveryReload.current) {
+          await removeListingRecovery(key);
+          return;
+        }
+        const previous = restoredRecoveryKey.current;
+        saveDraft(key);
+        restoredRecoveryKey.current = key;
+        if (previous && previous !== key) void removeListingRecovery(previous).catch(() => undefined);
+      } catch {
+        if (key && key !== restoredRecoveryKey.current) void removeListingRecovery(key).catch(() => undefined);
+      }
+    }, 500);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [user, draftReady, done, updating, photos, video, cover, draftKey, saveDraft]);
+  useEffect(() => {
     if (!draftReady || done) return;
     const save = () => {
       if (draftSubmitted.current || recoveryReload.current) return;
@@ -752,7 +778,7 @@ export default function NewListingPage() {
         disabled={!draftReady || updating || mediaChecks > 0 || mutation.isPending} />}
       <main inert={updating || (Boolean(user) && !draftReady)} className="mx-auto max-w-7xl px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
         {draftNotice && <div role="status" className="mb-5 text-sm text-slate-600">{draftNotice}</div>}
-        {draftReady && <p className="mb-4 text-xs text-slate-600">{locale === 'pt-BR' ? 'O texto é salvo nesta aba por até 7 dias. Use o aviso de atualização para preservar a mídia ao atualizar o aplicativo.' : 'Text is saved in this tab for up to 7 days. Use the update notice to keep media when updating the app.'}</p>}
+        {draftReady && <p className="mb-4 text-xs text-slate-600">{locale === 'pt-BR' ? 'O rascunho é salvo nesta aba por até 7 dias, incluindo a mídia quando o navegador permite.' : 'Drafts are saved in this tab for up to 7 days, including media when browser storage permits.'}</p>}
         <div className="mb-5 sm:mb-7">
           <p className="text-sm font-bold uppercase tracking-wider text-brand-700">{t('selling.new.title')}</p>
           <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{t('selling.new.heading')}</h1>
