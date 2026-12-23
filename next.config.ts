@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
@@ -39,11 +40,18 @@ const imageOrigins = [
   ),
 ].filter((pattern): pattern is RemotePattern => pattern !== null);
 
+// Keep the identity stable across the client and Worker bundles of this build.
+const buildId = process.env.MARKETLIFT_BUILD_ID ??= randomUUID();
+const revalidate = [{ key: "Cache-Control", value: "no-cache, must-revalidate" }];
+
 const nextConfig: NextConfig = {
+  env: { MARKETLIFT_BUILD_ID: buildId },
   cacheComponents: true,
   poweredByHeader: false,
   async headers() {
     return [
+      { source: "/sw.js", headers: revalidate },
+      { source: "/manifest.webmanifest", headers: revalidate },
       {
         source: "/:path*",
         headers: [
