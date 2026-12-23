@@ -44,6 +44,26 @@ class RecordingApi extends MarketliftApi {
 }
 
 void main() {
+  test('listing checkout links are restricted to the listing market', () {
+    final paystack = Uri.parse('https://checkout.paystack.com/abc');
+    final stripe = Uri.parse('https://checkout.stripe.com/c/pay/test');
+    expect(isListingCheckoutLink(paystack, 'GH'), isTrue);
+    expect(isListingCheckoutLink(stripe, 'BR'), isTrue);
+    expect(isListingCheckoutLink(stripe, 'GH'), isFalse);
+    expect(isListingCheckoutLink(paystack, 'BR'), isFalse);
+    expect(isListingCheckoutLink(paystack, 'XX'), isFalse);
+    expect(
+      isListingCheckoutLink(Uri.parse('https://paystack.com/abc'), 'GH'),
+      isFalse,
+    );
+    expect(
+      isListingCheckoutLink(
+        Uri.parse('https://user@checkout.paystack.com/abc'),
+        'GH',
+      ),
+      isFalse,
+    );
+  });
   test(
     'hosted payments reject arbitrary hosts, insecure URLs and credentials',
     () {
