@@ -637,7 +637,7 @@ export default function NewListingPage() {
     clearDraft();
   };
 
-  const submit = form.handleSubmit((data) => {
+  const submit = (event: React.FormEvent<HTMLFormElement>) => form.handleSubmit((data) => {
     if (step !== 2 || mediaBusy.current || submissionBusy.current || mutation.isPending) return;
     if (photos.length < minPhotos) {
       setPhotoError(t('selling.new.validation.minimumPhotosPublish', { count: minPhotos }));
@@ -699,7 +699,7 @@ export default function NewListingPage() {
       categorySchemaVersion: categoryConfig.schemaVersion,
       specifications: toListingSpecifications(categoryConfig, attributes),
     });
-  });
+  })(event);
 
   if (done) {
     return (
