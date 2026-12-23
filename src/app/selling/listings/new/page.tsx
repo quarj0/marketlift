@@ -128,49 +128,49 @@ async function inspectPhoto(file: File) {
     }
     const width = bitmap?.width ?? image!.naturalWidth;
     const height = bitmap?.height ?? image!.naturalHeight;
-  const canvas = document.createElement('canvas');
-  canvas.width = 9;
-  canvas.height = 8;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) {
-    throw new Error('Could not inspect this image.');
-  }
-
-  context.drawImage(bitmap ?? image!, 0, 0, 9, 8);
-  const pixels = context.getImageData(0, 0, 9, 8).data;
-  const bits: number[] = [];
-  for (let y = 0; y < 8; y += 1) {
-    for (let x = 0; x < 8; x += 1) {
-      const leftIndex = (y * 9 + x) * 4;
-      const rightIndex = (y * 9 + x + 1) * 4;
-      const left =
-        pixels[leftIndex] * 0.299 +
-        pixels[leftIndex + 1] * 0.587 +
-        pixels[leftIndex + 2] * 0.114;
-      const right =
-        pixels[rightIndex] * 0.299 +
-        pixels[rightIndex + 1] * 0.587 +
-        pixels[rightIndex + 2] * 0.114;
-      bits.push(left > right ? 1 : 0);
+    const canvas = document.createElement('canvas');
+    canvas.width = 9;
+    canvas.height = 8;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+      throw new Error('Could not inspect this image.');
     }
-  }
 
-  let perceptualHash = '';
-  for (let index = 0; index < bits.length; index += 4) {
-    const nibble =
-      bits[index] * 8 +
-      bits[index + 1] * 4 +
-      bits[index + 2] * 2 +
-      bits[index + 3];
-    perceptualHash += nibble.toString(16);
-  }
+    context.drawImage(bitmap ?? image!, 0, 0, 9, 8);
+    const pixels = context.getImageData(0, 0, 9, 8).data;
+    const bits: number[] = [];
+    for (let y = 0; y < 8; y += 1) {
+      for (let x = 0; x < 8; x += 1) {
+        const leftIndex = (y * 9 + x) * 4;
+        const rightIndex = (y * 9 + x + 1) * 4;
+        const left =
+          pixels[leftIndex] * 0.299 +
+          pixels[leftIndex + 1] * 0.587 +
+          pixels[leftIndex + 2] * 0.114;
+        const right =
+          pixels[rightIndex] * 0.299 +
+          pixels[rightIndex + 1] * 0.587 +
+          pixels[rightIndex + 2] * 0.114;
+        bits.push(left > right ? 1 : 0);
+      }
+    }
 
-  return {
-    hash,
-    perceptualHash,
-    width,
-    height,
-  };
+    let perceptualHash = '';
+    for (let index = 0; index < bits.length; index += 4) {
+      const nibble =
+        bits[index] * 8 +
+        bits[index + 1] * 4 +
+        bits[index + 2] * 2 +
+        bits[index + 3];
+      perceptualHash += nibble.toString(16);
+    }
+
+    return {
+      hash,
+      perceptualHash,
+      width,
+      height,
+    };
   } finally {
     bitmap?.close();
     if (image) image.src = '';
@@ -265,6 +265,7 @@ export default function NewListingPage() {
   const [updateError, setUpdateError] = useState('');
   const [mediaChecks, setMediaChecks] = useState(0);
   const mediaBusy = useRef(false);
+  const submissionBusy = useRef(false);
   const updateAvailable = useDeploymentUpdate(Boolean(user));
   const [draftNotice, setDraftNotice] = useState('');
   const [draftReady, setDraftReady] = useState(false);
@@ -363,6 +364,7 @@ export default function NewListingPage() {
   const mutation = useMutation({
     mutationFn: sellingService.createListing,
     onSuccess: () => { draftSubmitted.current = true; setDone(true); clearDraft(); },
+    onSettled: () => { submissionBusy.current = false; },
   });
 
   const updateWithDraft = async () => {
@@ -600,6 +602,7 @@ export default function NewListingPage() {
   };
 
   const removePhoto = (index: number) => {
+    if (mediaBusy.current || submissionBusy.current) return;
     discardRecovery();
     setPhotos((current) => {
       const target = current[index];
@@ -614,6 +617,7 @@ export default function NewListingPage() {
   };
 
   const resetWizard = () => {
+    if (mediaBusy.current || submissionBusy.current) return;
     draftSubmitted.current = false;
     setDraftNotice('');
     photos.forEach((photo) => {
@@ -634,7 +638,7 @@ export default function NewListingPage() {
   };
 
   const submit = form.handleSubmit((data) => {
-    if (step !== 2 || mediaBusy.current || mutation.isPending) return;
+    if (step !== 2 || mediaBusy.current || submissionBusy.current || mutation.isPending) return;
     if (photos.length < minPhotos) {
       setPhotoError(t('selling.new.validation.minimumPhotosPublish', { count: minPhotos }));
       setStep(0);
@@ -671,6 +675,7 @@ export default function NewListingPage() {
       return;
     }
 
+    submissionBusy.current = true;
     mutation.mutate({
       title: data.title,
       description: data.description,
@@ -1075,7 +1080,7 @@ export default function NewListingPage() {
                     </div>
                   )}
 
-                  <Button type="submit" className="mt-5 w-full" size="lg" loading={mutation.isPending} loadingText={t('selling.new.publishing')}>{t('selling.new.publish')}</Button>
+                  <Button type="submit" className="mt-5 w-full" size="lg" disabled={mediaChecks > 0} loading={mutation.isPending} loadingText={t('selling.new.publishing')}>{t('selling.new.publish')}</Button>
                 </section>
               )}
 
