@@ -119,16 +119,20 @@ export function SearchBar({
       onSubmit={submit}
       className={
         compact
-          ? 'flex w-full gap-2'
-          : 'grid gap-3 rounded-2xl bg-white p-3 shadow-soft md:grid-cols-[1fr_260px_auto]'
+          ? 'flex h-11 w-full items-stretch overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-lift-400'
+          : 'grid gap-2 rounded-2xl bg-white p-2 shadow-soft ring-1 ring-slate-200 md:grid-cols-[1fr_240px_auto] md:gap-0 md:divide-x md:divide-slate-200'
       }
     >
       <label className="relative min-w-0 flex-1">
-        <Search className="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+        <Search className="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <Input
           value={q}
           onChange={(event) => setQ(event.target.value)}
-          className="pl-11"
+          className={
+            compact
+              ? 'h-11 rounded-none border-0 bg-transparent pl-11 text-slate-900 shadow-none focus-visible:ring-0'
+              : 'h-12 border-0 bg-transparent pl-11 text-base text-slate-900 shadow-none focus-visible:ring-0'
+          }
           placeholder={t('search.placeholder')}
           aria-label={t('search.listings')}
         />
@@ -136,12 +140,12 @@ export function SearchBar({
 
       {!compact && (
         <label className="relative">
-          <MapPin className="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+          <MapPin className="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
           <Input
             value={localLocation}
             onChange={(event) => setLocationDraft({ key: activeLocationKey, value: event.target.value })}
             list={`${datalistId}-locations`}
-            className="pl-11"
+            className="h-12 border-0 bg-transparent pl-11 text-slate-900 shadow-none focus-visible:ring-0"
             aria-label={t('search.location')}
             autoComplete="address-level2"
           />
@@ -154,8 +158,16 @@ export function SearchBar({
       )}
 
       {showSubmitButton && (
-        <Button type="submit" size={compact ? 'default' : 'lg'} className="shrink-0">
-          <Search className="size-4" />
+        <Button
+          type="submit"
+          size={compact ? 'default' : 'lg'}
+          className={
+            compact
+              ? 'h-11 shrink-0 rounded-none bg-lift-500 px-5 font-bold text-ink-950 shadow-none hover:bg-lift-400'
+              : 'h-12 shrink-0 rounded-xl bg-lift-500 px-7 font-bold text-ink-950 hover:bg-lift-400 md:ml-2'
+          }
+        >
+          <Search className="size-4" aria-hidden="true" />
           {compact ? <span className="sr-only">{t('common.search')}</span> : t('common.search')}
         </Button>
       )}
