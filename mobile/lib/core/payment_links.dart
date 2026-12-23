@@ -9,3 +9,12 @@ bool isPaymentLink(Uri uri) =>
       'checkout.paystack.com',
       'paystack.com',
     }.contains(uri.host);
+
+/// Listing checkout must use the provider for the listing's own market.
+bool isListingCheckoutLink(Uri uri, String countryCode) =>
+    isPaymentLink(uri) &&
+    switch (countryCode) {
+      'GH' => uri.host == 'checkout.paystack.com',
+      'BR' => uri.host == 'checkout.stripe.com',
+      _ => false,
+    };
