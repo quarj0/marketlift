@@ -1,0 +1,46 @@
+name: Dependency security audit
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - vendor/braces/**
+      - security/**
+      - .github/workflows/dependency-security.yml
+  push:
+    branches: [master]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketlift-dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - name: Install the exact locked tree without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify existing patched dependency safeguards
+        run: pnpm run test:dependency-security
+      - name: Audit all resolved dependencies
+        run: pnpm audit --audit-level moderate
