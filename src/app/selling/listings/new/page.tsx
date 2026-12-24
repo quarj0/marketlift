@@ -773,7 +773,7 @@ export default function NewListingPage() {
               {t('selling.new.publishedBody')}
             </p>
             <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button asChild><Link href="/selling/listings">{t('selling.new.myListings')}</Link></Button>
+              <Button asChild><Link href="/selling/listings" onClick={resetWizard}>{t('selling.new.myListings')}</Link></Button>
               <Button variant="outline" onClick={resetWizard}>{t('selling.new.postAnother')}</Button>
             </div>
           </div>
