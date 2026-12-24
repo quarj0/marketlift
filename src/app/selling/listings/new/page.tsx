@@ -761,7 +761,7 @@ export default function NewListingPage() {
     return (
       <MarketplaceShell>
         {updateAvailable && <DeploymentUpdate onUpdate={() => window.location.reload()} />}
-        <main className="mx-auto max-w-2xl px-4 py-16 text-center">
+        <main translate="no" className="notranslate mx-auto max-w-2xl px-4 py-16 text-center">
 
 
           <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-10">
@@ -802,7 +802,10 @@ export default function NewListingPage() {
               <span className="text-sm font-bold text-slate-900">{locale === 'pt-BR' ? 'Publicar anúncio' : 'Post an ad'}</span>
               <button type="button" onClick={() => setClearOpen(true)} disabled={mutation.isPending || mediaChecks > 0} className="rounded-md px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40">{locale === 'pt-BR' ? 'Limpar' : 'Clear'}</button>
             </div>
-            <div className="mb-5 flex gap-2 overflow-x-auto pb-2" aria-label={t('selling.new.progress')}>
+            {/* Browser translators can replace bare text nodes with font wrappers.
+                Keep both the progress icon and its localized label in stable
+                containers, so React never inserts a sibling at a detached node. */}
+            <div translate="no" className="notranslate mb-5 flex gap-2 overflow-x-auto pb-2" aria-label={t('selling.new.progress')}>
               {steps.map((label, index) => (
                 <div
                   key={label}
@@ -815,13 +818,15 @@ export default function NewListingPage() {
                         : 'bg-slate-100 text-slate-400'
                   }`}
                 >
-                  {index < step ? <Check className="size-3.5" /> : <span>{index + 1}</span>}
-                  {label}
+                  <span className="inline-flex shrink-0 items-center">
+                    {index < step ? <Check className="size-3.5" aria-hidden="true" /> : <span>{index + 1}</span>}
+                  </span>
+                  <span>{label}</span>
                 </div>
               ))}
             </div>
 
-            <form onSubmit={submit} className="rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
+            <form translate="no" onSubmit={submit} className="notranslate rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
               {step === 0 && (
                 <section>
                   <Field label={`${t('selling.new.titleLabel')} *`} error={form.formState.errors.title?.message}>
@@ -1161,7 +1166,7 @@ export default function NewListingPage() {
           </div>
         </div>
         <Dialog open={clearOpen} onOpenChange={setClearOpen}>
-          <DialogContent>
+          <DialogContent translate="no" className="notranslate">
             <DialogHeader>
               <DialogTitle>{locale === 'pt-BR' ? 'Limpar este anúncio?' : 'Clear this listing?'}</DialogTitle>
               <DialogDescription>{locale === 'pt-BR' ? 'Título, categoria, localização, fotos e informações preenchidas serão apagados.' : 'Your title, category, location, photos and entered details will be deleted.'}</DialogDescription>
