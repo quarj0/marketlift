@@ -570,8 +570,8 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                       _Notice(
                         text: words(
                           context,
-                          'Offline • Last verified data only. Actions are disabled.',
-                          'Offline • Últimos dados verificados. Ações desativadas.',
+                          'Connection or service unavailable • Last verified data only. Actions are disabled.',
+                          'Conexão ou serviço indisponível • Últimos dados verificados. Ações desativadas.',
                         ),
                       ),
                     if (c.pending != null)

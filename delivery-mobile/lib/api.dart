@@ -56,9 +56,10 @@ class NativeCourierApi implements CourierApi {
     required Uri origin,
     required SessionVault vault,
     HttpClient? client,
-  }) : _origin = origin,
-       _vault = vault,
-       _client = client ?? HttpClient() {
+  }) : this._(origin, vault, client ?? HttpClient());
+
+  NativeCourierApi._(this._origin, this._vault, this._client) {
+    final origin = _origin;
     if (origin.scheme != 'https' ||
         origin.host.isEmpty ||
         origin.userInfo.isNotEmpty ||
@@ -235,7 +236,7 @@ class NativeCourierApi implements CourierApi {
       _csrf = null;
       return await me();
     } catch (_) {
-      await signOut();
+      await signOut().catchError((Object _) {});
       rethrow;
     }
   }
