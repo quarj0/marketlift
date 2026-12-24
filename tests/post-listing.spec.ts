@@ -259,3 +259,102 @@ test('browser history after publish preserves an unrelated new unpublished draft
   expect(submissions).toHaveLength(1);
   expect(errors).toEqual([]);
 });
+
+test('explicit retry reloads a missing route module and preserves an already saved second draft', async ({ page, browserName }) => {
+  // The Vinext dev module URL is deterministic. A real production deployment
+  // can leave an old document referencing a removed fingerprinted asset.
+  test.skip(process.env.E2E_VINEXT !== '1' || browserName !== 'chromium', 'Controlled Vinext module fault in Chromium.');
+  const submissions = await setupPosting(page);
+  await page.goto('/selling/listings/new');
+  await publishServiceListing(page, 'TEST first listing before missing route');
+  await expect.poll(() => submissions.length).toBe(1);
+  await page.getByRole('button', { name: /Publicar outro|Post another|Anunciar outro/i }).click();
+  const title = 'TEST second draft retained through module reload';
+  await page.locator('input[name="title"]').fill(title);
+  await page.getByRole('button', { name: /Selecione a categoria|Choose a category/ }).click();
+  await page.locator('#marketlift-category-options').getByRole('button', { name: /Serviços|Services/ }).click();
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640; canvas.height = 480;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#376997'; context.fillRect(0, 0, 640, 480);
+    context.fillStyle = '#cc813b'; context.fillRect(70, 70, 480, 340);
+    return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+  });
+  await page.locator('input[type=file][accept*="image/png"]').setInputFiles({
+    name: 'test-recovered-photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(photo, 'base64'),
+  });
+  let uploaded = 0;
+  await page.route('http://127.0.0.1:8123/api/v1/uploads/**', async route => {
+    if (route.request().method() === 'OPTIONS') return respond(route, {});
+    if (route.request().url().endsWith('/prepare/')) return respond(route, {
+      upload: { id: 'test-recovered-upload' },
+      target: { method: 'PUT', url: '/api/v1/uploads/test-recovered-upload/content/' },
+      fallbackUrl: '/api/v1/uploads/test-recovered-upload/content/',
+    });
+    if (route.request().method() === 'PUT') uploaded++;
+    return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:3101', 'Access-Control-Allow-Credentials': 'true' } });
+  });
+  await expect.poll(() => page.evaluate((value) => Object.keys(sessionStorage).some(key =>
+    key.startsWith('marketlift-listing-draft:v1:') &&
+    JSON.parse(sessionStorage.getItem(key) || '{}').values?.title === value &&
+    Boolean(JSON.parse(sessionStorage.getItem(key) || '{}').recoveryKey)
+  ), title)).toBe(true);
+
+  // The route module has not been imported in this document. Return a real
+  // HTTP 404 after first successful publication, then make it available again.
+  let block = true;
+  let failedModules = 0;
+  let documentRequests = 0;
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documentRequests++;
+  });
+  await page.route('**/src/app/selling/listings/page.tsx*', async route => {
+    if (!block) return route.continue();
+    failedModules++;
+    return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Missing stale route module' });
+  });
+
+  const mobileMenu = page.locator('main button[aria-haspopup="dialog"]').first();
+  if (await mobileMenu.isVisible()) await mobileMenu.click();
+  await page.locator('a[href="/selling/listings"]:visible').last().click();
+  await expect.poll(() => failedModules).toBeGreaterThan(0);
+  await expect(page.getByRole('heading', { name: /This page couldn.t load/ })).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  // No automatic navigation or retry: the user decides when to reload.
+  await page.waitForTimeout(500);
+  expect(documentRequests).toBe(0);
+
+  // Vinext's dev-only error inspector overlays the production fallback.
+  const dismiss = page.getByRole('button', { name: 'Dismiss', exact: true });
+  if (await dismiss.isVisible()) await dismiss.click();
+  block = false;
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.getByRole('button', { name: 'Try again', exact: true }).click(),
+  ]);
+  await expect(page).toHaveURL(/selling\/listings$/);
+  await expect(page.getByRole('heading', { name: /This page couldn.t load/ })).toHaveCount(0);
+  expect(documentRequests).toBe(1);
+  await page.locator('main').getByRole('link', { name: /Adicionar anúncio|Add listing/i }).first().click();
+  await expect(page.locator('input[name="title"]')).toHaveValue(title);
+  await expect(page.getByRole('status').filter({ hasText: /Rascunho e mídia restaurados|Draft and media restored/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /test-recovered-photo.jpg/ })).toBeVisible();
+  // Category is already selected in the restored draft; complete the
+  // remaining steps using the restored photo rather than reselecting it.
+  await page.getByRole('button', { name: /Selecionar localização|Select location/ }).click();
+  const location = page.locator('#marketlift-post-location-fields');
+  await location.getByLabel(/Estado|State/, { exact: true }).selectOption('SP');
+  await location.getByLabel(/Cidade|City/, { exact: true }).fill('São Paulo');
+  await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
+  const next = page.getByRole('button', { name: /Continuar|Continue/, exact: true });
+  await next.click();
+  await page.locator('textarea[name="description"]').fill('TEST ONLY: restored draft after missing module and explicit document retry.');
+  await next.click();
+  await page.getByRole('button', { name: /Publicar anúncio|Publish listing|Post ad/ }).click();
+  await expect(page.getByRole('heading', { name: /publicado|published/i })).toBeVisible();
+  expect(submissions[1].imageUploadIds).toEqual(['test-recovered-upload']);
+  expect(uploaded).toBe(1);
+  expect(submissions.map(item => item.title)).toEqual(['TEST first listing before missing route', title]);
+  expect(documentRequests).toBe(1);
+});
