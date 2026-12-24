@@ -8,9 +8,12 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight } from "lucide-react";
 
+import { AuthAlert, AuthField } from "@/components/auth/auth-field";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthTabs } from "@/components/auth/auth-tabs";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { PasswordField } from "@/components/auth/password-field";
+import { PasswordStrength } from "@/components/auth/password-strength";
 import { PhoneInput } from "@/components/forms/phone-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,8 +54,11 @@ function RegisterForm() {
     register,
     handleSubmit,
     control,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
+
+  const passwordValue = watch("password") ?? "";
 
   async function submit(data: FormData) {
     setSubmitError(null);
@@ -79,202 +85,141 @@ function RegisterForm() {
 
   return (
     <AuthShell
+      size="lg"
       title={t("auth.register.title")}
       subtitle={t("auth.register.subtitle")}
+      tabs={<AuthTabs active="register" />}
     >
       <GoogleSignIn disabled={isSubmitting} />
+
       <form onSubmit={handleSubmit(submit)} className="space-y-4" noValidate>
-        <div>
-          <label
-            htmlFor="register-name"
-            className="mb-1.5 block text-sm font-bold"
-          >
-            {t("auth.fullName")}
-          </label>
+        <AuthField
+          id="register-name"
+          label={t("auth.fullName")}
+          error={errors.fullName?.message}
+        >
           <Input
             id="register-name"
             {...register("fullName")}
             autoComplete="name"
             aria-invalid={Boolean(errors.fullName)}
-            aria-describedby={
-              errors.fullName ? "register-name-error" : undefined
-            }
+            aria-describedby={errors.fullName ? "register-name-error" : undefined}
           />
-          {errors.fullName && (
-            <p
-              id="register-name-error"
-              className="mt-1.5 text-sm font-medium text-rose-600"
-            >
-              {errors.fullName.message}
-            </p>
-          )}
-        </div>
+        </AuthField>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="register-email"
-              className="mb-1.5 block text-sm font-bold"
-            >
-              {t("auth.email")}
-            </label>
+          <AuthField
+            id="register-email"
+            label={t("auth.email")}
+            error={errors.email?.message}
+          >
             <Input
               id="register-email"
               type="email"
               {...register("email")}
               autoComplete="email"
               aria-invalid={Boolean(errors.email)}
-              aria-describedby={
-                errors.email ? "register-email-error" : undefined
-              }
+              aria-describedby={errors.email ? "register-email-error" : undefined}
             />
-            {errors.email && (
-              <p
-                id="register-email-error"
-                className="mt-1.5 text-sm font-medium text-rose-600"
-              >
-                {errors.email.message}
-              </p>
-            )}
-          </div>
-          <div>
-            <label
-              htmlFor="register-phone"
-              className="mb-1.5 block text-sm font-bold"
-            >
-              {t("auth.phone")}
-            </label>
+          </AuthField>
+
+          <AuthField
+            id="register-phone"
+            label={t("auth.phone")}
+            error={errors.phone?.message}
+          >
             <Controller
               control={control}
               name="phone"
               defaultValue=""
               render={({ field }) => (
                 <PhoneInput
-                    ref={field.ref}
-                    onBlur={field.onBlur}
-                    name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  name={field.name}
                   id="register-phone"
                   value={field.value || ""}
                   onChange={field.onChange}
                   countryCode={market.code}
                   dialCode={market.dialCode}
                   invalid={Boolean(errors.phone)}
-                  describedBy={
-                    errors.phone ? "register-phone-error" : undefined
-                  }
+                  describedBy={errors.phone ? "register-phone-error" : undefined}
                   placeholder={t("auth.phone")}
                 />
               )}
             />
-            {errors.phone && (
-              <p
-                id="register-phone-error"
-                className="mt-1.5 text-sm font-medium text-rose-600"
-              >
-                {errors.phone.message}
-              </p>
-            )}
-          </div>
+          </AuthField>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="register-password"
-              className="mb-1.5 block text-sm font-bold"
-            >
-              {t("auth.password")}
-            </label>
+        <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+          <AuthField
+            id="register-password"
+            label={t("auth.password")}
+            error={errors.password?.message}
+          >
             <PasswordField
               id="register-password"
               {...register("password")}
               autoComplete="new-password"
               aria-invalid={Boolean(errors.password)}
-              aria-describedby={
-                errors.password ? "register-password-error" : undefined
-              }
+              aria-describedby={errors.password ? "register-password-error" : undefined}
             />
-            {errors.password && (
-              <p
-                id="register-password-error"
-                className="mt-1.5 text-sm font-medium text-rose-600"
-              >
-                {errors.password.message}
-              </p>
-            )}
-          </div>
-          <div>
-            <label
-              htmlFor="register-confirm"
-              className="mb-1.5 block text-sm font-bold"
-            >
-              {t("auth.confirmPassword")}
-            </label>
+            <PasswordStrength value={passwordValue} />
+          </AuthField>
+
+          <AuthField
+            id="register-confirm"
+            label={t("auth.confirmPassword")}
+            error={errors.confirmPassword?.message}
+          >
             <PasswordField
               id="register-confirm"
               {...register("confirmPassword")}
               autoComplete="new-password"
               aria-invalid={Boolean(errors.confirmPassword)}
-              aria-describedby={
-                errors.confirmPassword ? "register-confirm-error" : undefined
-              }
+              aria-describedby={errors.confirmPassword ? "register-confirm-error" : undefined}
             />
-            {errors.confirmPassword && (
-              <p
-                id="register-confirm-error"
-                className="mt-1.5 text-sm font-medium text-rose-600"
-              >
-                {errors.confirmPassword.message}
-              </p>
-            )}
-          </div>
+          </AuthField>
         </div>
 
-        <label className="flex min-h-12 items-start gap-3 rounded-xl border p-3 text-sm leading-6 text-slate-600">
-          <input
-            type="checkbox"
-            className="mt-1 size-5 shrink-0 accent-brand-600"
-            {...register("terms")}
-            aria-invalid={Boolean(errors.terms)}
-            aria-describedby={errors.terms ? "register-terms-error" : undefined}
-          />
-          <span>
-            {t("auth.register.accept")}{" "}
-            <Link
-              href="/terms"
-              className="font-bold text-brand-700 hover:underline"
-            >
-              {t("auth.register.terms")}
-            </Link>{" "}
-            {t("auth.register.and")}{" "}
-            <Link
-              href="/privacy"
-              className="font-bold text-brand-700 hover:underline"
-            >
-              {t("auth.register.privacy")}
-            </Link>
-            .
-          </span>
-        </label>
-        {errors.terms && (
-          <p
-            id="register-terms-error"
-            role="alert"
-            className="text-sm font-medium text-rose-600"
+        <div>
+          <label
+            className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm leading-6 text-slate-600 transition has-[:checked]:border-brand-300 has-[:checked]:bg-brand-50 ${
+              errors.terms ? "border-rose-400" : "border-slate-200"
+            }`}
           >
-            {errors.terms.message}
-          </p>
-        )}
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-brand-600"
+              {...register("terms")}
+              aria-invalid={Boolean(errors.terms)}
+              aria-describedby={errors.terms ? "register-terms-error" : undefined}
+            />
+            <span>
+              {t("auth.register.accept")}{" "}
+              <Link href="/terms" className="font-semibold text-brand-700 hover:underline">
+                {t("auth.register.terms")}
+              </Link>{" "}
+              {t("auth.register.and")}{" "}
+              <Link href="/privacy" className="font-semibold text-brand-700 hover:underline">
+                {t("auth.register.privacy")}
+              </Link>
+              .
+            </span>
+          </label>
+          {errors.terms && (
+            <p id="register-terms-error" role="alert" className="mt-1.5 text-sm font-medium text-rose-600">
+              {errors.terms.message}
+            </p>
+          )}
+        </div>
 
-        {submitError && (
-          <p role="alert" className="text-sm font-medium text-rose-700">
-            {submitError}
-          </p>
-        )}
+        {submitError && <AuthAlert>{submitError}</AuthAlert>}
+
         <Button
           type="submit"
           size="lg"
-          className="w-full"
+          className="w-full rounded-xl text-base font-semibold"
           loading={isSubmitting}
           loadingText={t("auth.register.creating")}
         >
@@ -283,11 +228,11 @@ function RegisterForm() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-6 border-t border-slate-200 pt-5 text-center text-sm text-slate-600">
         {t("auth.register.already")}{" "}
         <Link
           href={`/login${params.get("returnTo") ? `?returnTo=${encodeURIComponent(params.get("returnTo")!)}` : ""}`}
-          className="font-black text-brand-700 hover:underline"
+          className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
         >
           {t("access.signIn")}
         </Link>
@@ -298,7 +243,7 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-slate-50" />}>
       <RegisterForm />
     </Suspense>
   );

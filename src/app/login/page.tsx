@@ -7,9 +7,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Store } from 'lucide-react';
 
+import { AuthAlert, AuthField } from '@/components/auth/auth-field';
 import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthTabs } from '@/components/auth/auth-tabs';
 import { GoogleSignIn } from '@/components/auth/google-sign-in';
 import { safeAuthReturnTo } from '@/lib/auth-return-to';
 import { PasswordField } from '@/components/auth/password-field';
@@ -56,66 +58,57 @@ function LoginForm() {
   }
 
   return (
-    <AuthShell title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
-      <div className="mb-5 text-sm leading-6 text-slate-600">
-        <p className="flex items-center gap-2 font-black">
-          <CheckCircle2 className="size-4 text-brand-700" />
-          {t('auth.login.noSwitch')}
-        </p>
-        <p className="mt-1 text-xs text-brand-800">{t('auth.login.noSwitchBody')}</p>
-      </div>
-
+    <AuthShell
+      title={t('auth.login.title')}
+      subtitle={t('auth.login.subtitle')}
+      tabs={<AuthTabs active="login" />}
+    >
       <GoogleSignIn disabled={isSubmitting} />
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
-        <div>
-          <label htmlFor="login-identifier" className="mb-2 block text-sm font-bold">
-            {t('auth.emailPhone')}
-          </label>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <AuthField
+          id="login-identifier"
+          label={t('auth.emailPhone')}
+          error={errors.emailOrPhone?.message}
+        >
           <Input
             id="login-identifier"
             {...register('emailOrPhone')}
-            placeholder="you@example.com or +55…"
+            placeholder="you@example.com / +55…"
             autoComplete="username"
             aria-invalid={Boolean(errors.emailOrPhone)}
             aria-describedby={errors.emailOrPhone ? 'login-identifier-error' : undefined}
           />
-          {errors.emailOrPhone && (
-            <p id="login-identifier-error" className="mt-1.5 text-sm font-medium text-rose-600">
-              {errors.emailOrPhone.message}
-            </p>
-          )}
-        </div>
+        </AuthField>
 
-        <div>
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <label htmlFor="login-password" className="text-sm font-bold">
-              {t('auth.password')}
-            </label>
-            <Link href="/forgot-password" className="text-sm font-bold text-brand-700 hover:underline">
+        <AuthField
+          id="login-password"
+          label={t('auth.password')}
+          error={errors.password?.message}
+          action={
+            <Link
+              href="/forgot-password"
+              className="text-sm font-semibold text-brand-700 hover:underline"
+            >
               {t('auth.forgot')}
             </Link>
-          </div>
+          }
+        >
           <PasswordField
             id="login-password"
             {...register('password')}
             autoComplete="current-password"
             aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? 'login-password-error' : undefined}
           />
-          {errors.password && (
-            <p className="mt-1.5 text-sm font-medium text-rose-600">{errors.password.message}</p>
-          )}
-        </div>
+        </AuthField>
 
-        {error && (
-          <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-700">
-            {error}
-          </p>
-        )}
+        {error && <AuthAlert>{error}</AuthAlert>}
 
         <Button
           type="submit"
           size="lg"
-          className="w-full"
+          className="w-full rounded-xl text-base font-semibold"
           loading={isSubmitting}
           loadingText={t('auth.login.signing')}
         >
@@ -124,34 +117,32 @@ function LoginForm() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-600">
-        {t('auth.login.new')}{' '}
+      <div className="mt-6 flex items-start gap-3 rounded-xl bg-brand-50 p-3 text-sm leading-6 text-brand-900">
+        <Store className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden="true" />
+        <p>{t('auth.login.noSwitchBody')}</p>
+      </div>
+
+      <div className="mt-6 flex flex-col items-center gap-2 border-t border-slate-200 pt-5 text-sm">
         <Link
-          href={`/register${params.get('returnTo') ? `?returnTo=${encodeURIComponent(params.get('returnTo')!)}` : ''}`}
-          className="font-black text-brand-700 hover:underline"
+          href="/recover-account"
+          className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
         >
-          {t('access.createAccount')}
+          {locale === 'pt-BR' ? 'Recuperar uma conta excluída' : 'Recover a closed account'}
         </Link>
-      </p>
-
-      <p className="mt-3 text-center text-sm">
-        <Link href="/recover-account" className="font-semibold text-brand-700 hover:underline">
-          {locale === "pt-BR" ? "Recuperar uma conta excluída" : "Recover a closed account"}
-        </Link>
-      </p>
-
-      <p className="mt-3 text-center text-sm">
-        <Link href="/" className="font-bold text-slate-500 hover:text-brand-700 hover:underline">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center font-semibold text-slate-500 hover:text-brand-700 hover:underline"
+        >
           {t('auth.login.guest')}
         </Link>
-      </p>
+      </div>
     </AuthShell>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-slate-50" />}>
       <LoginForm />
     </Suspense>
   );

@@ -10,14 +10,33 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  BellRing,
-  CheckCircle2,
+  AlertTriangle,
+  ChevronRight,
   Grid2X2,
   List,
   RotateCcw,
+  SearchX,
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  ActiveFilters,
+  type ActiveChip,
+  type QuickFilter,
+} from "@/components/search/active-filters";
+import {
+  ChoicePills,
+  FIELD_LABEL_CLASS,
+  FilterGroup,
+  SELECT_CLASS,
+  SwitchRow,
+} from "@/components/search/filter-controls";
+import { ResultsSkeleton } from "@/components/search/results-skeleton";
+import {
+  SaveSearchButton,
+  SaveSearchCard,
+} from "@/components/search/save-search-alert";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { listingService } from "@/services/listing.service";
 import { rememberSearchInterest } from "@/lib/browsing-interests";
@@ -668,557 +687,859 @@ export function SearchResultsClient({
   }`;
   const alertable = hasAlertableCriteria(filters);
   const portuguese = locale === "pt-BR";
+  const L = (pt: string, en: string) => (portuguese ? pt : en);
 
-  const panel = (
-    <div className="space-y-5">
+  function changeCategory(value: string) {
+    setShowAllCategoryFilters(false);
+    restoreMobileFiltersAfterCategoryModal.current = false;
+    setCategoryFilterModal(false);
+    if (categorySlug) {
+      router.replace(value ? `/category/${value}` : "/search");
+      return;
+    }
+    const next = new URLSearchParams(latestSearchParams.current);
+    [...next.keys()].forEach((key) => {
+      if (key.startsWith("attr.")) next.delete(key);
+    });
+    if (value) next.set("category", value);
+    else next.delete("category");
+    replaceSearchParams(next);
+  }
+
+  function clearCoordinates() {
+    update({
+      latitude: undefined,
+      longitude: undefined,
+      lat: undefined,
+      lng: undefined,
+      radiusKm: undefined,
+      radius_km: undefined,
+      ...(filters.sort === "distance" ? { sort: "relevant" } : {}),
+    });
+  }
+
+  function removeAttribute(id: string) {
+    const patch: Record<string, string | undefined> = {
+      [`attr.${id}`]: undefined,
+      [`attr.${id}.min`]: undefined,
+      [`attr.${id}.max`]: undefined,
+    };
+    dependentFieldIds(categoryFields, id).forEach((dependentId) => {
+      patch[`attr.${dependentId}`] = undefined;
+    });
+    update(patch);
+  }
+
+  const numberLocale = portuguese ? "pt-BR" : "en-US";
+  const conditionLabels: Record<string, string> = {
+    "Brand New": t("search.condition.new"),
+    Refurbished: t("search.condition.likeNew"),
+    Used: t("search.condition.used"),
+  };
+  const dateLabels: Record<string, string> = {
+    today: t("search.today"),
+    week: t("search.last7"),
+    month: t("search.last30"),
+  };
+  const removeLabel = (label: string) =>
+    L(`Remover filtro ${label}`, `Remove filter ${label}`);
+
+  const quickFilters: QuickFilter[] = [
+    {
+      key: "verified",
+      label: t("search.verifiedOnly"),
+      active: Boolean(filters.verifiedOnly),
+      onToggle: () =>
+        update({ verified: filters.verifiedOnly ? undefined : "1" }),
+    },
+    {
+      key: "new",
+      label: t("search.condition.new"),
+      active: filters.condition === "Brand New",
+      onToggle: () =>
+        update({
+          condition: filters.condition === "Brand New" ? undefined : "Brand New",
+        }),
+    },
+    {
+      key: "today",
+      label: L("Publicados hoje", "Posted today"),
+      active: filters.dateListed === "today",
+      onToggle: () =>
+        update({ date: filters.dateListed === "today" ? undefined : "today" }),
+    },
+    {
+      key: "business",
+      label: L("Vendedores empresa", "Business sellers"),
+      active: filters.sellerType === "business",
+      onToggle: () =>
+        update({
+          sellerType: filters.sellerType === "business" ? undefined : "business",
+        }),
+    },
+  ];
+
+  const chips: ActiveChip[] = [];
+  const addChip = (key: string, label: string) =>
+    chips.push({ key, label, removeLabel: removeLabel(label) });
+
+  function removeChip(key: string) {
+    if (key.startsWith("attr-")) {
+      removeAttribute(key.slice(5));
+      return;
+    }
+    switch (key) {
+      case "q":
+        update({ q: undefined });
+        break;
+      case "category":
+        changeCategory("");
+        break;
+      case "region":
+        update({
+          region: undefined,
+          state: undefined,
+          city: undefined,
+          district: undefined,
+        });
+        break;
+      case "state":
+        setCityDraft("");
+        setDistrictDraft("");
+        update({
+          state: undefined,
+          city: undefined,
+          district: undefined,
+          location: undefined,
+        });
+        break;
+      case "city":
+        setCityDraft("");
+        setDistrictDraft("");
+        update({ city: undefined, district: undefined, location: undefined });
+        break;
+      case "district":
+        setDistrictDraft("");
+        update({ district: undefined });
+        break;
+      case "radius":
+        clearCoordinates();
+        break;
+      case "price":
+        update({ minPrice: undefined, maxPrice: undefined });
+        break;
+      case "condition":
+        update({ condition: undefined });
+        break;
+      case "sellerType":
+        update({ sellerType: undefined });
+        break;
+      case "date":
+        update({ date: undefined });
+        break;
+    }
+  }
+
+  if (filters.q) addChip("q", `“${filters.q}”`);
+  if (filters.category && categoryPath?.length) {
+    const last = categoryPath.at(-1);
+    addChip("category", categoryName(last?.id || "", last?.name));
+  }
+  if (selectedRegion && !filters.state) addChip("region", selectedRegion.name);
+  if (filters.state) addChip("state", selectedState?.name || filters.state);
+  if (filters.city) addChip("city", filters.city);
+  if (filters.district) addChip("district", filters.district);
+  if (hasCoordinates) {
+    addChip(
+      "radius",
+      filters.radiusKm
+        ? L(`Raio de ${filters.radiusKm} km`, `Within ${filters.radiusKm} km`)
+        : L("Perto de você", "Near you"),
+    );
+  }
+  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+    const min = filters.minPrice?.toLocaleString(numberLocale);
+    const max = filters.maxPrice?.toLocaleString(numberLocale);
+    const priceLabel =
+      min !== undefined && max !== undefined
+        ? `${min} – ${max}`
+        : min !== undefined
+          ? `${t("search.min")} ${min}`
+          : `${t("search.max")} ${max}`;
+    addChip("price", priceLabel);
+  }
+  if (filters.condition && filters.condition !== "Brand New") {
+    addChip("condition", conditionLabels[filters.condition] ?? filters.condition);
+  }
+  if (filters.sellerType && filters.sellerType !== "business") {
+    addChip(
+      "sellerType",
+      filters.sellerType === "individual"
+        ? t("search.individual")
+        : t("search.business"),
+    );
+  }
+  if (filters.dateListed && filters.dateListed !== "today") {
+    addChip("date", dateLabels[filters.dateListed] ?? filters.dateListed);
+  }
+  Object.entries(filters.attributes ?? {}).forEach(([id, value]) => {
+    const field = categoryFields.find((candidate) => candidate.id === id);
+    const fieldLabel = field ? tr(field.label) : id.replace(/_/g, " ");
+    let valueLabel: string;
+    if (typeof value === "boolean") {
+      valueLabel = value ? t("common.yes") : t("common.no");
+    } else if (typeof value === "object" && value !== null) {
+      valueLabel = `${value.min ?? ""}–${value.max ?? ""}`;
+    } else {
+      const option = field?.options?.find(
+        (candidate) => candidate.value === value,
+      );
+      valueLabel = option ? tr(option.label) : String(value);
+    }
+    addChip(`attr-${id}`, `${fieldLabel}: ${valueLabel}`);
+  });
+
+  const activeFilterCount =
+    chips.length +
+    [
+      filters.verifiedOnly,
+      filters.condition === "Brand New",
+      filters.dateListed === "today",
+      filters.sellerType === "business",
+    ].filter(Boolean).length;
+  const attributeCount = Object.keys(filters.attributes ?? {}).length;
+  const locationCount =
+    [filters.state || filters.region, filters.city, filters.district].filter(
+      Boolean,
+    ).length + (hasCoordinates ? 1 : 0);
+  const priceCount =
+    (filters.minPrice !== undefined ? 1 : 0) +
+    (filters.maxPrice !== undefined ? 1 : 0);
+  const sellerCount = (filters.sellerType ? 1 : 0) + (filters.verifiedOnly ? 1 : 0);
+
+  const shortcutParent = filters.category
+    ? categoryEntries.find(({ category }) => category.id === filters.category)
+        ?.category
+    : undefined;
+  const categoryShortcuts = (
+    shortcutParent ? (shortcutParent.subcategories ?? []) : categories
+  ).filter((category) => category.active !== false);
+
+  function renderPanel(p: string) {
+    return (
       <div>
-        <label
-          htmlFor="search-filter-keyword"
-          className="mb-2 block text-sm font-semibold"
+        <div className="pb-5">
+          <label htmlFor={`${p}-keyword`} className={FIELD_LABEL_CLASS}>
+            {t("search.keyword")}
+          </label>
+          <Input
+            id={`${p}-keyword`}
+            defaultValue={filters.q}
+            key={`q-${filters.q}`}
+            placeholder={t("search.what")}
+            enterKeyHint="search"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") update({ q: event.currentTarget.value });
+            }}
+          />
+        </div>
+
+        <FilterGroup
+          title={t("search.category")}
+          activeCount={filters.category ? 1 : 0}
         >
-          {t("search.keyword")}
-        </label>
-        <Input
-          id="search-filter-keyword"
-          defaultValue={filters.q}
-          key={`q-${filters.q}`}
-          placeholder={t("search.what")}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") update({ q: event.currentTarget.value });
-          }}
-        />
-      </div>
-      <div>
-        <label
-          htmlFor="search-filter-category"
-          className="mb-2 block text-sm font-semibold"
-        >
-          {t("search.category")}
-        </label>
-        <select
-          id="search-filter-category"
-          value={filters.category}
-          onChange={(event) => {
-            const value = event.target.value;
-            setShowAllCategoryFilters(false);
-            restoreMobileFiltersAfterCategoryModal.current = false;
-            setCategoryFilterModal(false);
-            if (categorySlug) {
-              router.replace(value ? `/category/${value}` : "/search");
-              return;
-            }
-            const next = new URLSearchParams(latestSearchParams.current);
-            [...next.keys()].forEach((key) => {
-              if (key.startsWith("attr.")) next.delete(key);
-            });
-            if (value) next.set("category", value);
-            else next.delete("category");
-            replaceSearchParams(next);
-          }}
-          className="h-11 w-full rounded-xl border bg-white px-3 text-sm"
-        >
-          <option value="">{t("search.allCategories")}</option>
-          {categoryEntries.map(({ category }) => (
-            <option key={category.id} value={category.id}>
-              {categoryName(category.id, category.name)}
-            </option>
-          ))}
-        </select>
-        {categoryPath?.length ? (
-          <p className="mt-2 text-xs leading-5 text-slate-500">
-            {categoryPath
-              .map((category) => categoryName(category.id, category.name))
-              .join(" › ")}
-          </p>
-        ) : null}
-      </div>
-      {categoryFields.length > 0 && (
-        <fieldset className="space-y-4 border-y border-slate-100 py-5">
-          <legend className="px-1 text-sm font-bold">
-            {t("search.categoryFilters")}
-          </legend>
-          {visibleCategoryFields.map((field) => {
-            const child = categoryFields.find(
-              (candidate) => candidate.dependsOn === field.id,
-            );
-            return (
-              <DynamicCategoryFilter
-                key={field.id}
-                categoryId={filters.category || ""}
-                field={field}
-                attributes={filters.attributes ?? {}}
-                dependentIds={dependentFieldIds(categoryFields, field.id)}
-                dependentLabel={child ? tr(child.label) : undefined}
-                update={update}
-              />
-            );
-          })}
-          {categoryFiltersUseModal ? (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => {
-                restoreMobileFiltersAfterCategoryModal.current = mobileFilters;
-                setMobileFilters(false);
-                setCategoryFilterModal(true);
-              }}
-              className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-brand-700 transition hover:bg-slate-50"
-            >
-              {t("search.showMoreFilters", {
-                count: secondaryCategoryFields.length,
-              })}
-            </button>
-          ) : extraCategoryFields.length > 0 || showAllCategoryFilters ? (
-            <button
-              type="button"
-              aria-expanded={showAllCategoryFilters}
-              onClick={() => setShowAllCategoryFilters((current) => !current)}
-              className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-brand-700 transition hover:bg-slate-50"
-            >
-              {showAllCategoryFilters
-                ? t("search.showFewerFilters")
-                : t("search.showMoreFilters", {
-                    count: extraCategoryFields.length,
-                  })}
-            </button>
-          ) : null}
-        </fieldset>
-      )}
-      {isBrazil ? (
-        <>
           <div>
-            <label
-              htmlFor="search-filter-region"
-              className="mb-2 block text-sm font-semibold"
-            >
-              {t("search.region")}
+            <label htmlFor={`${p}-category`} className="sr-only">
+              {t("search.category")}
             </label>
             <select
-              id="search-filter-region"
-              value={selectedRegionCode}
-              onChange={(event) => {
-                setCityDraft("");
-                setDistrictDraft("");
-                update({
-                  region: event.target.value,
-                  state: undefined,
-                  city: undefined,
-                  district: undefined,
-                  location: undefined,
-                });
-              }}
-              className="h-11 w-full rounded-xl border bg-white px-3 text-sm"
+              id={`${p}-category`}
+              value={filters.category}
+              onChange={(event) => changeCategory(event.target.value)}
+              className={SELECT_CLASS}
             >
-              <option value="">{t("search.all")}</option>
-              {brazilRegions.map((region) => (
-                <option key={region.code} value={region.code}>
-                  {region.name}
+              <option value="">{t("search.allCategories")}</option>
+              {categoryEntries.map(({ category, depth }) => (
+                <option key={category.id} value={category.id}>
+                  {`${"\u00A0\u00A0".repeat(depth)}${categoryName(category.id, category.name)}`}
                 </option>
               ))}
             </select>
+            {categoryPath?.length ? (
+              <p className="mt-2 text-xs leading-5 text-slate-500">
+                {categoryPath
+                  .map((category) => categoryName(category.id, category.name))
+                  .join(" › ")}
+              </p>
+            ) : null}
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label
-                htmlFor="search-filter-state"
-                className="mb-2 block text-sm font-semibold"
-              >
-                {t("search.state")}
-              </label>
-              <select
-                id="search-filter-state"
-                value={filters.state}
-                onChange={(event) => {
-                  const state = brazilLocations.find(
-                    (item) => item.code === event.target.value,
-                  );
-                  setCityDraft("");
-                  setDistrictDraft("");
-                  update({
-                    state: event.target.value,
-                    region: state?.regionCode || filters.region || undefined,
-                    city: undefined,
-                    district: undefined,
-                    location: undefined,
-                  });
+        </FilterGroup>
+
+        {categoryFields.length > 0 && (
+          <FilterGroup
+            title={t("search.categoryFilters")}
+            activeCount={attributeCount}
+          >
+            {visibleCategoryFields.map((field) => {
+              const child = categoryFields.find(
+                (candidate) => candidate.dependsOn === field.id,
+              );
+              return (
+                <DynamicCategoryFilter
+                  key={field.id}
+                  categoryId={filters.category || ""}
+                  field={field}
+                  attributes={filters.attributes ?? {}}
+                  dependentIds={dependentFieldIds(categoryFields, field.id)}
+                  dependentLabel={child ? tr(child.label) : undefined}
+                  update={update}
+                />
+              );
+            })}
+            {categoryFiltersUseModal ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  restoreMobileFiltersAfterCategoryModal.current = mobileFilters;
+                  setMobileFilters(false);
+                  setCategoryFilterModal(true);
                 }}
-                className="h-11 w-full rounded-xl border bg-white px-3 text-sm"
+                className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-brand-700 transition hover:bg-slate-50"
               >
-                <option value="">{t("search.all")}</option>
-                {states.map((state) => (
-                  <option key={state.code} value={state.code}>
-                    {state.name} ({state.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="search-filter-city"
-                className="mb-2 block text-sm font-semibold"
+                {t("search.showMoreFilters", {
+                  count: secondaryCategoryFields.length,
+                })}
+              </button>
+            ) : extraCategoryFields.length > 0 || showAllCategoryFilters ? (
+              <button
+                type="button"
+                aria-expanded={showAllCategoryFilters}
+                onClick={() => setShowAllCategoryFilters((current) => !current)}
+                className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-brand-700 transition hover:bg-slate-50"
               >
-                {t("search.city")}
-              </label>
-              <Input
-                id="search-filter-city"
-                disabled={!filters.state}
-                value={cityDraft}
-                list="search-city-suggestions"
-                placeholder={
-                  filters.state ? t("search.allCities") : t("search.state")
-                }
-                onChange={(event) => setCityDraft(event.target.value)}
-                onBlur={() => {
-                  setDistrictDraft("");
-                  update({
-                    city: cityDraft.trim() || undefined,
-                    district: undefined,
-                    location: undefined,
-                  });
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
+                {showAllCategoryFilters
+                  ? t("search.showFewerFilters")
+                  : t("search.showMoreFilters", {
+                      count: extraCategoryFields.length,
+                    })}
+              </button>
+            ) : null}
+          </FilterGroup>
+        )}
+
+        <FilterGroup title={t("search.location")} activeCount={locationCount}>
+          {isBrazil ? (
+            <>
+              <div>
+                <label htmlFor={`${p}-region`} className={FIELD_LABEL_CLASS}>
+                  {t("search.region")}
+                </label>
+                <select
+                  id={`${p}-region`}
+                  value={selectedRegionCode}
+                  onChange={(event) => {
+                    setCityDraft("");
+                    setDistrictDraft("");
+                    update({
+                      region: event.target.value,
+                      state: undefined,
+                      city: undefined,
+                      district: undefined,
+                      location: undefined,
+                    });
+                  }}
+                  className={SELECT_CLASS}
+                >
+                  <option value="">{t("search.all")}</option>
+                  {brazilRegions.map((region) => (
+                    <option key={region.code} value={region.code}>
+                      {region.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={`${p}-state`} className={FIELD_LABEL_CLASS}>
+                  {t("search.state")}
+                </label>
+                <select
+                  id={`${p}-state`}
+                  value={filters.state}
+                  onChange={(event) => {
+                    const state = brazilLocations.find(
+                      (item) => item.code === event.target.value,
+                    );
+                    setCityDraft("");
+                    setDistrictDraft("");
+                    update({
+                      state: event.target.value,
+                      region: state?.regionCode || filters.region || undefined,
+                      city: undefined,
+                      district: undefined,
+                      location: undefined,
+                    });
+                  }}
+                  className={SELECT_CLASS}
+                >
+                  <option value="">{t("search.all")}</option>
+                  {states.map((state) => (
+                    <option key={state.code} value={state.code}>
+                      {state.name} ({state.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={`${p}-city`} className={FIELD_LABEL_CLASS}>
+                  {t("search.city")}
+                </label>
+                <Input
+                  id={`${p}-city`}
+                  disabled={!filters.state}
+                  value={cityDraft}
+                  list={`${p}-city-suggestions`}
+                  placeholder={
+                    filters.state ? t("search.allCities") : t("search.state")
+                  }
+                  onChange={(event) => setCityDraft(event.target.value)}
+                  onBlur={() => {
                     setDistrictDraft("");
                     update({
                       city: cityDraft.trim() || undefined,
                       district: undefined,
                       location: undefined,
                     });
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      setDistrictDraft("");
+                      update({
+                        city: cityDraft.trim() || undefined,
+                        district: undefined,
+                        location: undefined,
+                      });
+                    }
+                  }}
+                />
+                <datalist id={`${p}-city-suggestions`}>
+                  {cities.map((city) => (
+                    <option key={city} value={city} />
+                  ))}
+                </datalist>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <label htmlFor={`${p}-state`} className={FIELD_LABEL_CLASS}>
+                  State / region
+                </label>
+                <Input
+                  id={`${p}-state`}
+                  value={filters.state}
+                  placeholder="State or region"
+                  onChange={(event) =>
+                    update({ state: event.target.value || undefined })
                   }
-                }}
-              />
-              <datalist id="search-city-suggestions">
-                {cities.map((city) => (
-                  <option key={city} value={city} />
-                ))}
-              </datalist>
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="grid grid-cols-2 gap-2">
+                />
+              </div>
+              <div>
+                <label htmlFor={`${p}-city`} className={FIELD_LABEL_CLASS}>
+                  {t("search.city")}
+                </label>
+                <Input
+                  id={`${p}-city`}
+                  value={cityDraft}
+                  list={`${p}-city-suggestions`}
+                  placeholder={`City in ${market.countryName}`}
+                  onChange={(event) => setCityDraft(event.target.value)}
+                  onBlur={() => {
+                    setDistrictDraft("");
+                    update({
+                      city: cityDraft.trim() || undefined,
+                      district: undefined,
+                    });
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      update({ city: cityDraft.trim() || undefined });
+                    }
+                  }}
+                />
+                <datalist id={`${p}-city-suggestions`}>
+                  {cities.map((city) => (
+                    <option key={city} value={city} />
+                  ))}
+                </datalist>
+              </div>
+            </>
+          )}
           <div>
-            <label
-              htmlFor="search-filter-state"
-              className="mb-2 block text-sm font-semibold"
-            >
-              State / region
+            <label htmlFor={`${p}-neighborhood`} className={FIELD_LABEL_CLASS}>
+              {t("search.neighborhood")}
             </label>
             <Input
-              id="search-filter-state"
-              value={filters.state}
-              placeholder="State or region"
-              onChange={(event) =>
-                update({ state: event.target.value || undefined })
+              id={`${p}-neighborhood`}
+              disabled={!filters.city}
+              value={districtDraft}
+              list={`${p}-neighborhood-suggestions`}
+              placeholder={t("selling.new.districtPlaceholder")}
+              onChange={(event) => setDistrictDraft(event.target.value)}
+              onBlur={() =>
+                update({ district: districtDraft.trim() || undefined })
               }
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="search-filter-city"
-              className="mb-2 block text-sm font-semibold"
-            >
-              {t("search.city")}
-            </label>
-            <Input
-              id="search-filter-city"
-              value={cityDraft}
-              list="search-city-suggestions"
-              placeholder={`City in ${market.countryName}`}
-              onChange={(event) => setCityDraft(event.target.value)}
-              onBlur={() => {
-                setDistrictDraft("");
-                update({
-                  city: cityDraft.trim() || undefined,
-                  district: undefined,
-                });
-              }}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
-                  update({ city: cityDraft.trim() || undefined });
+                  update({ district: districtDraft.trim() || undefined });
                 }
               }}
             />
-            <datalist id="search-city-suggestions">
-              {cities.map((city) => (
-                <option key={city} value={city} />
+            <datalist id={`${p}-neighborhood-suggestions`}>
+              {neighborhoods.map((district) => (
+                <option key={district} value={district} />
               ))}
             </datalist>
           </div>
-        </div>
-      )}
-      <div>
-        <label
-          htmlFor="search-filter-neighborhood"
-          className="mb-2 block text-sm font-semibold"
+        </FilterGroup>
+
+        <FilterGroup title={t("search.priceRange")} activeCount={priceCount}>
+          <div className="grid grid-cols-2 gap-2">
+            <Input
+              aria-label={t("search.min")}
+              inputMode="numeric"
+              enterKeyHint="done"
+              defaultValue={filters.minPrice}
+              key={`min-${filters.minPrice}`}
+              placeholder={t("search.min")}
+              onBlur={(event) => update({ minPrice: event.target.value })}
+              onKeyDown={(event) => {
+                if (event.key === "Enter")
+                  update({ minPrice: event.currentTarget.value });
+              }}
+            />
+            <Input
+              aria-label={t("search.max")}
+              inputMode="numeric"
+              enterKeyHint="done"
+              defaultValue={filters.maxPrice}
+              key={`max-${filters.maxPrice}`}
+              placeholder={t("search.max")}
+              onBlur={(event) => update({ maxPrice: event.target.value })}
+              onKeyDown={(event) => {
+                if (event.key === "Enter")
+                  update({ maxPrice: event.currentTarget.value });
+              }}
+            />
+          </div>
+        </FilterGroup>
+
+        <FilterGroup
+          title={t("search.condition")}
+          activeCount={filters.condition ? 1 : 0}
         >
-          {t("search.neighborhood")}
-        </label>
-        <Input
-          id="search-filter-neighborhood"
-          disabled={!filters.city}
-          value={districtDraft}
-          list="search-neighborhood-suggestions"
-          placeholder={t("selling.new.districtPlaceholder")}
-          onChange={(event) => setDistrictDraft(event.target.value)}
-          onBlur={() => update({ district: districtDraft.trim() || undefined })}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              update({ district: districtDraft.trim() || undefined });
+          <ChoicePills
+            label={t("search.condition")}
+            value={filters.condition || ""}
+            onChange={(value) => update({ condition: value || undefined })}
+            options={[
+              { value: "", label: t("search.all") },
+              { value: "Brand New", label: t("search.condition.new") },
+              { value: "Refurbished", label: t("search.condition.likeNew") },
+              { value: "Used", label: t("search.condition.used") },
+            ]}
+          />
+        </FilterGroup>
+
+        <FilterGroup title={t("search.sellerType")} activeCount={sellerCount}>
+          <ChoicePills
+            label={t("search.sellerType")}
+            value={filters.sellerType || ""}
+            onChange={(value) => update({ sellerType: value || undefined })}
+            options={[
+              { value: "", label: t("search.all") },
+              { value: "individual", label: t("search.individual") },
+              { value: "business", label: t("search.business") },
+            ]}
+          />
+          <SwitchRow
+            label={t("search.verifiedOnly")}
+            description={L(
+              "Somente anunciantes com identidade confirmada.",
+              "Only sellers with a confirmed identity.",
+            )}
+            checked={Boolean(filters.verifiedOnly)}
+            onChange={(checked) =>
+              update({ verified: checked ? "1" : undefined })
             }
-          }}
-        />
-        <datalist id="search-neighborhood-suggestions">
-          {neighborhoods.map((district) => (
-            <option key={district} value={district} />
-          ))}
-        </datalist>
-      </div>
-      <fieldset>
-        <legend className="mb-2 block text-sm font-semibold">
-          {t("search.priceRange")}
-        </legend>
-        <div className="grid grid-cols-2 gap-2">
-          <Input
-            aria-label={t("search.min")}
-            inputMode="numeric"
-            defaultValue={filters.minPrice}
-            key={`min-${filters.minPrice}`}
-            placeholder={t("search.min")}
-            onBlur={(event) => update({ minPrice: event.target.value })}
           />
-          <Input
-            aria-label={t("search.max")}
-            inputMode="numeric"
-            defaultValue={filters.maxPrice}
-            key={`max-${filters.maxPrice}`}
-            placeholder={t("search.max")}
-            onBlur={(event) => update({ maxPrice: event.target.value })}
+        </FilterGroup>
+
+        <FilterGroup
+          title={t("search.dateListed")}
+          activeCount={filters.dateListed ? 1 : 0}
+        >
+          <ChoicePills
+            label={t("search.dateListed")}
+            value={filters.dateListed || ""}
+            onChange={(value) => update({ date: value || undefined })}
+            options={[
+              { value: "", label: t("search.anyTime") },
+              { value: "today", label: t("search.today") },
+              { value: "week", label: t("search.last7") },
+              { value: "month", label: t("search.last30") },
+            ]}
           />
-        </div>
-      </fieldset>
-      <div>
-        <label
-          htmlFor="search-filter-condition"
-          className="mb-2 block text-sm font-semibold"
-        >
-          {t("search.condition")}
-        </label>
-        <select
-          id="search-filter-condition"
-          value={filters.condition}
-          onChange={(event) => update({ condition: event.target.value })}
-          className="h-11 w-full rounded-xl border bg-white px-3 text-sm"
-        >
-          <option value="">{t("search.anyCondition")}</option>
-          <option value="Brand New">{t("search.condition.new")}</option>
-          <option value="Refurbished">{t("search.condition.likeNew")}</option>
-          <option value="Used">{t("search.condition.used")}</option>
-        </select>
+        </FilterGroup>
       </div>
-      <div>
-        <label
-          htmlFor="search-filter-seller"
-          className="mb-2 block text-sm font-semibold"
-        >
-          {t("search.sellerType")}
-        </label>
-        <select
-          id="search-filter-seller"
-          value={filters.sellerType}
-          onChange={(event) => update({ sellerType: event.target.value })}
-          className="h-11 w-full rounded-xl border bg-white px-3 text-sm"
-        >
-          <option value="">{t("search.anySeller")}</option>
-          <option value="individual">{t("search.individual")}</option>
-          <option value="business">{t("search.business")}</option>
-        </select>
-      </div>
-      <div>
-        <label
-          htmlFor="search-filter-date"
-          className="mb-2 block text-sm font-semibold"
-        >
-          {t("search.dateListed")}
-        </label>
-        <select
-          id="search-filter-date"
-          value={filters.dateListed}
-          onChange={(event) => update({ date: event.target.value })}
-          className="h-11 w-full rounded-xl border bg-white px-3 text-sm"
-        >
-          <option value="">{t("search.anyTime")}</option>
-          <option value="today">{t("search.today")}</option>
-          <option value="week">{t("search.last7")}</option>
-          <option value="month">{t("search.last30")}</option>
-        </select>
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={!!filters.verifiedOnly}
-          onChange={(event) =>
-            update({ verified: event.target.checked ? "1" : undefined })
-          }
-          className="size-4 accent-brand-600"
-        />
-        {t("search.verifiedOnly")}
-      </label>
-      <Button variant="outline" className="w-full" onClick={clear}>
-        <RotateCcw className="size-4" />
-        {t("search.reset")}
-      </Button>
-    </div>
-  );
+    );
+  }
+
+  const viewButtonClass = (active: boolean) =>
+    cn(
+      "grid size-10 place-items-center rounded-lg outline-none transition focus-visible:ring-2 focus-visible:ring-brand-500",
+      active
+        ? "bg-brand-50 text-brand-700"
+        : "text-slate-500 hover:bg-slate-50",
+    );
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          {categoryPath?.length ? (
-            <nav
-              aria-label={t("search.categoryPath")}
-              className="mb-2 flex flex-wrap items-center gap-1 text-xs font-semibold text-brand-700"
-            >
-              <Link href="/search">{t("search.allCategories")}</Link>
-              {categoryPath.map((category) => (
-                <span key={category.id} className="flex items-center gap-1">
-                  <span aria-hidden="true">›</span>
-                  <Link href={`/category/${category.id}`}>
-                    {categoryName(category.id, category.name)}
-                  </Link>
-                </span>
-              ))}
-            </nav>
-          ) : null}
-          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-            {categoryPath?.length
-              ? t("search.categoryResultsTitle", {
-                  category: categoryName(
-                    categoryPath.at(-1)?.id || "",
-                    categoryPath.at(-1)?.name,
-                  ),
-                })
-              : t("search.resultsTitle")}
-          </h1>
-          <p
-            className="mt-1 text-sm text-slate-500"
-            role="status"
-            aria-live="polite"
+    <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+      <header className="mb-4 sm:mb-6">
+        {categoryPath?.length ? (
+          <nav
+            aria-label={t("search.categoryPath")}
+            className="mb-2 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-slate-500"
           >
-            {isLoading ? t("search.searching") : countText}
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          className="lg:hidden"
-          onClick={() => setMobileFilters(true)}
+            <Link
+              href="/search"
+              className="rounded font-medium hover:text-brand-700"
+            >
+              {t("search.allCategories")}
+            </Link>
+            {categoryPath.map((category, index) => (
+              <span key={category.id} className="flex items-center gap-1">
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+                <Link
+                  href={`/category/${category.id}`}
+                  aria-current={
+                    index === categoryPath.length - 1 ? "page" : undefined
+                  }
+                  className={cn(
+                    "rounded hover:text-brand-700",
+                    index === categoryPath.length - 1
+                      ? "font-semibold text-slate-900"
+                      : "font-medium",
+                  )}
+                >
+                  {categoryName(category.id, category.name)}
+                </Link>
+              </span>
+            ))}
+          </nav>
+        ) : null}
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+          {categoryPath?.length
+            ? t("search.categoryResultsTitle", {
+                category: categoryName(
+                  categoryPath.at(-1)?.id || "",
+                  categoryPath.at(-1)?.name,
+                ),
+              })
+            : filters.q
+              ? L(`Resultados para “${filters.q}”`, `Results for “${filters.q}”`)
+              : t("search.resultsTitle")}
+        </h1>
+        <p
+          className="mt-1 text-sm text-slate-600"
+          role="status"
+          aria-live="polite"
         >
-          <SlidersHorizontal className="size-4" />
-          {t("search.filters")}
-        </Button>
-      </div>
+          {isLoading ? t("search.searching") : countText}
+        </p>
+      </header>
 
-      <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
-        <aside className="hidden self-start rounded-2xl border bg-white p-5 lg:sticky lg:top-32 lg:block">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-bold">{t("search.filters")}</h2>
+      {categoryShortcuts.length > 0 && (
+        <nav
+          aria-label={
+            shortcutParent
+              ? L("Subcategorias", "Subcategories")
+              : L("Categorias", "Categories")
+          }
+          className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+        >
+          {categoryShortcuts.slice(0, 14).map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => changeCategory(category.id)}
+              className="min-h-10 shrink-0 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-xs outline-none transition hover:border-brand-300 hover:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500"
+            >
+              {categoryName(category.id, category.name)}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[288px_minmax(0,1fr)] xl:gap-8">
+        <aside
+          aria-label={t("search.filters")}
+          className="hidden self-start overflow-y-auto rounded-2xl border bg-white shadow-xs lg:sticky lg:top-28 lg:block lg:max-h-[calc(100dvh-8rem)]"
+        >
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white/95 px-5 py-3 backdrop-blur">
+            <h2 className="flex items-center gap-2 font-bold text-slate-900">
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              {t("search.filters")}
+              {activeFilterCount > 0 && (
+                <span className="grid min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 text-[11px] font-bold leading-5 text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </h2>
             <button
               type="button"
               onClick={clear}
-              className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-700"
+              disabled={activeFilterCount === 0}
+              className="inline-flex min-h-10 items-center rounded px-1 text-sm font-semibold text-brand-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-500 disabled:pointer-events-none disabled:text-slate-400"
             >
               {t("search.clear")}
             </button>
           </div>
-          {panel}
+          <div className="px-5 py-5">{renderPanel("desktop")}</div>
         </aside>
 
-        <section className="min-w-0">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-slate-500">
-              {isLoading ? t("common.loading") : t("search.showing", { count })}
-            </p>
+        <section className="min-w-0" aria-label={t("search.listings")}>
+          <div className="sticky top-0 z-30 -mx-4 border-b bg-slate-50/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
             <div className="flex items-center gap-2">
-              <div className="hidden rounded-xl border p-1 sm:flex">
-                <button
-                  type="button"
-                  aria-pressed={view === "grid"}
-                  onClick={() => setView("grid")}
-                  className={`grid size-11 place-items-center rounded-lg ${view === "grid" ? "bg-slate-100" : ""}`}
-                  aria-label={t("search.grid")}
-                >
-                  <Grid2X2 className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === "list"}
-                  onClick={() => setView("list")}
-                  className={`grid size-11 place-items-center rounded-lg ${view === "list" ? "bg-slate-100" : ""}`}
-                  aria-label={t("search.list")}
-                >
-                  <List className="size-4" />
-                </button>
-              </div>
-              <select
-                aria-label={t("search.sortLabel")}
-                value={filters.sort}
-                onChange={(event) => update({ sort: event.target.value })}
-                className="h-11 rounded-xl border bg-white px-3 text-sm"
+              <Button
+                variant="outline"
+                className="shrink-0 lg:hidden"
+                onClick={() => setMobileFilters(true)}
+                aria-haspopup="dialog"
               >
-                <option value="relevant">{t("search.sort.relevant")}</option>
-                {hasCoordinates && (
-                  <option value="distance">{t("search.sort.distance")}</option>
+                <SlidersHorizontal className="size-4" aria-hidden="true" />
+                {t("search.filters")}
+                {activeFilterCount > 0 && (
+                  <span className="grid min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 text-[11px] font-bold leading-5 text-white">
+                    {activeFilterCount}
+                  </span>
                 )}
-                <option value="newest">{t("search.sort.newest")}</option>
-                <option value="price_asc">{t("search.sort.lowest")}</option>
-                <option value="price_desc">{t("search.sort.highest")}</option>
-              </select>
+              </Button>
+
+              <p className="hidden min-w-0 flex-1 truncate text-sm text-slate-600 sm:block">
+                {isLoading ? t("common.loading") : t("search.showing", { count })}
+              </p>
+
+              <div className="ml-auto flex min-w-0 items-center gap-2 sm:ml-0">
+                {alertable && (
+                  <SaveSearchButton
+                    signedIn={Boolean(user)}
+                    pending={saveAlert.isPending}
+                    saved={saveAlert.isSuccess}
+                    failed={saveAlert.isError}
+                    portuguese={portuguese}
+                    returnTo={currentSearchHref}
+                    onSave={() => saveAlert.mutate()}
+                  />
+                )}
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className="hidden text-sm text-slate-500 xl:inline"
+                    aria-hidden="true"
+                  >
+                    {L("Ordenar", "Sort")}
+                  </span>
+                  <select
+                    aria-label={t("search.sortLabel")}
+                    value={filters.sort}
+                    onChange={(event) => update({ sort: event.target.value })}
+                    className={cn(
+                      SELECT_CLASS,
+                      "w-auto min-w-0 max-w-40 sm:max-w-none",
+                    )}
+                  >
+                    <option value="relevant">{t("search.sort.relevant")}</option>
+                    {hasCoordinates && (
+                      <option value="distance">{t("search.sort.distance")}</option>
+                    )}
+                    <option value="newest">{t("search.sort.newest")}</option>
+                    <option value="price_asc">{t("search.sort.lowest")}</option>
+                    <option value="price_desc">{t("search.sort.highest")}</option>
+                  </select>
+                </div>
+                <div
+                  className="hidden rounded-xl border bg-white p-0.5 sm:flex"
+                  role="group"
+                  aria-label={L("Modo de exibição", "Display mode")}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={view === "grid"}
+                    onClick={() => setView("grid")}
+                    className={viewButtonClass(view === "grid")}
+                    aria-label={t("search.grid")}
+                  >
+                    <Grid2X2 className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={view === "list"}
+                    onClick={() => setView("list")}
+                    className={viewButtonClass(view === "list")}
+                    aria-label={t("search.list")}
+                  >
+                    <List className="size-4" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
+          <div className="mb-5 mt-3">
+            <ActiveFilters
+              ariaLabel={L("Filtros rápidos e ativos", "Quick and active filters")}
+              quickFilters={quickFilters}
+              chips={chips}
+              clearLabel={t("search.clearFilters")}
+              onClear={clear}
+              onRemoveChip={removeChip}
+            />
+          </div>
+
           {isLoading ? (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="overflow-hidden rounded-2xl border bg-white"
-                >
-                  <div className="aspect-4/3 animate-pulse bg-slate-100" />
-                  <div className="space-y-3 p-4">
-                    <div className="h-6 w-1/3 animate-pulse rounded bg-slate-100" />
-                    <div className="h-4 animate-pulse rounded bg-slate-100" />
-                    <div className="h-3 w-2/3 animate-pulse rounded bg-slate-100" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ResultsSkeleton view={view} />
           ) : isError ? (
-            <div className="rounded-2xl border bg-white p-10 text-center">
-              <h2 className="text-xl font-bold">{t("search.loadError")}</h2>
-              <p className="mt-2 text-slate-500">{t("search.loadErrorBody")}</p>
+            <div className="rounded-2xl border bg-white p-8 text-center sm:p-12">
+              <span className="mx-auto grid size-12 place-items-center rounded-full bg-rose-50 text-rose-600">
+                <AlertTriangle className="size-6" aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 text-xl font-bold text-slate-900">
+                {t("search.loadError")}
+              </h2>
+              <p className="mt-2 text-slate-600">{t("search.loadErrorBody")}</p>
               <Button className="mt-5" onClick={() => refetch()}>
+                <RotateCcw className="size-4" aria-hidden="true" />
                 {t("common.retry")}
               </Button>
             </div>
           ) : data.length ? (
-            <div className="space-y-5">
+            <div className="space-y-6">
               {sections.map((page, index) => (
                 <div key={`${page.geography?.key}-${index}`}>
                   {page.showBoundary && (
                     <div
-                      className="mb-4 space-y-0.5 text-sm"
+                      className="mb-4 rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-3"
                       role="status"
                     >
-                      <h2 className="font-semibold text-slate-700">
+                      <h2 className="text-sm font-semibold text-slate-900">
                         {portuguese
                           ? `Você viu todos os anúncios em ${index ? sections[index - 1].geography?.label : page.geography?.origin}.`
                           : `That’s all in ${index ? sections[index - 1].geography?.label : page.geography?.origin}.`}
                       </h2>
-                      <p className="text-sm text-slate-500">
+                      <p className="mt-0.5 text-sm text-slate-600">
                         {page.geography?.level === "unlocated"
                           ? portuguese
                             ? "Mais anúncios no país, sem distância disponível."
@@ -1232,8 +1553,8 @@ export function SearchResultsClient({
                   <div
                     className={
                       view === "grid"
-                        ? "grid grid-cols-2 gap-3 md:grid-cols-3"
-                        : "grid gap-3"
+                        ? "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4"
+                        : "grid gap-3 sm:gap-4"
                     }
                   >
                     {page.items.map((listing) => (
@@ -1248,133 +1569,89 @@ export function SearchResultsClient({
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border bg-white p-5 text-center sm:p-10">
-              <h2 className="text-xl font-bold">{t("search.noResults")}</h2>
-              <p className="mt-2 text-slate-500">{t("search.noResultsBody")}</p>
+            <div className="rounded-2xl border bg-white p-6 text-center sm:p-12">
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-slate-100 text-slate-500">
+                <SearchX className="size-7" aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 text-xl font-bold text-slate-900">
+                {t("search.noResults")}
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-slate-600">
+                {t("search.noResultsBody")}
+              </p>
 
-              {alertable && (
-                <div className="mx-auto mt-6 max-w-xl space-y-2 text-left text-sm">
-                  <div className="flex gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center text-slate-600">
-                      {saveAlert.isSuccess ? (
-                        <CheckCircle2 className="size-5" />
-                      ) : (
-                        <BellRing className="size-5" />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-slate-800">
-                        {saveAlert.isSuccess
-                          ? portuguese
-                            ? "Alerta salvo"
-                            : "Alert saved"
-                          : portuguese
-                            ? "Quer saber quando aparecer?"
-                            : "Want to know when it appears?"}
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-slate-600">
-                        {saveAlert.isSuccess
-                          ? portuguese
-                            ? "Avisaremos quando um novo anúncio corresponder a esta busca."
-                            : "We’ll notify you when a new listing matches this search."
-                          : portuguese
-                            ? "Salve esta busca e o Marketlift avisará quando um novo anúncio corresponder aos mesmos termos e filtros."
-                            : "Save this search and Marketlift will notify you when a new listing matches the same terms and filters."}
-                      </p>
+              <ul className="mx-auto mt-5 max-w-sm list-disc space-y-1.5 pl-5 text-left text-sm text-slate-600">
+                <li>
+                  {L(
+                    "Verifique a ortografia ou use termos mais gerais.",
+                    "Check the spelling or try more general terms.",
+                  )}
+                </li>
+                <li>
+                  {L(
+                    "Remova alguns filtros para ampliar a busca.",
+                    "Remove a few filters to widen the search.",
+                  )}
+                </li>
+                <li>
+                  {L(
+                    "Tente uma localização ou faixa de preço maior.",
+                    "Try a broader location or price range.",
+                  )}
+                </li>
+              </ul>
 
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {user ? (
-                          <Button
-                            type="button"
-                            disabled={
-                              saveAlert.isPending || saveAlert.isSuccess
-                            }
-                            onClick={() => saveAlert.mutate()}
-                          >
-                            <BellRing className="size-4" />
-                            {saveAlert.isSuccess
-                              ? portuguese
-                                ? "Alerta ativo"
-                                : "Alert active"
-                              : saveAlert.isPending
-                                ? portuguese
-                                  ? "Salvando…"
-                                  : "Saving…"
-                                : portuguese
-                                  ? "Avise-me"
-                                  : "Notify me"}
-                          </Button>
-                        ) : (
-                          <>
-                            <Button asChild>
-                              <Link
-                                href={`/register?returnTo=${encodeURIComponent(currentSearchHref)}`}
-                              >
-                                {portuguese
-                                  ? "Criar conta para receber alertas"
-                                  : "Create account for alerts"}
-                              </Link>
-                            </Button>
-                            <Button variant="outline" asChild>
-                              <Link
-                                href={`/login?returnTo=${encodeURIComponent(currentSearchHref)}`}
-                              >
-                                {portuguese ? "Entrar" : "Sign in"}
-                              </Link>
-                            </Button>
-                          </>
-                        )}
-                      </div>
-
-                      {saveAlert.isError && (
-                        <p className="mt-3 text-xs font-semibold text-rose-700">
-                          {portuguese
-                            ? "Não foi possível salvar o alerta. Tente novamente."
-                            : "Couldn’t save the alert. Please try again."}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <Button variant="outline" className="mt-5" onClick={clear}>
+              <Button variant="outline" className="mt-6" onClick={clear}>
+                <RotateCcw className="size-4" aria-hidden="true" />
                 {t("search.clearFilters")}
               </Button>
+
+              {alertable && (
+                <SaveSearchCard
+                  signedIn={Boolean(user)}
+                  pending={saveAlert.isPending}
+                  saved={saveAlert.isSuccess}
+                  failed={saveAlert.isError}
+                  portuguese={portuguese}
+                  returnTo={currentSearchHref}
+                  onSave={() => saveAlert.mutate()}
+                />
+              )}
             </div>
           )}
-          <div ref={sentinel} className="mt-6 text-center" aria-live="polite">
+
+          <div ref={sentinel} className="mt-8 text-center" aria-live="polite">
             {isFetchNextPageError && (
               <p role="alert" className="mb-3 text-sm text-rose-700">
-                {portuguese
-                  ? "Não foi possível carregar mais anúncios. Tente novamente."
-                  : "Couldn’t load more listings. Please retry."}
+                {L(
+                  "Não foi possível carregar mais anúncios. Tente novamente.",
+                  "Couldn’t load more listings. Please retry.",
+                )}
               </p>
             )}
             {hasNextPage && (
               <Button
                 variant="outline"
+                size="lg"
                 disabled={isFetchingNextPage}
                 onClick={() => void fetchNextPage()}
               >
                 {isFetchingNextPage
-                  ? portuguese
-                    ? "Carregando…"
-                    : "Loading…"
-                  : portuguese
-                    ? "Carregar mais anúncios"
-                    : "Load more listings"}
+                  ? L("Carregando…", "Loading…")
+                  : L("Carregar mais anúncios", "Load more listings")}
               </Button>
             )}
             {!hasNextPage && data.length > 0 && (
               <p className="text-sm text-slate-600">
                 {sections.at(-1)?.geography?.windowLimited
-                  ? portuguese
-                    ? "Refine os filtros para ver mais resultados nesta área."
-                    : "Refine your filters to see more results in this area."
-                  : portuguese
-                    ? "Você viu todos os anúncios disponíveis para esta busca."
-                    : "You’ve seen all available listings for this search."}
+                  ? L(
+                      "Refine os filtros para ver mais resultados nesta área.",
+                      "Refine your filters to see more results in this area.",
+                    )
+                  : L(
+                      "Você viu todos os anúncios disponíveis para esta busca.",
+                      "You’ve seen all available listings for this search.",
+                    )}
               </p>
             )}
           </div>
@@ -1384,14 +1661,14 @@ export function SearchResultsClient({
       <Dialog open={mobileFilters} onOpenChange={setMobileFilters}>
         <DialogContent
           showCloseButton={false}
-          className="top-auto bottom-0 left-0 max-h-[88dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-b-none rounded-t-3xl p-5 pb-[max(2rem,env(safe-area-inset-bottom))] lg:hidden"
+          className="top-auto bottom-0 left-0 flex max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-b-none rounded-t-3xl p-0 data-open:zoom-in-100 data-open:slide-in-from-bottom-10 data-closed:zoom-out-100 sm:top-0 sm:right-0 sm:bottom-0 sm:left-auto sm:h-dvh sm:max-h-none sm:max-w-md sm:rounded-none sm:data-open:slide-in-from-bottom-0 sm:data-open:slide-in-from-right-10 lg:hidden"
         >
-          <div className="mb-5 flex items-center justify-between gap-4">
+          <div className="flex items-start justify-between gap-4 border-b px-5 py-4">
             <div>
               <DialogTitle className="text-lg font-bold">
                 {t("search.filters")}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="mt-1 text-xs text-slate-500">
                 {t("search.refine")}
               </DialogDescription>
             </div>
@@ -1400,17 +1677,26 @@ export function SearchResultsClient({
               size="icon"
               onClick={() => setMobileFilters(false)}
               aria-label={t("search.closeFilters")}
+              className="-mr-2 -mt-1"
             >
               <X className="size-5" aria-hidden="true" />
             </Button>
           </div>
-          {panel}
-          <Button
-            className="mt-5 w-full"
-            onClick={() => setMobileFilters(false)}
-          >
-            {t("search.showResults", { count })}
-          </Button>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+            {renderPanel("mobile")}
+          </div>
+          <div className="grid grid-cols-[auto_1fr] gap-3 border-t bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+            <Button
+              variant="outline"
+              onClick={clear}
+              disabled={activeFilterCount === 0}
+            >
+              {t("search.clear")}
+            </Button>
+            <Button onClick={() => setMobileFilters(false)}>
+              {t("search.showResults", { count })}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 

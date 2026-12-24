@@ -47,10 +47,10 @@ export function ListingCard({
   return (
     <>
       <article
-        className={`group overflow-hidden rounded-xl border bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md ${list ? "sm:grid sm:grid-cols-[180px_1fr]" : ""}`}
+        className={`group overflow-hidden rounded-xl border bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md ${list ? "sm:grid sm:grid-cols-[240px_1fr]" : ""}`}
       >
         <div
-          className={`relative overflow-hidden bg-slate-100 ${list ? "aspect-16/10 sm:aspect-auto sm:min-h-36" : "aspect-16/10"}`}
+          className={`relative overflow-hidden bg-slate-100 ${list ? "aspect-16/10 sm:aspect-auto sm:min-h-40" : "aspect-16/10"}`}
         >
           <Link
             href={`/listing/${listing.slug}`}
@@ -67,8 +67,8 @@ export function ListingCard({
                 className="object-cover transition duration-300 group-hover:scale-[1.02]"
                 sizes={
                   list
-                    ? "(min-width:640px) 180px, 100vw"
-                    : "(max-width:640px) 50vw, 25vw"
+                    ? "(min-width:640px) 240px, 100vw"
+                    : "(max-width:640px) 50vw, (max-width:1280px) 33vw, 25vw"
                 }
               />
             ) : (
@@ -103,7 +103,7 @@ export function ListingCard({
           )}
         </div>
 
-        <div className="p-2.5 sm:p-3">
+        <div className={`min-w-0 p-2.5 ${list ? "sm:p-4" : "sm:p-3"}`}>
           <div className="flex items-start justify-between gap-2">
             <p className="shrink-0 text-base font-black tracking-tight text-slate-950 sm:text-lg">
               {formatMoney(listing.price)}

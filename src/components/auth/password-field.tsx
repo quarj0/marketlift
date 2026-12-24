@@ -20,8 +20,9 @@ export function PasswordField(props: React.InputHTMLAttributes<HTMLInputElement>
       <button
         type="button"
         onClick={() => setVisible((value) => !value)}
-        className="absolute right-0 top-0 grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+        className="absolute right-0 top-0 grid h-12 w-12 place-items-center rounded-r-xl text-slate-500 outline-none hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-brand-500"
         aria-label={visible ? t('auth.password.hide') : t('auth.password.show')}
+        aria-pressed={visible}
       >
         {visible ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
       </button>
