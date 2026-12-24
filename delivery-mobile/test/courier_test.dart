@@ -5,6 +5,7 @@ import 'package:marketlift_delivery/controller.dart';
 import 'package:marketlift_delivery/main.dart';
 
 class FakeApi implements CourierApi {
+  String onboardingStatus = 'inactive';
   bool active = true, available = true, disconnected = false, signedOut = false;
   int calls = 0, forgotten = 0;
   String state = 'assigned';
@@ -41,7 +42,11 @@ class FakeApi implements CourierApi {
   @override
   Future<Json> me() async {
     _check();
-    return {'active': active, 'available': available};
+    return {
+      'active': active,
+      'available': available,
+      'onboarding_status': onboardingStatus,
+    };
   }
 
   @override
@@ -127,6 +132,24 @@ void main() {
     expect(api.signedOut, true);
     c.dispose();
   });
+
+  test(
+    'ordinary marketplace account requests access but stays pending',
+    () async {
+      final api =
+          FakeApi()
+            ..active = false
+            ..onboardingStatus = 'not_started';
+      final c = CourierController(api);
+      await c.initialize();
+      expect(c.accountStatus, 'not_started');
+      await c.requestOnboarding();
+      expect(c.accountStatus, 'pending');
+      expect(c.items, isEmpty);
+      expect(c.signedIn, false);
+      c.dispose();
+    },
+  );
 
   test(
     'full delivery accepts, confirms pickup and verifies PIN server response',

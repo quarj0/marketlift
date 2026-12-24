@@ -88,9 +88,10 @@ class CourierController extends ChangeNotifier {
 
   Future<void> _handle(Object failure, int epoch) async {
     if (!_current(epoch)) return;
-    final e = failure is DeliveryError
-        ? failure
-        : const DeliveryError(0, 'invalid_response');
+    final e =
+        failure is DeliveryError
+            ? failure
+            : const DeliveryError(0, 'invalid_response');
     if (e.revoked) {
       _epoch++;
       _clear();
@@ -134,9 +135,10 @@ class CourierController extends ChangeNotifier {
     if (rider['active'] != true) {
       _clear();
       final status = rider['onboarding_status'];
-      accountStatus = {'not_started', 'pending', 'inactive'}.contains(status)
-          ? status as String
-          : 'inactive';
+      accountStatus =
+          {'not_started', 'pending', 'inactive'}.contains(status)
+              ? status as String
+              : 'inactive';
       error = null;
       return;
     }
@@ -210,15 +212,15 @@ class CourierController extends ChangeNotifier {
     final base = append ? items.length : 0;
     final page = await api.assignments(history: history, offset: base);
     if (!_current(epoch)) return;
-    final rows = (page['results'] as List)
-        .map((e) => Assignment(e as Json))
-        .toList();
-    items = append
-        ? [
-            ...items,
-            ...rows.where((row) => !items.any((old) => old.id == row.id)),
-          ]
-        : rows;
+    final rows =
+        (page['results'] as List).map((e) => Assignment(e as Json)).toList();
+    items =
+        append
+            ? [
+              ...items,
+              ...rows.where((row) => !items.any((old) => old.id == row.id)),
+            ]
+            : rows;
     hasMore = (page['count'] as int) > base + rows.length;
     online = true;
     error = null;
@@ -300,9 +302,11 @@ class CourierController extends ChangeNotifier {
     busy = true;
     _emit();
     final epoch = _epoch;
+    var confirmed = false;
     try {
       await api.action(command.id, command.action, command.body, command.key);
       if (!_current(epoch)) return;
+      confirmed = true;
       pending =
           null; // Server confirmed the mutation, not merely a local change.
       await _fetch(epoch);
@@ -319,6 +323,10 @@ class CourierController extends ChangeNotifier {
         }
       }
       await _handle(e, epoch);
+      if (confirmed && _current(epoch) && signedIn) {
+        online = false;
+        error = 'confirmed_refresh_failed';
+      }
     } finally {
       if (_current(epoch)) busy = false;
       _emit();
