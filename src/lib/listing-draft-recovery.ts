@@ -29,7 +29,11 @@ async function withRecoveryStore<Result>(
 }
 
 export async function saveListingRecovery<Media>(draftKey: string, media: Media) {
-  const key = `${draftKey}:${crypto.randomUUID()}`;
+  // Use secure random bytes on browsers without randomUUID support.
+  const nonce = typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+  const key = `${draftKey}:${nonce}`;
   const now = Date.now();
   await withRecoveryStore("readwrite", (store) => {
     const expired = store.index("expiresAt").openCursor(IDBKeyRange.upperBound(now));
