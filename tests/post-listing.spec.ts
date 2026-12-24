@@ -389,7 +389,7 @@ async function replaceTranslatedTextNodes(page: Page, selector: string, force = 
   }, { selector, force });
 }
 
-test('translated DOM does not crash the second listing when the progress step changes', async ({ page }) => {
+test('translated DOM does not crash the second listing when the progress step changes', async ({ page }, testInfo) => {
   const submissions = await setupPosting(page);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -415,13 +415,39 @@ test('translated DOM does not crash the second listing when the progress step ch
 
   // Native UI localization still works on the guarded wizard. Switch before
   // editing; the form and progress labels use app-localized accessible text.
-  await page.getByRole('button', { name: 'Idioma: Português (Brasil)' }).click();
-  await page.getByRole('menuitemradio', { name: /EN.*English/ }).click();
+  const mobile = process.env.MARKETLIFT_POSTING_MOBILE === '1' || testInfo.project.use.hasTouch;
+  const languageControls = mobile ? page.locator('header nav') : page.locator('header');
+  const portuguese = languageControls.getByRole('button', { name: 'Idioma: Português (Brasil)' });
+  const portuguesePill = portuguese.getByText('PT', { exact: true });
+  await expect(portuguese).toHaveAttribute('aria-haspopup', 'menu');
+  const portugueseId = await portuguese.getAttribute('id');
+  expect(portugueseId).toBeTruthy();
+  await expect(portuguesePill).toBeVisible();
+  if (mobile) await portuguesePill.tap();
+  else await portuguesePill.click();
+  // Radix hides the rest of the document from the accessibility tree while
+  // the menu is open, so inspect the same trigger's DOM attribute by its ID.
+  await expect(page.locator(`[id=${JSON.stringify(portugueseId)}]`)).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('menu', { name: 'Idioma: Português (Brasil)' })).toBeVisible();
+  const englishOption = page.getByRole('menuitemradio', { name: /EN.*English/ });
+  if (mobile) await englishOption.tap();
+  else await englishOption.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByText('Item and photos', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Language: English' }).click();
-  await page.getByRole('menuitemradio', { name: /PT.*Português/ }).click();
+  const english = languageControls.getByRole('button', { name: 'Language: English' });
+  const englishPill = english.getByText('EN', { exact: true });
+  await expect(english).toHaveAttribute('aria-haspopup', 'menu');
+  const englishId = await english.getAttribute('id');
+  expect(englishId).toBeTruthy();
+  await expect(englishPill).toBeVisible();
+  if (mobile) await englishPill.tap();
+  else await englishPill.click();
+  await expect(page.locator(`[id=${JSON.stringify(englishId)}]`)).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('menu', { name: 'Language: English' })).toBeVisible();
+  const portugueseOption = page.getByRole('menuitemradio', { name: /PT.*Português/ });
+  if (mobile) await portugueseOption.tap();
+  else await portugueseOption.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.getByText('Item e fotos', { exact: true })).toBeVisible();
 
