@@ -7,7 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
   Heart,
+  HelpCircle,
   LogOut,
+  ShieldCheck,
   Menu,
   MessageCircle,
   Plus,
@@ -102,24 +104,46 @@ export function MarketplaceHeader() {
   }
 
   return (
-    <header className="relative z-40 border-b border-white/10 bg-[#02122f] text-white shadow-sm lg:sticky lg:top-0 lg:bg-[#02122f]/95 lg:shadow-[0_8px_30px_rgba(2,18,47,0.12)] lg:backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:px-6 lg:gap-4 lg:px-8">
+    <header className="relative z-40 bg-ink-950 text-white shadow-sm lg:sticky lg:top-0 lg:shadow-[0_8px_30px_rgba(2,18,47,0.16)]">
+      <div className="hidden border-b border-white/10 bg-ink-900 lg:block">
+        <div className="mx-auto flex h-10 max-w-7xl items-center gap-4 px-8 text-xs">
+          <div className="flex items-center gap-2 text-slate-300">
+            <span>{t("nav.dealsNear", { city: location.city })}</span>
+            <LocationSelector
+              value={location}
+              onChange={setLocation}
+              compact
+              inverse
+            />
+          </div>
+
+          <div className="ml-auto flex items-center gap-1">
+            <Link
+              href="/help"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
+            >
+              <HelpCircle className="size-3.5" aria-hidden="true" />
+              {t("footer.helpCenter")}
+            </Link>
+            <Link
+              href="/safety"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
+            >
+              <ShieldCheck className="size-3.5" aria-hidden="true" />
+              {t("footer.safetyTips")}
+            </Link>
+            <span className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+            <MarketSelector inverse compact />
+            <LanguageSwitcher inverse />
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:px-6 lg:gap-6 lg:px-8 lg:py-3.5">
         <MarketliftLogo size="compact" priority />
 
-        <div className="hidden min-w-0 flex-1 lg:block">
-          <SearchBar compact location={location} showSubmitButton={false} />
-        </div>
-
-        <MarketSelector inverse compact className="hidden lg:inline-flex" />
-        <LanguageSwitcher inverse className="hidden lg:inline-flex" />
-
-        <div className="hidden md:block">
-          <LocationSelector
-            value={location}
-            onChange={setLocation}
-            compact
-            inverse
-          />
+        <div className="hidden min-w-0 max-w-3xl flex-1 lg:block">
+          <SearchBar compact location={location} />
         </div>
 
         <nav

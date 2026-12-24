@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, ShieldCheck, Loader2 } from "lucide-react";
+import { ArrowRight, BadgeCheck, RefreshCw, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,23 +11,39 @@ import { userFacingError } from "@/lib/api-error-messages";
 import { useAuth } from "@/providers/auth-provider";
 import { verificationService } from "@/services/verification.service";
 import type { VerificationSubmission } from "@/types";
+import {
+  ConsentCheck,
+  FormField,
+  LoadingCards,
+  Notice,
+  ProgressTracker,
+  TierCard,
+  type StepState,
+} from "./verification-ui";
 
-function VerificationBadge({ item }: { item: VerificationSubmission | null }) {
+const STATE_LABELS: Record<StepState, string> = {
+  done: "Verified",
+  current: "Current step",
+  pending: "In progress",
+  review: "Under review",
+  rejected: "Not completed",
+  locked: "Locked",
+};
+
+function submissionState(item: VerificationSubmission | null | undefined): StepState | null {
   if (!item) return null;
-  const labels: Record<string, string> = {
-    pending: "In progress",
-    review: "Under review",
-    rejected: "Verification not completed",
-    verified: "Verified",
-  };
-  return (
-    <p role="status" className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
-      {labels[item.status] || "In progress"}
-      {item.status === "review" && (
-        <span className="block pt-1 text-xs">Identity review may require additional checks before payment activation.</span>
-      )}
-    </p>
-  );
+  if (item.status === "verified") return "done";
+  if (item.status === "pending") return "pending";
+  if (item.status === "review") return "review";
+  if (item.status === "rejected") return "rejected";
+  return null;
+}
+
+function SubmissionNotice({ state }: { state: StepState | null }) {
+  if (state === "pending") return <Notice tone="warning" role="status">Verification is in progress. Continue the secure step or refresh the status.</Notice>;
+  if (state === "review") return <Notice tone="warning" role="status">Under review. Identity review may require additional checks before payment activation.</Notice>;
+  if (state === "rejected") return <Notice tone="error" role="status">Verification could not be completed. Check your details and try again, or contact support.</Notice>;
+  return null;
 }
 
 export function GhanaVerificationClient() {
@@ -105,92 +121,124 @@ export function GhanaVerificationClient() {
     };
   }, [tier2PendingId, refreshPending]);
 
-  if (query.isLoading) return <p role="status">Loading seller identity verification…</p>;
+  if (query.isLoading) return <LoadingCards />;
   if (query.isError || !query.data) return (
-    <p role="alert" className="rounded-xl border bg-white p-4 text-red-700">
+    <Notice tone="error" role="alert">
       {userFacingError(query.error, "en-GH", "Could not load verification information.")}
-    </p>
+    </Notice>
   );
   const { tier1, tier2, detailsAvailable, paymentsAvailable, paymentIdentityVerified } = query.data;
   const detailsSubmitted = Boolean(tier1 && tier1.status !== "rejected");
   const error = submit.error || start.error || refresh.error;
+
+  const tier1State: StepState = submissionState(tier1) ?? "current";
+  const tier2State: StepState = paymentIdentityVerified
+    ? "done"
+    : !detailsSubmitted
+      ? "locked"
+      : submissionState(tier2) ?? "current";
+  const paymentsState: StepState = paymentIdentityVerified ? "current" : "locked";
+
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4 sm:space-y-5">
+      <ProgressTracker
+        title="Your progress"
+        steps={[
+          { label: "Seller details", state: tier1State },
+          { label: "Identity", state: tier2State },
+          { label: "Payments", state: paymentsState },
+        ]}
+      />
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+        <Notice tone="error" role="alert">
           {userFacingError(error, "en-GH", "Unable to complete verification. Please try again.")}
-        </p>
+        </Notice>
       )}
-      {handoffError && <p role="alert" className="text-red-700">{handoffError}</p>}
-      <section className="rounded-2xl border bg-white p-5 sm:p-7">
-        <BadgeCheck className="size-8 text-brand-700" aria-hidden="true"/>
-        <h2 className="mt-3 text-xl font-semibold">Tier 1 — Seller details</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Provide your legal name, date of birth and Ghana Card number. Your full number is not publicly displayed.
-        </p>
-        <VerificationBadge item={tier1}/>
+      {handoffError && <Notice tone="error" role="alert">{handoffError}</Notice>}
+
+      <TierCard
+        id="gh-details"
+        index={1}
+        icon={BadgeCheck}
+        title="Tier 1 — Seller details"
+        description="Provide your legal name, date of birth and Ghana Card number. Your full number is not publicly displayed."
+        state={tier1State}
+        stateLabel={STATE_LABELS[tier1State]}
+      >
+        <SubmissionNotice state={submissionState(tier1)} />
         {!detailsSubmitted && detailsAvailable && (
-          <form className="mt-4 space-y-4" onSubmit={event => {event.preventDefault(); submit.mutate();}}>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium">First name
-                <Input className="mt-1" autoComplete="given-name" required value={firstName} onChange={e=>setFirstName(e.target.value)}/>
-              </label>
-              <label className="text-sm font-medium">Last name
-                <Input className="mt-1" autoComplete="family-name" required value={lastName} onChange={e=>setLastName(e.target.value)}/>
-              </label>
-              <label className="text-sm font-medium">Ghana Card number
-                <Input className="mt-1" placeholder="GHA-000000000-0" autoComplete="off"
-                  value={number} onChange={e=>setNumber(e.target.value)} required maxLength={18}/>
-              </label>
-              <label className="text-sm font-medium">Date of birth
-                <Input className="mt-1" type="date" autoComplete="bday" required value={dob} onChange={e=>setDob(e.target.value)}/>
-              </label>
+          <form className="space-y-4" onSubmit={event => { event.preventDefault(); submit.mutate(); }}>
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+              <FormField label="First name">
+                <Input autoComplete="given-name" required value={firstName} onChange={e => setFirstName(e.target.value)} />
+              </FormField>
+              <FormField label="Last name">
+                <Input autoComplete="family-name" required value={lastName} onChange={e => setLastName(e.target.value)} />
+              </FormField>
+              <FormField label="Ghana Card number">
+                <Input placeholder="GHA-000000000-0" autoComplete="off" value={number} onChange={e => setNumber(e.target.value)} required maxLength={18} />
+              </FormField>
+              <FormField label="Date of birth">
+                <Input type="date" autoComplete="bday" required value={dob} onChange={e => setDob(e.target.value)} />
+              </FormField>
             </div>
-            <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" required checked={detailsConsent} onChange={e=>setDetailsConsent(e.target.checked)} className="mt-1"/>
-              <span>I consent to Marketlift and Didit processing these identity details for verification according to the <Link href="/privacy" className="underline">Privacy Policy</Link>.</span>
-            </label>
-            <Button type="submit" loading={submit.isPending} disabled={!detailsConsent || submit.isPending}>Continue</Button>
+            <ConsentCheck checked={detailsConsent} onChange={setDetailsConsent} required>
+              I consent to Marketlift and Didit processing these identity details for verification according to the{" "}
+              <Link href="/privacy" className="font-bold text-brand-700 underline">Privacy Policy</Link>.
+            </ConsentCheck>
+            <Button type="submit" size="lg" className="w-full sm:w-auto" loading={submit.isPending} disabled={!detailsConsent || submit.isPending}>
+              Continue
+              <ArrowRight aria-hidden="true" />
+            </Button>
           </form>
         )}
-        {!detailsAvailable && !detailsSubmitted && <p className="mt-3 text-sm text-amber-800">Ghana seller verification is not currently available. Contact support.</p>}
-      </section>
-      <section className="rounded-2xl border bg-white p-5 sm:p-7">
-        <ShieldCheck className="size-8 text-brand-700" aria-hidden="true"/>
-        <h2 className="mt-3 text-xl font-semibold">Tier 2 — Identity for payments</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Complete the secure Didit identity and liveness checks. Marketlift does not accept uploaded Ghana Card copies.
-          Financial and regulatory checks may still be required before withdrawals are enabled.
-        </p>
-        <VerificationBadge item={tier2}/>
+        {!detailsAvailable && !detailsSubmitted && (
+          <Notice tone="warning">Ghana seller verification is not currently available. Contact support.</Notice>
+        )}
+      </TierCard>
+
+      <TierCard
+        id="gh-identity"
+        index={2}
+        icon={ShieldCheck}
+        title="Tier 2 — Identity for payments"
+        description="Complete the secure Didit identity and liveness checks. Marketlift does not accept uploaded Ghana Card copies. Financial and regulatory checks may still be required before withdrawals are enabled."
+        state={tier2State}
+        stateLabel={STATE_LABELS[tier2State]}
+      >
+        <SubmissionNotice state={submissionState(tier2)} />
         {paymentIdentityVerified ? (
-          <Link href="/selling/payments" className="mt-4 inline-block text-sm font-semibold text-brand-700 underline">
-            Continue to payments
-          </Link>
+          <Button asChild size="lg" className="w-full sm:w-auto">
+            <Link href="/selling/payments">
+              Continue to payments
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
         ) : (
-          <div className="mt-4 space-y-3">
-            {!detailsSubmitted && <p className="text-sm">Complete your seller details first.</p>}
-            {detailsSubmitted && !paymentsAvailable && <p className="text-sm text-amber-800">Secure identity checks are not available yet.</p>}
+          <>
+            {!detailsSubmitted && <p className="text-sm font-semibold text-slate-700">Complete your seller details first.</p>}
+            {detailsSubmitted && !paymentsAvailable && <Notice tone="warning">Secure identity checks are not available yet.</Notice>}
             {detailsSubmitted && paymentsAvailable && tier2?.status !== "review" && (
-              <>
-                <label className="flex items-start gap-3 text-sm">
-                  <input type="checkbox" checked={biometricConsent} onChange={e=>setBiometricConsent(e.target.checked)} className="mt-1"/>
-                  <span>I consent to secure identity and biometric processing by Didit according to our <Link href="/privacy" className="underline">Privacy Policy</Link>.</span>
-                </label>
-                <Button type="button" disabled={!biometricConsent || start.isPending} onClick={()=>start.mutate()}>
-                  {start.isPending && <Loader2 className="size-4 animate-spin"/>}
+              <div className="space-y-4">
+                <ConsentCheck checked={biometricConsent} onChange={setBiometricConsent}>
+                  I consent to secure identity and biometric processing by Didit according to our{" "}
+                  <Link href="/privacy" className="font-bold text-brand-700 underline">Privacy Policy</Link>.
+                </ConsentCheck>
+                <Button size="lg" className="w-full sm:w-auto" disabled={!biometricConsent || start.isPending} loading={start.isPending} onClick={() => start.mutate()}>
                   {tier2?.verificationUrl ? "Continue secure verification" : "Verify my identity"}
+                  <ArrowRight aria-hidden="true" />
                 </Button>
-              </>
+              </div>
             )}
             {tier2 && (
-              <Button type="button" variant="outline" disabled={refresh.isPending} onClick={()=>refresh.mutate(tier2.id)}>
+              <Button variant="outline" className="w-full sm:w-auto" disabled={refresh.isPending} onClick={() => refresh.mutate(tier2.id)}>
+                <RefreshCw className={refresh.isPending ? "animate-spin" : undefined} aria-hidden="true" />
                 Refresh status
               </Button>
             )}
-          </div>
+          </>
         )}
-      </section>
+      </TierCard>
     </div>
   );
 }
