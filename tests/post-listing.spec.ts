@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mockApi, respond, listing } from './fixtures';
 
+if (process.env.MARKETLIFT_POSTING_MOBILE === '1') {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+}
+
 async function setupPosting(page: Page, goods = false) {
   await mockApi(page, true);
   const category = { id: goods ? 'other' : 'services', name: goods ? 'Other' : 'Services', active: true, schemaVersion: 1, description: '', pricing: { mode: 'optional', label: 'Price' }, condition: { enabled: false, required: false, options: [] }, fields: [], subcategories: [] };
