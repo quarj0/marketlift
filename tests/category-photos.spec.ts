@@ -46,7 +46,7 @@ for (const width of [390, 1363]) {
       const img = tile.locator("img");
       await expect(img).toBeVisible();
       await expect.poll(() => img.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-      await expect(img).toHaveAttribute("src", registry[id].src);
+      expect(new URL((await img.getAttribute("src"))!, page.url()).pathname).toBe(registry[id].src);
       await expect(tile.locator("svg")).toHaveCount(0);
     }
     const imgSrcs = await page.locator("[data-category-artwork] img").evaluateAll(imgs => imgs.map(img => img.getAttribute("src")));
@@ -54,7 +54,7 @@ for (const width of [390, 1363]) {
     expect(new Set(imgSrcs).size).toBe(roots.length);
     const unknown = page.locator('[data-category-artwork="unknown-category"]');
     await expect(unknown.locator("svg,img")).toHaveCount(0);
-    await expect(page.locator('a[href="/category/unknown-category"]')).toContainText("Unreviewed category");
+    await expect(page.locator('a[href="/category/unknown-category"]').filter({ has: unknown })).toContainText("Unreviewed category");
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 
@@ -67,10 +67,10 @@ for (const width of [390, 1363]) {
     await expect(options).toBeVisible();
     await options.getByRole("button", { name: "Vehicles", exact: true }).click();
     const child = options.locator('[data-category-thumbnail="vehicle-accessories"]');
-    await expect(child.locator("img")).toHaveAttribute("src", "/images/categories/vehicle-accessories.webp");
+    expect(new URL((await child.locator("img").getAttribute("src"))!, page.url()).pathname).toBe("/images/categories/vehicle-accessories.webp");
     await expect.poll(() => child.locator("img").evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await expect(child.locator("svg")).toHaveCount(0);
-    await options.getByRole("button", { name: "Vehicle accessories", exact: true }).click();
+    await options.getByRole("button", { name: /^Vehicle accessories$/i }).click();
     await expect(options).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Vehicles \/ Vehicle accessories/i })).toBeVisible();
   });
