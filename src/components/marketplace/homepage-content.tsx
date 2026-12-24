@@ -325,6 +325,9 @@ export function HomepageContent({
     queryFn: () => marketplaceService.getHomeFeed(market.code),
     staleTime: 60_000,
     initialData: market.code === "BR" ? initialFeed : undefined,
+    // Cached server feed must be refreshed to avoid showing deleted listings.
+    initialDataUpdatedAt: 0,
+    refetchOnMount: "always",
   });
 
   const recommendationsQuery = useQuery({

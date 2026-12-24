@@ -20,6 +20,41 @@ async function setupPosting(page: Page, goods = false) {
   return submissions;
 }
 
+test('listing steps show Zod 4 field errors without throwing or validating future steps', async ({ page }) => {
+  await setupPosting(page);
+  const uncaughtValidation: string[] = [];
+  page.on('pageerror', error => {
+    if (/ZodError/.test(error.message)) uncaughtValidation.push(error.message);
+  });
+
+  await page.goto('/selling/listings/new');
+  await page.locator('input[name="title"]').fill('TEST two-step validation check');
+  await page.getByRole('button', { name: /Selecione a categoria|Choose a category/ }).click();
+  await page.locator('#marketlift-category-options').getByRole('button', { name: /Serviços|Services/ }).click();
+  await page.getByRole('button', { name: /Selecionar localização|Select location/ }).click();
+  const location = page.locator('#marketlift-post-location-fields');
+  await location.getByLabel(/Estado|State/, { exact: true }).selectOption('SP');
+  await location.getByLabel(/Cidade|City/, { exact: true }).fill('São Paulo');
+  await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
+
+  const next = page.getByRole('button', { name: /Continuar|Continue/, exact: true });
+  await expect(next).toBeEnabled();
+  await next.click();
+  const description = page.locator('textarea[name="description"]');
+  await expect(description).toBeVisible();
+  expect(uncaughtValidation).toEqual([]);
+
+  // Description belongs to the details stage, not the initial item/location stage.
+  await next.click();
+  await expect(description.locator('xpath=..').locator('span.text-red-600')).toBeVisible();
+  expect(uncaughtValidation).toEqual([]);
+
+  await description.fill('TEST ONLY: listing description is long enough to proceed to review.');
+  await next.click();
+  await expect(page.getByText('TEST two-step validation check', { exact: true })).toBeVisible();
+  expect(uncaughtValidation).toEqual([]);
+});
+
 test('seller can complete and submit a service listing from the posting form', async ({ page }) => {
   const submissions = await setupPosting(page);
   await page.goto('/selling/listings/new');
@@ -42,8 +77,13 @@ test('seller can complete and submit a service listing from the posting form', a
 
 
 for (const directStorageBlocked of [false, true]) {
-  test(`seller can publish a product with three photos${directStorageBlocked ? ' when direct storage is unreachable' : ''}`, async ({ page }) => {
+  test(`seller can publish a product with three photos${directStorageBlocked ? ' when direct storage is unreachable' : ' after a deployment update'}`, async ({ page }) => {
     const submissions = await setupPosting(page, true);
+    let serveNewVersion = false;
+    await page.route('**/app-version', async route => {
+      if (!serveNewVersion) return route.continue();
+      await route.fulfill({ contentType: 'text/plain', body: '11111111-1111-4111-8111-111111111111' });
+    });
     let prepared = 0;
     let proxied = 0;
     await page.route('https://storage.example.invalid/**', route => route.abort('failed'));
@@ -85,6 +125,36 @@ for (const directStorageBlocked of [false, true]) {
     await next.click();
     await page.locator('textarea[name="description"]').fill('TEST ONLY: checking a product listing with three photos through the upload and publish flow.');
     await page.locator('input[name="price"]').fill('50');
+    if (!directStorageBlocked) {
+      serveNewVersion = true;
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      const update = page.getByRole('button', { name: /Atualizar agora|Update now/ });
+      await expect(update).toBeEnabled();
+      // Storage failure must leave the draft in the current document.
+      await page.evaluate(() => {
+        const open = indexedDB.open;
+        indexedDB.open = () => { throw new DOMException('Storage disabled', 'SecurityError'); };
+        window.addEventListener('restore-test-storage', () => { indexedDB.open = open; }, { once: true });
+      });
+      await update.click();
+      await expect(page.getByRole('alert').filter({ hasText: /Não foi possível salvar o rascunho|could not save the draft/ })).toBeVisible();
+      await expect(page.locator('input[name="price"]')).toHaveValue('50');
+      await page.evaluate(() => window.dispatchEvent(new Event('restore-test-storage')));
+
+      serveNewVersion = false;
+      await Promise.all([page.waitForEvent('load'), update.click()]);
+      await expect(page.getByRole('status').filter({ hasText: /Rascunho e mídia restaurados|Draft and media restored/ })).toBeVisible();
+      await expect(page.locator('input[name="title"]')).toHaveValue('TEST product posting check');
+      // A later reload should still restore the same checkpoint after autosave.
+      page.once('dialog', dialog => dialog.accept());
+      await page.reload();
+      await expect(page.getByRole('status').filter({ hasText: /Rascunho e mídia restaurados|Draft and media restored/ })).toBeVisible();
+      await page.getByRole('button', { name: /Centro/ }).click();
+      await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
+      await next.click();
+      await expect(page.locator('textarea[name="description"]')).toHaveValue(/checking a product listing/);
+      await expect(page.locator('input[name="price"]')).toHaveValue('50');
+    }
     await page.getByRole('button', { name: /Continuar|Continue/, exact: true }).click();
     await page.getByRole('button', { name: /Publicar anúncio|Publish listing|Post ad/ }).click();
     await expect.poll(() => submissions.length).toBe(1);

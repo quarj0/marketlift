@@ -11,7 +11,7 @@ import { useLocale } from "@/providers/locale-provider";
 
 function requiresAuthentication(pathname: string) {
   return (
-    pathname.startsWith("/account") ||
+    (pathname === "/account" || pathname.startsWith("/account/")) ||
     pathname.startsWith("/messages") ||
     pathname.startsWith("/notifications") ||
     pathname.startsWith("/selling") ||

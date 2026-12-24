@@ -4,10 +4,14 @@ import vm from "node:vm";
 
 test("offline HTML is used only for document navigation",async()=>{
   const listeners:Record<string,(event:unknown)=>void>={};
+  const seen: RequestCache[] = [];
   const offline=new Response("offline page",{headers:{"Content-Type":"text/html"}});
   vm.runInNewContext(readFileSync("public/sw.js","utf8"),{
     self:{addEventListener:(name:string,callback:(event:unknown)=>void)=>{listeners[name]=callback;}},
-    fetch:()=>Promise.reject(new Error("offline")),
+    fetch:(_request: Request, init: RequestInit) => {
+      seen.push(init.cache!);
+      return Promise.reject(new Error("offline"));
+    },
     caches:{match:async()=>offline,open:async()=>({match:async()=>offline})}, Response,
   });
   let handled:Promise<Response>|undefined;
@@ -17,23 +21,26 @@ test("offline HTML is used only for document navigation",async()=>{
   }
   listeners.fetch({request:{method:"GET",mode:"navigate",url:"https://example.invalid/search"},respondWith:(value:Promise<Response>)=>{handled=value;}});
   expect(await (await handled)?.text()).toBe("offline page");
+  expect(seen).toEqual(["no-cache"]);
 });
 
-test("PWA installation survives a temporarily unavailable manifest", async () => {
+test("PWA installs a fresh offline fallback and skips waiting without fetching the manifest", async () => {
   const listeners: Record<string, (event: unknown) => void> = {};
-  const added: string[] = [];
+  const added: Request[] = [];
+  let activated = false;
   vm.runInNewContext(readFileSync("public/sw.js", "utf8"), {
+    Request: class {
+      constructor(public url: string, public options: RequestInit) {}
+    },
     self: {
+      skipWaiting: async () => { activated = true; },
       addEventListener: (name: string, callback: (event: unknown) => void) => {
         listeners[name] = callback;
       },
     },
     caches: {
       open: async () => ({
-        add: async (url: string) => {
-          added.push(url);
-          if (url === "/manifest.webmanifest") throw new Error("manifest unavailable");
-        },
+        add: async (request: Request) => { added.push(request); },
       }),
     },
   });
@@ -43,7 +50,8 @@ test("PWA installation survives a temporarily unavailable manifest", async () =>
     waitUntil: (promise: Promise<void>) => { install = promise; },
   });
   await expect(install).resolves.toBeUndefined();
-  expect(added).toEqual(["/offline", "/manifest.webmanifest"]);
+  expect(added).toMatchObject([{ url: "/offline", options: { cache: "reload" } }]);
+  expect(activated).toBe(true);
 });
 
 test("manifest has stable standalone identity and icons for home screen", () => {

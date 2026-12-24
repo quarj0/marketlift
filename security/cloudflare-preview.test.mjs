@@ -15,6 +15,17 @@ async function uploadConfig(isPreview) {
   });
 }
 
+test("Worker logs are persisted with invocation details and redacted query strings", async () => {
+  for (const isPreview of [false, true]) {
+    const worker = (await config({ isPreview })).worker;
+    assert.deepEqual(worker.observability, {
+      enabled: true,
+      redactQueryString: true,
+      logs: { enabled: true, invocationLogs: true, persist: true, headSamplingRate: 1 },
+    });
+  }
+});
+
 test("preview cache metadata belongs to the preview, not the production script", async () => {
   const preview = await uploadConfig(true);
   const bindings = [
