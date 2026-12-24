@@ -106,6 +106,13 @@ jobs:
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - name: Run mocked mobile posting flows without live backend
         run: pnpm exec playwright test tests/post-listing.spec.ts --browser=${{ matrix.browser }}
+      - name: Preserve failed browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: posting-${{ matrix.browser }}-diagnostics
+          path: test-results/
+          retention-days: 7
 
   posting-browser:
     if: >-
