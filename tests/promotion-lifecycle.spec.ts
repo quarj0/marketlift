@@ -57,14 +57,14 @@ test("payment history recovers paid promotions even while payout identity is unv
   expect(state.checkouts).toBe(0);
 });
 
-test("failed provider refresh preserves pending state and offers an explicit retry", async ({ page }) => {
+test("temporary provider failure recovers automatically without manual controls", async ({ page }) => {
   const state = await setup(page, { failRefresh: true });
   await page.goto("/selling/payments");
   const history = page.getByRole("region", { name: /Histórico de pagamentos|Payment history/ });
   await expect(history.getByText(/Pendente|Pending/, { exact: true })).toBeVisible();
   await expect.poll(() => state.refreshes).toBeGreaterThan(0);
   state.failRefresh = false;
-  await history.getByRole("button", { name: /Atualizar|Refresh/ }).click();
+  await expect(history.getByRole("button", { name: /Atualizar|Refresh/ })).toHaveCount(0);
   await expect(history.getByText(/Pago|Paid/, { exact: true })).toBeVisible();
   expect(state.checkouts).toBe(0);
 });
@@ -93,4 +93,16 @@ test("older listing APIs remain usable while the backend deployment catches up",
   await expect(page.getByText("Samsung legacy", { exact: true })).toBeVisible();
   await expect(page.getByText(/^Destaque$|^Featured$/)).toBeVisible();
   expect(compatibleRequests).toBeGreaterThan(0);
+});
+
+test("pending payment history confirms automatically without reopening checkout", async ({ page }) => {
+  const state = await setup(page, { failRefresh: true });
+  await page.goto("/selling/payments");
+  const history = page.getByRole("region", { name: /Histórico de pagamentos|Payment history/ });
+  await expect(history.getByText(/Pendente|Pending/, { exact: true })).toBeVisible();
+  await expect(history.getByRole("button")).toHaveCount(0);
+  await expect(history.getByRole("link", { name: /Continuar pagamento|Continue payment/ })).toHaveCount(0);
+  state.failRefresh = false;
+  await expect(history.getByText(/Pago|Paid/, { exact: true })).toBeVisible();
+  expect(state.checkouts).toBe(0);
 });

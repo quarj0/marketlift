@@ -102,16 +102,16 @@ function BillingHistory() {
   const { locale } = useLocale();
   const { formatMoney } = useMarket();
   const pt = locale === 'pt-BR';
-  const query = useQuery({ queryKey: ['seller-billing-history', user?.id], queryFn: paymentService.getPayments });
-  const refresh = useMutation({ mutationFn: paymentService.refreshPayment, onSuccess: () => query.refetch() });
-  const cancelPending = useMutation({ mutationFn: paymentService.cancelPendingPlanPayment, onSuccess: () => query.refetch() });
+  const query = useQuery({
+    queryKey: ['seller-billing-history', user?.id], queryFn: paymentService.getReconciledPayments,
+    refetchInterval: (query) => query.state.status === 'error' || query.state.data?.some((payment) => payment.status === 'pending') ? 5_000 : false,
+  });
   const payments = query.data?.filter((payment) => payment.purpose === 'subscription') || [];
   const labels: Record<string, string> = pt ? { pending: 'Pendente', paid: 'Pago', failed: 'Falhou', cancelled: 'Cancelado', refunded: 'Reembolsado' } : { pending: 'Pending', paid: 'Paid', failed: 'Failed', cancelled: 'Cancelled', refunded: 'Refunded' };
   return <section className="rounded-2xl border bg-white p-5 shadow-sm"><h2 className="font-black">{pt ? 'Histórico de pagamentos do plano' : 'Plan payment history'}</h2>
     {query.isLoading && <p className="mt-3 text-sm">{pt ? 'Carregando...' : 'Loading...'}</p>}
-    {query.isError && <Button variant="outline" className="mt-3" onClick={() => query.refetch()}>{pt ? 'Tentar novamente' : 'Try again'}</Button>}
+    {query.isError && <p role="status" className="mt-3 text-sm">{pt ? 'O histórico está temporariamente indisponível. A atualização é automática.' : 'Payment history is temporarily unavailable. It updates automatically.'}</p>}
     {!query.isLoading && !query.isError && !payments.length && <p className="mt-3 text-sm text-slate-500">{pt ? 'Nenhum pagamento de plano ainda.' : 'No plan payments yet.'}</p>}
-    <ul className="mt-3 divide-y">{payments.map((payment) => <li className="flex flex-wrap items-center justify-between gap-3 py-4" key={payment.id}><div><p className="font-bold">{payment.reference} · {formatMoney(payment.amount, payment.currency)}</p><p className="mt-1 text-sm text-slate-500">{new Date(payment.createdAt).toLocaleDateString(locale)} · {labels[payment.status] || payment.status}</p></div>{payment.checkoutData?.invoice_url && securePaymentUrl(payment.checkoutData.invoice_url) && <a className="text-sm font-bold underline" href={securePaymentUrl(payment.checkoutData.invoice_url) || undefined} target="_blank" rel="noopener noreferrer">{pt ? 'Ver fatura' : 'View invoice'}</a>}{payment.status === 'pending' && <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={refresh.isPending} onClick={() => refresh.mutate(payment.id)}>{pt ? 'Verificar pagamento' : 'Check payment'}</Button>{payment.provider === 'stripe' && <Button variant="outline" disabled={cancelPending.isPending} onClick={() => cancelPending.mutate(payment.id)}>{pt ? 'Cancelar pagamento pendente' : 'Cancel pending checkout'}</Button>}{payment.planId && <Button asChild variant="outline"><Link href={`/selling/checkout?plan=${encodeURIComponent(payment.planId)}&cycle=${payment.billingCycle || 'monthly'}&payment=${encodeURIComponent(payment.id)}`}>{pt ? 'Continuar pagamento' : 'Continue payment'}</Link></Button>}</div>}</li>)}</ul>
-    {(refresh.isError || cancelPending.isError) && <p role="alert" className="mt-3 text-sm text-red-700">{userFacingError(refresh.error || cancelPending.error, locale, pt ? 'Não foi possível verificar o pagamento.' : 'Payment could not be checked.')}</p>}
+    <ul className="mt-3 divide-y">{payments.map((payment) => <li className="flex flex-wrap items-center justify-between gap-3 py-4" key={payment.id}><div><p className="font-bold">{payment.reference} · {formatMoney(payment.amount, payment.currency)}</p><p className="mt-1 text-sm text-slate-500">{new Date(payment.createdAt).toLocaleDateString(locale)} · {labels[payment.status] || payment.status}</p></div>{payment.checkoutData?.invoice_url && securePaymentUrl(payment.checkoutData.invoice_url) && <a className="text-sm font-bold underline" href={securePaymentUrl(payment.checkoutData.invoice_url) || undefined} target="_blank" rel="noopener noreferrer">{pt ? 'Ver fatura' : 'View invoice'}</a>}</li>)}</ul>
   </section>;
 }
