@@ -1,0 +1,54 @@
+name: Marketlift delivery mobile
+on:
+  pull_request:
+    paths:
+      - 'delivery-mobile/**'
+      - '.github/workflows/flutter-delivery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: delivery-mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: bash tool/configure_native.sh
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test --reporter expanded
+      - run: flutter build apk --debug --dart-define=MARKETLIFT_API_URL=https://api.marketlift.com.br
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marketlift-delivery-debug-apk
+          path: delivery-mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: delivery-mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: bash tool/configure_native.sh
+      - run: flutter pub get
+      - run: flutter build ios --simulator --no-codesign --dart-define=MARKETLIFT_API_URL=https://api.marketlift.com.br
