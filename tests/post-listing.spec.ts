@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mockApi, respond, listing } from './fixtures';
 
+// These tests rely on Playwright routing, not service-worker network handling.
+test.use({ serviceWorkers: 'block' });
+
 if (process.env.MARKETLIFT_POSTING_MOBILE === '1') {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 }
