@@ -315,12 +315,21 @@ export default function NewListingPage() {
   }, [draftKey, form, attributes, cover]);
   const values = useWatch({ control: form.control });
   useEffect(() => {
-    if (!draftUserId || !draftReady || done || updating || (!photos.length && !video)) return;
+    if (!draftUserId || !draftReady || done || updating) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       let key: string | undefined;
       try {
         if (draftSubmitted.current || recoveryReload.current) return;
+        if (!photos.length && !video) {
+          const previous = restoredRecoveryKey.current;
+          if (previous) {
+            restoredRecoveryKey.current = undefined;
+            saveDraft();
+            void removeListingRecovery(previous).catch(() => undefined);
+          }
+          return;
+        }
         key = await saveListingRecovery<DraftMedia>(draftKey, {
           photos: photos.map(({ file, name, hash, perceptualHash }) => ({ file, name, hash, perceptualHash })),
           cover,
