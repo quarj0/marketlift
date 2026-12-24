@@ -15,13 +15,15 @@ async function withRecoveryStore<Result>(
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("Draft recovery database is blocked"));
   });
   try {
     return await new Promise<Result>((resolve, reject) => {
       const transaction = db.transaction("drafts", mode);
       const request = operation(transaction.objectStore("drafts"));
       transaction.oncomplete = () => resolve(request.result);
-      transaction.onabort = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error ?? new Error("Draft recovery transaction aborted"));
+      transaction.onerror = () => reject(transaction.error ?? request.error ?? new Error("Draft recovery transaction failed"));
     });
   } finally {
     db.close();
