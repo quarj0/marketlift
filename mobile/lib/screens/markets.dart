@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
@@ -58,9 +59,15 @@ class _MarketsScreenState extends State<MarketsScreen> {
               onTap: busy
                   ? null
                   : () async {
+                      final code = textOf(market['countryCode']);
+                      if (code == app.countryCode) {
+                        // Selecting the current market does not recreate the app.
+                        context.go('/');
+                        return;
+                      }
                       setState(() => busy = true);
                       try {
-                        await app.selectMarket(textOf(market['countryCode']));
+                        await app.selectMarket(code);
                       } catch (e) {
                         if (context.mounted) {
                           setState(() => busy = false);

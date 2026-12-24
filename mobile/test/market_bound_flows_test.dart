@@ -98,6 +98,40 @@ class MarketFlowApi extends MarketliftApi {
   }
 }
 
+class RetiredListingApi extends MarketFlowApi {
+  RetiredListingApi({required this.retiredCategory}) : super('BR');
+  final bool retiredCategory;
+
+  @override
+  Map<String, dynamic> get owned => {
+    ...super.owned,
+    'category': retiredCategory ? 'retired' : 'electronics',
+    'condition': 'historical-condition',
+  };
+
+  @override
+  Future<Map<String, dynamic>> graphql(
+    String document, [
+    Map<String, dynamic> variables = const {},
+  ]) async {
+    if (document.contains('MobileCategory(')) {
+      return {
+        'category': {
+          'id': variables['id'],
+          'fields': [],
+          'pricing': {'mode': 'required'},
+          'condition': {
+            'enabled': true,
+            'required': true,
+            'options': ['new', 'used'],
+          },
+        },
+      };
+    }
+    return super.graphql(document, variables);
+  }
+}
+
 void main() {
   final buyer = MarketUser(
     id: 'buyer',
@@ -247,6 +281,29 @@ void main() {
         expect(state.repository.countryCode, country == 'BR' ? 'GH' : 'BR');
         await tester.pumpWidget(const SizedBox());
         router.dispose();
+        state.dispose();
+      },
+    );
+  }
+  for (final retiredCategory in [false, true]) {
+    testWidgets(
+      'historical listing fields do not crash when category or condition is retired: $retiredCategory',
+      (tester) async {
+        final state = MarketliftState(
+          api: RetiredListingApi(retiredCategory: retiredCategory),
+        )..account = buyer;
+        await tester.pumpWidget(
+          ChangeNotifierProvider.value(
+            value: state,
+            child: const MaterialApp(
+              home: CreateListingScreen(listingId: 'owned'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Categoria'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
         state.dispose();
       },
     );

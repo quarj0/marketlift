@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:marketlift_mobile/screens/delivery_progress.dart';
+import 'package:marketlift_mobile/screens/markets.dart';
+import 'package:marketlift_mobile/main.dart';
+import 'package:go_router/go_router.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:marketlift_mobile/core/category_photos.dart';
@@ -18,11 +21,18 @@ import 'package:marketlift_mobile/models/market_models.dart';
 
 class ReliabilityApi extends MarketliftApi {
   Completer<Map<String, dynamic>>? saveResponse;
+  Completer<Map<String, dynamic>>? savedRefresh;
   Completer<Map<String, dynamic>>? activationResponse;
   final List<String> queries = [];
   Map<String, dynamic>? listingInput;
   Map<String, dynamic>? progress;
   bool progressRequested = false;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<String?> preference(String name) async => null;
 
   @override
   Future<Map<String, dynamic>> get(
@@ -69,7 +79,9 @@ class ReliabilityApi extends MarketliftApi {
         'createAndPublishListing': {'id': 'listing', 'slug': 'job'},
       };
     }
-    if (document.contains('MobileSave')) return saveResponse!.future;
+    if (document.contains('MobileSave(')) return saveResponse!.future;
+    if (document.contains('MobileSaved') && savedRefresh != null)
+      return savedRefresh!.future;
     if (document.contains('activateSelling')) return activationResponse!.future;
     return {'mySavedListings': []};
   }
@@ -329,4 +341,73 @@ void main() {
       app.dispose();
     },
   );
+  test(
+    'startup readiness does not wait for saved listings network response',
+    () async {
+      final api = ReliabilityApi()
+        ..savedRefresh = Completer<Map<String, dynamic>>();
+      final app = MarketliftState(api: api, googleIdentityProvider: NoGoogle());
+      await app.initialize();
+      expect(app.ready, isTrue);
+      expect(app.account?.id, 'old');
+      expect(api.savedRefresh!.isCompleted, isFalse);
+      api.savedRefresh!.complete({'mySavedListings': []});
+      await Future<void>.delayed(Duration.zero);
+      app.dispose();
+    },
+  );
+
+  testWidgets('startup always displays an accessible loading screen', (
+    tester,
+  ) async {
+    final app = MarketliftState(
+      api: ReliabilityApi(),
+      googleIdentityProvider: NoGoogle(),
+    )..language = 'en';
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: const MarketliftStartup(),
+      ),
+    );
+    expect(find.bySemanticsLabel('Loading Marketlift'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    app.dispose();
+  });
+
+  testWidgets('reselecting current market returns instead of freezing', (
+    tester,
+  ) async {
+    final app =
+        MarketliftState(
+            api: ReliabilityApi(),
+            googleIdentityProvider: NoGoogle(),
+          )
+          ..markets = [
+            {'countryCode': 'BR', 'countryName': 'Brazil', 'currency': 'BRL'},
+          ];
+    final router = GoRouter(
+      initialLocation: '/markets',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('Marketplace home')),
+        ),
+        GoRoute(path: '/markets', builder: (_, _) => const MarketsScreen()),
+      ],
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Brazil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Marketplace home'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    router.dispose();
+    app.dispose();
+  });
 }

@@ -75,8 +75,14 @@ class MarketliftState extends ChangeNotifier {
     try {
       await api.initialize();
       final storedLanguage = await api.preference('language');
-      if (storedLanguage == 'pt' || storedLanguage == 'en')
+      if (storedLanguage == 'pt' || storedLanguage == 'en') {
         language = storedLanguage!;
+      } else {
+        final deviceLanguage =
+            WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+        if (deviceLanguage == 'en' || deviceLanguage == 'pt')
+          language = deviceLanguage;
+      }
       try {
         final capabilities = await repository.capabilities();
         markets = listOfObjects(capabilities['enabledMarkets']);
@@ -96,11 +102,9 @@ class MarketliftState extends ChangeNotifier {
       if (signedIn) {
         // Realtime and notification delivery must not depend on favorites.
         connectRealtime();
-        try {
-          await refreshSaved();
-        } catch (_) {
-          // A temporary saved-listing failure must not block sign-in/realtime.
-        }
+        // Favorites are not required for the first usable screen. The refresh
+        // itself still checks the account/session generation.
+        unawaited(refreshSaved().catchError((Object _) {}));
       }
     } catch (_) {
       // Guests can still browse when the network is unavailable.

@@ -147,12 +147,36 @@ class _DeliveryProgressPanelState extends State<DeliveryProgressPanel> {
           ),
           TextButton(
             onPressed: () async {
+              // Recheck expiry on the actual gesture, including after app resume.
+              if (timestamp == null ||
+                  DateTime.now().difference(timestamp) >=
+                      const Duration(minutes: 5) ||
+                  !app.signedIn) {
+                if (mounted) setState(() {});
+                return;
+              }
               // Sharing with a map provider is an explicit customer action.
               final url = Uri.https('www.google.com', '/maps/search/', {
                 'api': '1',
                 'query': '$latitude,$longitude',
               });
-              await launchUrl(url, mode: LaunchMode.externalApplication);
+              try {
+                if (!await launchUrl(
+                  url,
+                  mode: LaunchMode.externalApplication,
+                )) {
+                  throw StateError('Map unavailable');
+                }
+              } catch (_) {
+                if (context.mounted)
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        app.t('Mapa indisponível.', 'Map is unavailable.'),
+                      ),
+                    ),
+                  );
+              }
             },
             child: Text(app.t('Ver no mapa', 'View on map')),
           ),

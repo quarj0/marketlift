@@ -363,6 +363,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             .toList();
         categoryDetailsFuture = repo.categoryDetails(category!);
         categoryDetails = await categoryDetailsFuture!;
+        if (!mounted) return;
       }
       if (widget.listingId == null && locationCountry != 'BR') state.text = '';
       statesFuture = repo.brazilStates(countryCode: locationCountry);
@@ -449,7 +450,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     if (!form.currentState!.validate() || publishing) return;
     final app = context.read<MarketliftState>();
     final limits = photoLimits;
-    if (category == null) {
+    if (category == null ||
+        !allCategories().any((item) => item['id'] == category)) {
       showError(
         context,
         app.t('Selecione uma categoria.', 'Select a category.'),
@@ -602,7 +604,11 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                 const SizedBox(height: 14),
                 if (loading) const LinearProgressIndicator(),
                 DropdownButtonFormField<String>(
-                  initialValue: category,
+                  key: ValueKey('category-$category-${categories.isEmpty}'),
+                  initialValue:
+                      allCategories().any((item) => item['id'] == category)
+                      ? category
+                      : null,
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: app.t('Categoria', 'Category'),
@@ -615,23 +621,51 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                         ),
                       )
                       .toList(),
-                  onChanged: selectCategory,
+                  onChanged: publishing || loading ? null : selectCategory,
+                  validator: (value) => value == null
+                      ? app.t(
+                          'Selecione uma categoria disponível.',
+                          'Choose an available category.',
+                        )
+                      : null,
                 ),
                 const SizedBox(height: 14),
                 if (categoryDetailsFuture != null)
                   FutureBuilder<Map<String, dynamic>>(
                     future: categoryDetailsFuture,
                     builder: (context, snapshot) {
-                      if (snapshot.hasError) {
-                        return Text(
-                          'Could not load category details: ${snapshot.error}',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
+                      // A FutureBuilder may retain the last category's data while
+                      // waiting on a new future. Never render that stale schema.
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const LinearProgressIndicator();
+                      }
+                      if (snapshot.hasError || !snapshot.hasData) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              app.t(
+                                'Não foi possível carregar os detalhes da categoria.',
+                                'Could not load category details.',
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: publishing || category == null
+                                  ? null
+                                  : () {
+                                      setState(() {
+                                        categoryDetails = {};
+                                        categoryDetailsFuture = app.repository
+                                            .categoryDetails(category!);
+                                      });
+                                    },
+                              child: Text(
+                                app.t('Tentar novamente', 'Try again'),
+                              ),
+                            ),
+                          ],
                         );
                       }
-                      if (!snapshot.hasData)
-                        return const LinearProgressIndicator();
                       if (categoryDetails != snapshot.data) {
                         // Synchronize data outside build to avoid setState in build.
                         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -657,7 +691,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   if (conditionOptions.isNotEmpty)
                     DropdownButtonFormField<String>(
                       key: ValueKey('condition-$category'),
-                      initialValue: condition.isEmpty ? null : condition,
+                      initialValue: conditionOptions.contains(condition)
+                          ? condition
+                          : null,
                       isExpanded: true,
                       decoration: InputDecoration(
                         labelText: app.t('Estado do produto', 'Item condition'),
@@ -673,7 +709,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       onChanged: (value) =>
                           setState(() => condition = value ?? ''),
                       validator: (value) =>
-                          conditionRequired && (value == null || value.isEmpty)
+                          (conditionRequired || condition.isNotEmpty) &&
+                              (value == null || value.isEmpty)
                           ? app.t(
                               'Selecione o estado do produto.',
                               'Choose an item condition.',

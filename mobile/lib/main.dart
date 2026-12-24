@@ -34,15 +34,47 @@ Future<void> main() async {
     ),
   );
   final state = MarketliftState();
-  await state.initialize();
   runApp(
     ChangeNotifierProvider.value(
       value: state,
-      child: Consumer<MarketliftState>(
-        builder: (_, app, _) => MarketliftApp(key: ValueKey(app.countryCode)),
-      ),
+      child: const MarketliftStartup(),
     ),
   );
+  unawaited(state.initialize());
+}
+
+class MarketliftStartup extends StatelessWidget {
+  const MarketliftStartup({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    if (app.ready) return MarketliftApp(key: ValueKey(app.countryCode));
+    return MaterialApp(
+      title: 'Marketlift',
+      debugShowCheckedModeBanner: false,
+      theme: marketliftTheme(Brightness.light),
+      darkTheme: marketliftTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
+      home: Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Brand(),
+              const SizedBox(height: 24),
+              CircularProgressIndicator.adaptive(
+                semanticsLabel: app.t(
+                  'Carregando Marketlift',
+                  'Loading Marketlift',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class MarketliftApp extends StatefulWidget {
