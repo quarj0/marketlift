@@ -358,3 +358,108 @@ test('explicit retry reloads a missing route module and preserves an already sav
   expect(submissions.map(item => item.title)).toEqual(['TEST first listing before missing route', title]);
   expect(documentRequests).toBe(1);
 });
+
+// Chromium page translation normally replaces text nodes with nested font
+// wrappers. This models the DOM operation only, without a translation service;
+// it preserves the existing visible strings and honors explicit no-translate
+// boundaries by default. No synthetic exception is thrown.
+async function replaceTranslatedTextNodes(page: Page, selector: string, force = false) {
+  return page.evaluate(({ selector, force }) => {
+    const root = document.querySelector(selector);
+    if (!root) return 0;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const targets: Text[] = [];
+    while (walker.nextNode()) {
+      const text = walker.currentNode as Text;
+      const parent = text.parentElement;
+      if (!text.data.trim() || !parent || !parent.getClientRects().length ||
+          parent.closest('script,style,textarea,input,option,select,svg,font,[contenteditable="true"]')) continue;
+      if (!force && parent.closest('[translate="no"],.notranslate')) continue;
+      targets.push(text);
+    }
+    for (const text of targets) {
+      const outer = document.createElement('font');
+      const inner = document.createElement('font');
+      outer.style.verticalAlign = inner.style.verticalAlign = 'inherit';
+      inner.textContent = text.data;
+      outer.appendChild(inner);
+      text.parentNode?.replaceChild(outer, text);
+    }
+    return targets.length;
+  }, { selector, force });
+}
+
+test('translated DOM does not crash the second listing when the progress step changes', async ({ page }) => {
+  const submissions = await setupPosting(page);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error' && /NotFoundError|removeChild|insertBefore|Failed to execute/i.test(message.text())) {
+      errors.push(message.text());
+    }
+  });
+  await page.addInitScript(() => localStorage.setItem('marketlift-locale', 'pt-BR'));
+  await page.goto('/selling/listings/new');
+  await publishServiceListing(page, 'TEST first listing before page translation');
+  await expect.poll(() => submissions.length).toBe(1);
+
+  // The success and seller navigation controls opt out of DOM rewriting, but
+  // the site itself remains eligible for translation.
+  await expect(page.locator('main')).toHaveAttribute('translate', 'no');
+  expect(await replaceTranslatedTextNodes(page, 'main')).toBe(0);
+  await page.locator('main').getByRole('link', { name: /Meus anúncios|My listings/i }).click();
+  await expect(page).toHaveURL(/selling\/listings$/);
+  await replaceTranslatedTextNodes(page, 'main');
+  await page.locator('main').getByRole('link', { name: /Adicionar anúncio|Add listing/i }).first().click();
+  await expect(page.locator('input[name="title"]')).toHaveValue('');
+
+  // Native UI localization still works on the guarded wizard. Switch before
+  // editing; the form and progress labels use app-localized accessible text.
+  await page.getByRole('button', { name: 'Idioma: Português (Brasil)' }).click();
+  await page.getByRole('menuitemradio', { name: /EN.*English/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByText('Item and photos', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Language: English' }).click();
+  await page.getByRole('menuitemradio', { name: /PT.*Português/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  await expect(page.getByText('Item e fotos', { exact: true })).toBeVisible();
+
+  const title = 'TEST second listing with DOM translation';
+  await page.locator('input[name="title"]').fill(title);
+  await page.getByRole('button', { name: /Selecione a categoria|Choose a category/ }).click();
+  await page.locator('#marketlift-category-options').getByRole('button', { name: /Serviços|Services/ }).click();
+  await page.getByRole('button', { name: /Selecionar localização|Select location/ }).click();
+  const location = page.locator('#marketlift-post-location-fields');
+  await location.getByLabel(/Estado|State/, { exact: true }).selectOption('SP');
+  await location.getByLabel(/Cidade|City/, { exact: true }).fill('São Paulo');
+  await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
+  const next = page.getByRole('button', { name: /Continuar|Continue/, exact: true });
+  await expect(next).toBeEnabled();
+  await expect(page.locator('main form')).toHaveAttribute('translate', 'no');
+  expect(await replaceTranslatedTextNodes(page, 'main form')).toBe(0);
+
+  const progress = 'main div:has(> [aria-current="step"])';
+  expect(await replaceTranslatedTextNodes(page, progress)).toBe(0);
+  // Deliberately ignore the guard for the precise formerly broken progress
+  // nodes, to prove stable icon/label containers fix the reconciliation bug.
+  expect(await replaceTranslatedTextNodes(page, progress, true)).toBeGreaterThan(0);
+  await next.click();
+  await expect(page.locator('textarea[name="description"]')).toBeVisible();
+  await expect(page.locator('[aria-current="step"]')).toContainText('Detalhes e preço');
+  await page.locator('textarea[name="description"]').fill('TEST ONLY: successful second listing with browser-translator-style text replacement.');
+  // Stress the second transition too: the old label nodes are still mutated.
+  await replaceTranslatedTextNodes(page, progress, true);
+  expect(await page.locator(progress).locator('font').count()).toBeGreaterThan(0);
+  await next.click();
+  await expect(page.locator('[aria-current="step"]')).toContainText('Revisar');
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /Publicar anúncio|Publish listing|Post ad/ }).click();
+  await expect(page.getByRole('heading', { name: /publicado|published/i })).toBeVisible();
+  expect(submissions.map(item => item.title)).toEqual(['TEST first listing before page translation', title]);
+  await expect(page.getByRole('heading', { name: /This page couldn.t load/i })).toHaveCount(0);
+  expect(errors).toEqual([]);
+  // Do not opt the document or public user-generated content out of translation.
+  await expect(page.locator('html')).not.toHaveAttribute('translate', 'no');
+  await expect(page.locator('body')).not.toHaveAttribute('translate', 'no');
+});

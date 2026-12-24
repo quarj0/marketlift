@@ -98,7 +98,7 @@ export function SellingSidebar() {
 
   return (
     <>
-      <div className="min-w-0 lg:hidden">
+      <div translate="no" className="notranslate min-w-0 lg:hidden">
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -127,7 +127,8 @@ export function SellingSidebar() {
       </div>
 
       <aside
-        className="sticky top-24 hidden self-start rounded-2xl border bg-white p-2 shadow-sm lg:block"
+        translate="no"
+        className="notranslate sticky top-24 hidden self-start rounded-2xl border bg-white p-2 shadow-sm lg:block"
         aria-label={t("selling.menu.nav")}
       >
         <nav className="space-y-3">
@@ -175,7 +176,8 @@ export function SellingSidebar() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           showCloseButton={false}
-          className="top-auto bottom-0 left-0 max-h-[82dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-b-none rounded-t-3xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 lg:hidden"
+          translate="no"
+          className="notranslate top-auto bottom-0 left-0 max-h-[82dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-b-none rounded-t-3xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 lg:hidden"
         >
           <div className="mb-3 flex items-center justify-between gap-4 px-1">
             <div>

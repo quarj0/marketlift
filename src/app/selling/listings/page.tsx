@@ -97,7 +97,7 @@ export default function SellerListings() {
   return (
     <MarketplaceShell>
       <main className="mx-auto max-w-7xl px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
-        <div className="mb-5 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
+        <div translate="no" className="notranslate mb-5 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-black uppercase tracking-[.14em] text-brand-700 sm:text-sm">
               {t("selling.eyebrow")}
@@ -112,7 +112,7 @@ export default function SellerListings() {
           <Button asChild className="w-full sm:w-auto">
             <Link href="/selling/listings/new">
               <Plus className="size-4" />
-              {t("selling.addListing")}
+              <span>{t("selling.addListing")}</span>
             </Link>
           </Button>
         </div>
@@ -128,7 +128,7 @@ export default function SellerListings() {
             <h2 id="listing-manager-title" className="sr-only">
               {t("selling.listings.manager")}
             </h2>
-            <div className="marketlift-scrollbar overflow-x-auto border-b px-3 py-3 sm:px-4">
+            <div translate="no" className="notranslate marketlift-scrollbar overflow-x-auto border-b px-3 py-3 sm:px-4">
               <div
                 className="flex min-w-max gap-2"
                 role="tablist"
@@ -248,7 +248,7 @@ export default function SellerListings() {
                         </p>
                       </div>
 
-                      <div className="col-span-2 mt-1 grid grid-cols-3 gap-2 sm:col-span-1 sm:mt-0 sm:flex sm:flex-wrap sm:justify-end">
+                      <div translate="no" className="notranslate col-span-2 mt-1 grid grid-cols-3 gap-2 sm:col-span-1 sm:mt-0 sm:flex sm:flex-wrap sm:justify-end">
                         <Button size="sm" variant="outline" asChild>
                           <Link href={`/listing/${listing.slug}`}>
                             {t("selling.listings.view")}
