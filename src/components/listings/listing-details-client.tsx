@@ -25,6 +25,8 @@ import { listingService } from "@/services/listing.service";
 import { rememberListingView } from "@/lib/browsing-interests";
 import { sellerService } from "@/services/seller.service";
 import { messagingService } from "@/services/messaging.service";
+import { useListingTranslation } from "@/hooks/use-listing-translation";
+import { ListingTranslationToggle } from "./listing-translation-toggle";
 import { useSavedListingAction } from "@/hooks/use-saved-listing-action";
 import { formatReadableDate, formatRelativeDate } from "@/lib/utils";
 import { phoneDialHref } from "@/lib/seller-contact";
@@ -72,6 +74,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
     initialDataUpdatedAt: 0,
   });
   const listing = listingQuery.data;
+  const translation = useListingTranslation(listing, locale, market.code, "detail", !listingQuery.isError);
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoryService.getCategories, staleTime: 300_000 });
   const categoryConfigQuery = useQuery({ queryKey: ["category-configuration", listing?.category], queryFn: () => categoryService.getConfiguration(listing!.category), enabled: Boolean(listing?.category), staleTime: 300_000 });
   const shownViews = viewCountOverride ?? listing?.views ?? 0;
@@ -289,9 +292,9 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
           <span
             aria-current="page"
             className="min-w-0 truncate font-medium text-slate-700"
-            title={listing.title}
+            title={translation.title}
           >
-            {listing.title}
+            {translation.title}
           </span>
         </nav>
 
@@ -302,7 +305,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                 {image ? (
                   <Image
                     src={image}
-                    alt={`${listing.title}, image ${active + 1}`}
+                    alt={`${translation.title}, image ${active + 1}`}
                     fill
                     loading="eager"
                     fetchPriority="high"
@@ -401,8 +404,9 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <h1 className="mt-2 text-xl font-black leading-tight text-slate-950 sm:text-2xl">
-                    {listing.title}
+                    {translation.title}
                   </h1>
+                  {translation.available && <ListingTranslationToggle locale={locale} original={translation.original} onToggle={translation.toggle} />}
                   <div className="mt-2 flex items-center gap-3">
                     <p className="text-2xl font-black text-brand-700">
                       {formatMoney(listing.price)}
@@ -453,7 +457,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
                   {t("listing.description")}
                 </h2>
                 <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">
-                  {listing.description}
+                  {translation.description}
                 </p>
               </div>
               {listing.specifications && (
@@ -739,7 +743,7 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
           ) : similarQuery.data?.length ? (
             <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
               {similarQuery.data.map((item) => (
-                <ListingCard key={item.id} listing={item} />
+                <ListingCard publicTranslation key={item.id} listing={item} />
               ))}
             </div>
           ) : (
@@ -789,13 +793,13 @@ export function ListingDetailsClient({ slug, initialListing }: { slug: string; i
         >
           <DialogTitle className="sr-only">{t("listing.gallery")}</DialogTitle>
           <DialogDescription className="sr-only">
-            {listing.title}
+            {translation.title}
           </DialogDescription>
 
           <div className="relative h-[min(78dvh,760px)] w-full overflow-hidden rounded-xl bg-black sm:rounded-2xl">
             <Image
               src={image || "/brand/marketlift-mark.png"}
-              alt={`${listing.title}, image ${active + 1}`}
+              alt={`${translation.title}, image ${active + 1}`}
               fill
               className="object-contain"
               sizes="(min-width: 1024px) 1024px, 94vw"

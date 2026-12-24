@@ -3,8 +3,10 @@
 import Image from "next/image";
 import { ListingPromotionBadges } from "@/components/listings/listing-promotion-badges";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Heart, MapPin, ShieldCheck } from "lucide-react";
+import { useListingTranslation } from "@/hooks/use-listing-translation";
+import { ListingTranslationToggle } from "./listing-translation-toggle";
 import { useSavedListingAction } from "@/hooks/use-saved-listing-action";
 import { userFacingError } from "@/lib/api-error-messages";
 
@@ -19,15 +21,19 @@ export function ListingCard({
   listing,
   seller,
   variant = "grid",
+  publicTranslation = false,
 }: {
   listing: Listing;
   seller?: Seller | null;
   variant?: "grid" | "list";
+  publicTranslation?: boolean;
 }) {
   const list = variant === "list";
   const { isAuthenticated, hydrated, user } = useAuth();
   const { t, locale } = useLocale();
-  const { formatMoney } = useMarket();
+  const { formatMoney, market } = useMarket();
+  const cardRef = useRef<HTMLElement>(null);
+  const translation = useListingTranslation(listing, locale, market.code, "summary", publicTranslation, list, cardRef);
   const [authOpen, setAuthOpen] = useState(false);
   const saveAction = useSavedListingAction(listing.id);
 
@@ -46,7 +52,7 @@ export function ListingCard({
 
   return (
     <>
-      <article
+      <article ref={cardRef}
         className={`group overflow-hidden rounded-xl border bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md ${list ? "sm:grid sm:grid-cols-[240px_1fr]" : ""}`}
       >
         <div
@@ -55,12 +61,12 @@ export function ListingCard({
           <Link
             href={`/listing/${listing.slug}`}
             className="relative block h-full"
-            aria-label={t("listing.view", { title: listing.title })}
+            aria-label={t("listing.view", { title: translation.title })}
           >
             {listing.images[0] ? (
               <Image
                 src={listing.images[0]}
-                alt={listing.title}
+                alt={translation.title}
                 fill
                 loading="lazy"
                 decoding="async"
@@ -84,8 +90,8 @@ export function ListingCard({
             disabled={saveAction.isPending || saveAction.isLoading}
             aria-label={
               saved
-                ? t("listing.unsave", { title: listing.title })
-                : t("listing.save", { title: listing.title })
+                ? t("listing.unsave", { title: translation.title })
+                : t("listing.save", { title: translation.title })
             }
             aria-pressed={saved}
             translate="no"
@@ -114,14 +120,16 @@ export function ListingCard({
             href={`/listing/${listing.slug}`}
             className={`mt-1 line-clamp-2 block font-semibold leading-5 text-slate-800 hover:text-brand-700 ${list ? "text-base" : "min-h-9 text-xs sm:min-h-10 sm:text-sm"}`}
           >
-            {listing.title}
+            {translation.title}
           </Link>
 
           {list && (
             <p className="mt-2 line-clamp-2 text-sm text-slate-500">
-              {listing.description}
+              {translation.description}
             </p>
           )}
+
+          {translation.available && <ListingTranslationToggle locale={locale} original={translation.original} onToggle={translation.toggle} compact />}
 
           <div className="mt-2.5 flex flex-wrap items-center gap-1 text-[10px] text-slate-500 sm:text-[11px]">
             <MapPin className="size-3.5 shrink-0" />

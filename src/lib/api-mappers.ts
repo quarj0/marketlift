@@ -273,6 +273,7 @@ export type ApiListing = {
   slug: string;
   title: string;
   description: string;
+  translationRevision?: string | null;
   price?: number | null;
   category: string;
   categoryName?: string;
@@ -349,6 +350,8 @@ export function mapListing(raw: ApiListing): Listing {
     slug: raw.slug,
     title: raw.title,
     description: raw.description || "",
+    translationPublic: raw.status === "published",
+    translationRevision: raw.translationRevision || undefined,
     price: Number(raw.price ?? 0),
     category: raw.category,
     condition: (raw.condition || undefined) as Listing["condition"],

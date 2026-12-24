@@ -105,7 +105,7 @@ async function fetchListings(filters: SearchFilters = {}, pageSize = 24) {
     `/api/v1/search/listings/?${params.toString()}`,
   );
   const rows = data.results ?? data.items ?? [];
-  return rows.map((row) => mapListing(normalizeSearchListing(row)));
+  return rows.map((row) => ({ ...mapListing(normalizeSearchListing(row)), translationSourceComplete: false }));
 }
 
 export const listingService = {
@@ -132,7 +132,7 @@ export const listingService = {
     );
     return {
       items: (data.results ?? []).map((row) =>
-        mapListing(normalizeSearchListing(row)),
+        ({ ...mapListing(normalizeSearchListing(row)), translationSourceComplete: false }),
       ),
       nextCursor: data.nextCursor ?? null,
       totalCount: data.totalCount ?? 0,
