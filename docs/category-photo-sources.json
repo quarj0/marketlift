@@ -1,0 +1,1073 @@
+{
+  "admin-office": {
+    "photoId": "8085258",
+    "sourcePage": "https://www.pexels.com/photo/documents-and-notebook-on-the-work-desk-8085258/",
+    "title": "Documents and Notebook on the Work Desk",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "f4ee2931109f39ac972516b0facd589ff070cba9949f0e5b4c68553e4e9eed0b"
+  },
+  "agriculture": {
+    "photoId": "37201244",
+    "sourcePage": "https://www.pexels.com/photo/farmers-planting-crops-with-tractor-in-field-37201244/",
+    "title": "Farmers Planting Crops with Tractor in Field",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "71861f8429ac116179852095870b45b94c5391d8805af5eb63194c0e0b7ca9ef"
+  },
+  "animal-feed": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/animal-feed.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "56635aff95fba94aae94b6db4fe1875b15e596cde275905f4227f166765804a0"
+  },
+  "animals-pets": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/animals-pets.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "aaf48ec7107bae7d90045207ca7b4257420f8422b944c3ff30982e44d5926cc0"
+  },
+  "apartments-for-rent": {
+    "photoId": "6316055",
+    "sourcePage": "https://www.pexels.com/photo/stylish-living-room-interior-in-modern-flat-6316055/",
+    "title": "Stylish living room interior in modern flat",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "c79a2328525e35d9f0d808a178a3ba649fc098aa9e666a2784cce959a37c4d4d"
+  },
+  "apartments-for-sale": {
+    "photoId": "35707770",
+    "sourcePage": "https://www.pexels.com/photo/modern-residential-apartment-building-facade-35707770/",
+    "title": "Modern Residential Apartment Building Facade",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "855a067973874303f7c0a7d7f2c5b99687e05b608b453f89c6a2f49337f7c00a"
+  },
+  "audio": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/audio.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "3a6f3a4e002c89c7e9d40e35bc3b2c8a345b9352cafc010636b6a8bc1d0bea23"
+  },
+  "automotive-services": {
+    "photoId": "33814735",
+    "sourcePage": "https://www.pexels.com/photo/mechanic-working-on-car-in-auto-workshop-33814735/",
+    "title": "Mechanic Working on Car in Auto Workshop",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "2e53be7a8ae400f1617affc95be1372789424f50927bcab2d26b8f66d83ce634"
+  },
+  "babies-kids": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/babies-kids.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "b3d157fc65b8305c23f39516ea8855c4a1f63e693b139883aebad003beca48eb"
+  },
+  "baby-clothing": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/baby-clothing.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "7ac7a8365a1dab0aeb068cd69e7e6dd8697f046947d55331ffb21d5d6950284e"
+  },
+  "baby-gear": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/baby-gear.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "5046c6bca8ba0f6b9fddaf1603328d90ba6a88cd06970da837af278da65a4b67"
+  },
+  "bags-accessories": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/bags-accessories.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "f8c60b54ad651a9533cb86b5bf783a4e3730523ce38a31f2fe29ff0cca51a6e0"
+  },
+  "beauty-personal-care": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/beauty-personal-care.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "107c4fadf3090710179cd986c135a2c9f7db3e08da902744b68cece2cf160cca"
+  },
+  "beauty-services": {
+    "photoId": "18186519",
+    "sourcePage": "https://www.pexels.com/photo/scissors-combs-and-hairpins-on-a-tray-in-a-hair-salon-18186519/",
+    "title": "Scissors Combs and Hairpins on a Tray in a Hair Salon",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "4f81709993f0942c531a272078a6467da0de6dc66bd0d9bdd9e7fcaafa7ec5d6"
+  },
+  "beauty-tools": {
+    "photoId": "7446422",
+    "sourcePage": "https://www.pexels.com/photo/set-of-makeup-brushes-on-table-7446422/",
+    "title": "Set of makeup brushes on table",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "c98d6490e6f17c0906e54834ddb02fd331380c854dac6c1fb1608d38830e753b"
+  },
+  "birds": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/birds.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "20655cc2584556bd0277752a6b3d348491597c0f5f76d363513048a7b46d9788"
+  },
+  "books-media": {
+    "photoId": "3747565",
+    "sourcePage": "https://www.pexels.com/photo/photo-of-books-stacked-together-3747565/",
+    "title": "Photo Of Books Stacked Together",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "46a39c80a25ed03a933555c34b14a31464c1e2842de22e9f39b9b74e42455db4"
+  },
+  "building-materials": {
+    "photoId": "33160441",
+    "sourcePage": "https://www.pexels.com/photo/stacked-red-bricks-at-bangladesh-construction-site-33160441/",
+    "title": "Stacked Red Bricks at Bangladesh Construction Site",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "54ee7352df9f3c4f7babf94603c5fae4c381e265284006658268bb7047690854"
+  },
+  "buses-vans": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/buses-vans.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "5cdd82d4c3649ad3ce44beac2769141b07e6b9ad00eaa9433b13710dff94a9f3"
+  },
+  "business": {
+    "photoId": "4968561",
+    "sourcePage": "https://www.pexels.com/photo/close-up-of-hands-working-with-laptop-and-documents-4968561/",
+    "title": "Close Up of Hands Working with Laptop and Documents",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "0173bcfb548cf46a325381e005109a6bb72a433d381c459878f080f4e0235ea8"
+  },
+  "business-industry": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/business-industry.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "17978442c5ad9754ab9ab6b79a0bac531652dd0d5d93cdd7fe2ba5f8b8cc5d0a"
+  },
+  "business-services": {
+    "photoId": "29763051",
+    "sourcePage": "https://www.pexels.com/photo/business-meeting-with-documents-in-bergamo-29763051/",
+    "title": "Business Meeting with Documents in Bergamo",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "0f20d4a5b838781e8b54285298c478f772503ce40346d73f98b3ba9e854ca771"
+  },
+  "cameras": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/cameras.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "14f9e10f75ba89a0139a7140972c3fa10bfaa54d26b18e40436b39a076e0b8b3"
+  },
+  "cars": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/cars.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "f7aeda67dce9a5ed1926b745500af9d8f6a452c0ba15a9b6ff731e61933ca9fd"
+  },
+  "cats": {
+    "photoId": "36671349",
+    "sourcePage": "https://www.pexels.com/photo/domestic-tabby-cat-sitting-indoors-by-window-light-36671349/",
+    "title": "Domestic Tabby Cat Sitting Indoors by Window Light",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "f77aeeeee5b508b3b462d8e61db7dd993d33a7cb1ff65f1bb2cb4ed4de7a7929"
+  },
+  "childrens-clothing": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/childrens-clothing.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "97a1d7ef5b0932c98a8e012e33405ac8f3d562c535b7fb4df1dc9c441ec94e10"
+  },
+  "commercial-equipments-tools": {
+    "photoId": "29008432",
+    "sourcePage": "https://www.pexels.com/photo/industrial-workbench-with-tools-in-wroclaw-workshop-29008432/",
+    "title": "Industrial Workbench with Tools in Wrocław Workshop",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "e9bca50b430e46c036c277861260770b616517c9b0f20a8ef4651fe875397e3b"
+  },
+  "commercial-property": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/commercial-property.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "2b445018f2065ef272a04ce7b6f98ac28fcefa3177b2f88c87719f4ff8598908"
+  },
+  "computer-cables-adapters": {
+    "photoId": "4219861",
+    "sourcePage": "https://www.pexels.com/photo/set-of-modern-port-adapters-on-black-surface-4219861/",
+    "title": "Set of modern port adapters on black surface",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "59cd4704740189bba19a29e08c0802a24b10b236425ff47541166c62ad1c0d50"
+  },
+  "computer-components": {
+    "photoId": "27977986",
+    "sourcePage": "https://www.pexels.com/photo/close-up-of-a-computer-motherboard-with-cpu-fan-and-ram-27977986/",
+    "title": "close up of a computer motherboard with cpu fan and ram",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "4b26fb328aa87f07ee0ef6252678acc086d2e3196aeab8e855094a7255568c75"
+  },
+  "computer-keyboards": {
+    "photoId": "15372897",
+    "sourcePage": "https://www.pexels.com/photo/a-close-up-shot-of-a-keyboard-on-a-computer-desk-15372897/",
+    "title": "A Close-Up Shot of a Keyboard on a Computer Desk",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "408b50b00d7a78b507a593e85b5376f59e803d9cb1def4f11c8d3718b2ebcc15"
+  },
+  "computer-mice": {
+    "photoId": "4172494",
+    "sourcePage": "https://www.pexels.com/photo/mouse-on-mouse-pad-4172494/",
+    "title": "Mouse on Mouse Pad",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "bd66269e0aa9ac60f235fa09bb94ed7d91dfb1e384014b1039b379a728e7d269"
+  },
+  "computer-monitors": {
+    "photoId": "965343",
+    "sourcePage": "https://www.pexels.com/photo/black-flat-screen-computer-monitor-965343/",
+    "title": "Black Flat Screen Computer Monitor",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "057cdbfa6ab12129e41debcc925e25082c2ec0d1ca8adbbbf06eb160ee97c959"
+  },
+  "computer-storage": {
+    "photoId": "28456609",
+    "sourcePage": "https://www.pexels.com/photo/diverse-computer-storage-devices-on-desk-28456609/",
+    "title": "Diverse Computer Storage Devices on Desk",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "3c32bdfa18143c0b57914eb81d5362b3b15ef8917a75843bbc915c5be28f3511"
+  },
+  "computer-webcams": {
+    "photoId": "7172701",
+    "sourcePage": "https://www.pexels.com/photo/modern-video-camera-hanging-on-display-of-laptop-7172701/",
+    "title": "Modern video camera hanging on display of laptop",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "64980e7d7dd693568e9b2abd15bb3b9a0039361ebdbdc243a542826d5e58736b"
+  },
+  "computers": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/computers.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "673b74d33701f9097ad3c4223e03dd8fecf1da7b6716e1f103de56760e50bb7e"
+  },
+  "construction-services": {
+    "photoId": "34190679",
+    "sourcePage": "https://www.pexels.com/photo/coastal-construction-site-with-tower-cranes-34190679/",
+    "title": "Coastal Construction Site with Tower Cranes",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "24a254fb9ec020fa29aeebf5e5d1a5fadc3ec6ab4ca28ad258331a6dd7d63b1e"
+  },
+  "construction-tools": {
+    "photoId": "6790826",
+    "sourcePage": "https://www.pexels.com/photo/tools-on-top-of-a-work-desk-6790826/",
+    "title": "Tools on Top of a Work Desk",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "e208179a586d1729a871e193eef0053fe5f8166ee82cba25aa8c57ab9a39e06f"
+  },
+  "crops-produce": {
+    "photoId": "16363772",
+    "sourcePage": "https://www.pexels.com/photo/fresh-vegetables-in-boxes-on-market-16363772/",
+    "title": "Fresh Vegetables in Boxes on Market",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "a731e7389980417bf122d1679cf69db05b19347d580cc8849446f1098447add9"
+  },
+  "desktop-computers": {
+    "photoId": "6804581",
+    "sourcePage": "https://www.pexels.com/photo/workstation-while-working-on-the-webpage-6804581/",
+    "title": "Workstation While Working on the Webpage",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "628c31e9cc47b60c691a131f4159141ef4d10af99cd87fe2880b8e3d1e2424db"
+  },
+  "dogs": {
+    "photoId": "28522149",
+    "sourcePage": "https://www.pexels.com/photo/golden-retriever-dog-in-outdoor-setting-28522149/",
+    "title": "Golden Retriever Dog in Outdoor Setting",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "707a6bf3b1aa086b813198c4fc355a9d6b4052ace664848011bb03c7a0d76ccf"
+  },
+  "doors-windows": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/doors-windows.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "d97318d32cac96490f01456b151bd3676882bfc7826dca12c809b5f900ef49eb"
+  },
+  "education": {
+    "photoId": "5905435",
+    "sourcePage": "https://www.pexels.com/photo/school-desk-with-copybooks-in-modern-classroom-5905435/",
+    "title": "School desk with copybooks in modern classroom",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "9a6187d1735e00d07a2874e6ffff4a6e7d402b12326855fd28ce674ff972d581"
+  },
+  "electrical-plumbing": {
+    "photoId": "28178448",
+    "sourcePage": "https://www.pexels.com/photo/plumbing-fittings-28178448/",
+    "title": "Plumbing fittings",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "113ca4c74440549b3e578d30f2eb5126b66194e91efb81a08164f70268d55ad1"
+  },
+  "electronics": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/electronics.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "139e4109a8ec4b0f3fafe178982d5040f1dcda42df3ee0a2f8fb0ca4216cd2a9"
+  },
+  "engineering": {
+    "photoId": "3932298",
+    "sourcePage": "https://www.pexels.com/photo/serious-engineer-working-on-laptop-with-blueprints-3932298/",
+    "title": "Serious engineer working on laptop with blueprints",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "32e4cc6739885a7c892db1096760a24cfcbba213b9d939d7649f5fae955c3414"
+  },
+  "event-services": {
+    "photoId": "40041419",
+    "sourcePage": "https://www.pexels.com/photo/elegant-evening-event-table-setup-with-flowers-40041419/",
+    "title": "Elegant Evening Event Table Setup with Flowers",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "c659c93ba9a41429015ba4f9184781082622c1d4b07bdf4b80633a43168e8727"
+  },
+  "external-drives": {
+    "photoId": "5951759",
+    "sourcePage": "https://www.pexels.com/photo/portable-drive-connected-to-laptop-5951759/",
+    "title": "Portable Drive Connected to Laptop",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "13e6a98b669da8c64dcd36bb2c4717daa3d5f946972bd22798e655b48a0e9834"
+  },
+  "farm-machinery": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/farm-machinery.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "48846348f9d9cd71b12c2cf473ac31365591f00d0ceb78c80db5364353b7eebd"
+  },
+  "fashion": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/fashion.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "09c425a51eed4312cc51b306c0f452c93a9ae3a5ec6431ce8d89f2b79a9ff432"
+  },
+  "feeding": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/feeding.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "5f0a22537425e159f3ec96d0a86017321e23db5c4474260dc4e5834a42ee9954"
+  },
+  "finance-accounting": {
+    "photoId": "8296948",
+    "sourcePage": "https://www.pexels.com/photo/a-calculator-and-documents-on-the-table-8296948/",
+    "title": "A Calculator and Documents on the Table",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "52165b91ca7bed0f65b51cb317ff2d593062384d0b8a5aa3fde8f910ba42e984"
+  },
+  "flash-drives": {
+    "photoId": "4792750",
+    "sourcePage": "https://www.pexels.com/photo/man-showing-usb-stick-on-hand-4792750/",
+    "title": "Man showing USB stick on hand",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "884d236544f31f587d6a68d2e2d072d3597f8474d3807fea5718766da0ad55c7"
+  },
+  "food-agriculture-farming": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/food-agriculture-farming.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "88119e6459219de268b3fc95d67fda3ed8dbaa61bc355c71b7a03934f03b8df1"
+  },
+  "food-beverages": {
+    "photoId": "7220431",
+    "sourcePage": "https://www.pexels.com/photo/bread-and-glass-of-juice-on-table-7220431/",
+    "title": "Bread and Glass of Juice on Table",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "fc1698cca31f417ff8a75f5db0c149da52e84af0156dc99e93a8bd5b6a910924"
+  },
+  "fragrances": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/fragrances.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "7be372c066e94828377248fcfa61a2135414132c9814f9d816ba3ec3709c7af9"
+  },
+  "furniture": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/furniture.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "e5bd071c8e1f683d8c6e9f373e96a3080deeaa9a97031e4e597a461ee1e84c85"
+  },
+  "gaming": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/gaming.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "43d540b8fd98e1f06eca7a91b36e4565dd2b60c0f084c68cc3f54aa2fc0ebe74"
+  },
+  "garden-outdoor": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/garden-outdoor.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "fe3da66c93e9978b1665532367015689a033ea03ae14a6adc52182534438a5b7"
+  },
+  "generators": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/generators.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "9112236a389928d0a992078b18343ffe1c7a2e7244774f29dfad22c960ac8400"
+  },
+  "haircare": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/haircare.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "8f80e0674bf579c4a60ef1ba186693bf17b53f755309a94b1296deab12036079"
+  },
+  "hand-tools": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/hand-tools.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "52a011fe1dac56f73a3c41a33ecc2b4bb5b0e2dcac8b870b60081edcd81818af"
+  },
+  "hard-disk-drives": {
+    "photoId": "6429127",
+    "sourcePage": "https://www.pexels.com/photo/inside-an-open-hard-disk-drive-6429127/",
+    "title": "Inside An Open Hard Disk Drive",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "2224395b7ed141ab25f681f6bc3382d1efad962d9b2e9e4e2ccb4336b146dc2d"
+  },
+  "healthcare": {
+    "photoId": "5407238",
+    "sourcePage": "https://www.pexels.com/photo/stethoscope-and-notebook-on-desk-5407238/",
+    "title": "Stethoscope and Notebook on Desk",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "31b2cb6db1d381f36fdb04a7e10c6b32f2126435bdef095244feaa1eaf969b92"
+  },
+  "hobbies-collectibles": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/hobbies-collectibles.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "21e897e41f8d03d3ab0ead0c56d0ebb86e7e16ca4fb8540f3f632b7508380c98"
+  },
+  "home": {
+    "photoId": "7174114",
+    "sourcePage": "https://www.pexels.com/photo/house-near-plants-and-trees-with-flowers-in-backyard-7174114/",
+    "title": "House near plants and trees with flowers in backyard",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "0545dd2978660b3369757bfba684cb1dbf2411c89e7bf5d4e4635bbf1ac7a5a4"
+  },
+  "home-appliances": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/home-appliances.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "c0c9650b242576521a71b37ab21fb2e6843419759e5648634d57885fcdb8ba26"
+  },
+  "home-decor": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/home-decor.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "049aaefefb3dcd4dc73f3063bd11e64628726f77d5107f79d086b4f22f261447"
+  },
+  "home-furniture-appliances": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/home-furniture-appliances.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "4c547a70d817c12ebccfcf014ab1c420889bfd291ba219a97e47c38ffb57e1a5"
+  },
+  "home-services": {
+    "photoId": "5591851",
+    "sourcePage": "https://www.pexels.com/photo/a-woman-wiping-a-kitchen-counter-5591851/",
+    "title": "A Woman Wiping a Kitchen Counter",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "28adfd20eaf02319d7f1cc85720837f99a4914b05dd44f5acf238e8eef138adf"
+  },
+  "hospitality": {
+    "photoId": "14025913",
+    "sourcePage": "https://www.pexels.com/photo/reception-desk-in-hotel-lobby-14025913/",
+    "title": "Reception Desk in Hotel Lobby",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "981d4bcb4ac94105740db3654573b63d70f3b3fa382f16f5fa4bfeefb51c2120"
+  },
+  "houses-for-rent": {
+    "photoId": "36777842",
+    "sourcePage": "https://www.pexels.com/photo/modern-suburban-house-with-garage-and-porch-36777842/",
+    "title": "Modern Suburban House with Garage and Porch",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "8c40a974b0eb890bc45f86b4d7226160cb46783dbfa1b905b3f452afef6e8b76"
+  },
+  "houses-for-sale": {
+    "photoId": "16977285",
+    "sourcePage": "https://www.pexels.com/photo/modern-detached-house-16977285/",
+    "title": "Modern Detached House",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "30272579f3439025c98da7d472475a518a342aa76052be90cf431d62b655057f"
+  },
+  "industrial-machinery": {
+    "photoId": "5953729",
+    "sourcePage": "https://www.pexels.com/photo/an-industrial-machine-in-a-factory-5953729/",
+    "title": "An Industrial Machine in a Factory",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "c6d6b9dc24470ede511e7c3f817baa7835ea098849c007e539bddc0ba58e5837"
+  },
+  "it-services": {
+    "photoId": "33531806",
+    "sourcePage": "https://www.pexels.com/photo/technician-repairing-laptop-in-workshop-33531806/",
+    "title": "Technician Repairing Laptop in Workshop",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "1c902670dc4f84bd55a7be2c7898d1aadecb2c786be9a3e7cd64a4821fa83c3c"
+  },
+  "jobs": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/jobs.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "3fdf1d7719ba3c80b57a20fa3b110f621d0ec36831fb74e52e4c170ed58819d2"
+  },
+  "kitchen-appliances": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/kitchen-appliances.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "4b6105262035461031ef307959d6315247fec3216f832732fd2d71b7b074e95e"
+  },
+  "land": {
+    "photoId": "2789094",
+    "sourcePage": "https://www.pexels.com/photo/aerial-photo-of-green-field-2789094/",
+    "title": "Aerial Photo of Green Field",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "df1dbeb113d6cb2be7045da0b3192908187c8db3522ac8b94effce35c2f748c4"
+  },
+  "land-plots": {
+    "photoId": "13872349",
+    "sourcePage": "https://www.pexels.com/photo/green-grass-field-with-fence-13872349/",
+    "title": "Green Grass Field with Fence",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "610525e24b2b4018f95762e1d5b20ec826dc554eeb6b1a6f4eaa1f4320d955ac"
+  },
+  "laptops": {
+    "photoId": "11045874",
+    "sourcePage": "https://www.pexels.com/photo/close-up-shot-of-a-laptop-computer-11045874/",
+    "title": "Close-Up Shot of a Laptop Computer",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "af0dacd5c629cf35547beee4f3ed4d35a07156a40be2f740d6f53b3d202f1c6b"
+  },
+  "leisure-activities": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/leisure-activities.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "21f69dad16a10555b1752dc9013acbcf3b020622d49554f43aa2efcd4a557a77"
+  },
+  "lessons-training": {
+    "photoId": "5905705",
+    "sourcePage": "https://www.pexels.com/photo/diligent-ethnic-girl-writing-notes-while-tutor-giving-lesson-online-5905705/",
+    "title": "Diligent ethnic girl writing notes while tutor giving lesson online",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "73f1d5e78d76d657d1c0563d3c28783fab81494e1f8e321d09c17bc5323215c2"
+  },
+  "lighting": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/lighting.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "7ac84156a408694f5d9f2c1b3746af6f2d23dbe6ac9a0fc0b4ccbd4bfaeb79c7"
+  },
+  "livestock": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/livestock.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "0e5f4ce1188c15ba477f276fe5b407e57e1ef3fedee08123b2a9138f137652f9"
+  },
+  "livestock-poultry": {
+    "photoId": "7202568",
+    "sourcePage": "https://www.pexels.com/photo/chickens-with-cow-in-the-background-7202568/",
+    "title": "Chickens with Cow in the Background",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "28c45ab6ff23d3efe3c71f3207d5b521264461e7da3ebc07df4360e8433b1656"
+  },
+  "logistics-delivery": {
+    "photoId": "6170458",
+    "sourcePage": "https://www.pexels.com/photo/parcels-inside-a-delivery-van-6170458/",
+    "title": "Parcels Inside a Delivery Van",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "aad26700978e4100c4ab10c6fd3a7019ef2ec57fd7f8857ae427d06323e0e988"
+  },
+  "makeup": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/makeup.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "4531c8e3a0797d9a6b4d5ddd17bded64e01b63bf5b11a6244d913d8fd65780e3"
+  },
+  "maternity": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/maternity.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "1b1569e1da3429c90a4f56d66e6bacd1243fdf4b1e14b0a87a62c57e6a3d8301"
+  },
+  "measuring-tools": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/measuring-tools.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "af4076d9f726c5db0a14e3f9be40b150460de88c69a080a09d754a1d97130bf0"
+  },
+  "medical-equipment": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/medical-equipment.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "ec429659783cc9116d41f3b1f869f26154433dbfc0725da671ea00e9ac6ef39a"
+  },
+  "memory-cards": {
+    "photoId": "18166725",
+    "sourcePage": "https://www.pexels.com/photo/memory-cards-18166725/",
+    "title": "Memory cards",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "252d946ea4d16f9e45e08034384d7c4bf9a0974574db673132fb5f68fe4599ae"
+  },
+  "mens-fashion": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/mens-fashion.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "87e73ce2fa87f93818ec53ea456593bcd1d4c25926ab2a3aab7b3c4ba6cbff05"
+  },
+  "motorcycles": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/motorcycles.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "709223dfa1486255d618ac13fecf164074c7232a9eba51bedfe17227b49ce3fd"
+  },
+  "musical-instruments": {
+    "photoId": "32907870",
+    "sourcePage": "https://www.pexels.com/photo/electric-guitar-on-grand-piano-in-dark-studio-32907870/",
+    "title": "Electric Guitar on Grand Piano in Dark Studio",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "d6cad9d83af864c7d45382b32d8ce206f5e606ded01e2cb328754570af23c700"
+  },
+  "networking": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/networking.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "bbaaf30983cc1e1063ffb6ee6aab419141825532308da72fe2926d07e38956fe"
+  },
+  "nursery": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/nursery.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "deb57a8586bc479b4db3e93bea457c985a1550ca396e5964231b297c9464b8cc"
+  },
+  "office-equipment": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/office-equipment.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "8a0bf464a8badd9dcaea48abe4ddb0fbf31d0e0daa93c6ac91f2507a8717457a"
+  },
+  "other": {
+    "photoId": "33803666",
+    "sourcePage": "https://www.pexels.com/photo/flea-market-antique-radios-and-miscellaneous-items-33803666/",
+    "title": "Flea Market Antique Radios and Miscellaneous Items",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "ddd99b6685f7167911a1e81e8862a7fef5c58cd6afb1fb6f294f68a7fdd405ad"
+  },
+  "other-babies-kids": {
+    "photoId": "6192513",
+    "sourcePage": "https://www.pexels.com/photo/school-supplies-on-blue-surface-6192513/",
+    "title": "School Supplies on Blue Surface",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "d84a263adf5d80053bc4cbd0059c3f0355a5b4613f7efd732757f55e6a653689"
+  },
+  "other-beauty-personal-care": {
+    "photoId": "3993400",
+    "sourcePage": "https://www.pexels.com/photo/flat-lay-photo-of-essential-toiletries-3993400/",
+    "title": "Flat Lay Photo of Essential Toiletries",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "4945370ba609819a2e92f3001b79a78bd5e3c2f410ff72e90da85d856d8a0d8d"
+  },
+  "other-business-industry": {
+    "photoId": "38804512",
+    "sourcePage": "https://www.pexels.com/photo/modern-industrial-production-facility-interior-38804512/",
+    "title": "Modern Industrial Production Facility Interior",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "8601b0368cccafb2907680a4b818b50f856d4acc46a688ffc8b78f4b40d4cc3d"
+  },
+  "other-commercial-equipment": {
+    "photoId": "4481327",
+    "sourcePage": "https://www.pexels.com/photo/shelves-in-a-warehouse-4481327/",
+    "title": "Shelves in a Warehouse",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "d2cc4f3a7b384b3a23964928db37ce6458a1497e02b875d7722af95f76920a76"
+  },
+  "other-computer-accessories": {
+    "photoId": "7742586",
+    "sourcePage": "https://www.pexels.com/photo/a-usb-hub-plugged-into-a-laptop-7742586/",
+    "title": "A USB Hub Plugged into a Laptop",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "1fd5874314da457a289379ddbad0f22ebcf55ed4bd40d68726de7344ea80239b"
+  },
+  "other-electronics": {
+    "photoId": "10357009",
+    "sourcePage": "https://www.pexels.com/photo/electronic-gadgets-over-a-table-10357009/",
+    "title": "Electronic Gadgets over a Table",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "bcb02825324daf6abe755bcb3f4660c0866b071351500bb5b1cf9c19a2c16819"
+  },
+  "other-fashion": {
+    "photoId": "8396300",
+    "sourcePage": "https://www.pexels.com/photo/assorted-accessories-on-the-table-8396300/",
+    "title": "Assorted Accessories on the Table",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "3150da3999a012b75815abe06b49101d3071765abe37c1e429a3957c5ecc11cf"
+  },
+  "other-food-agriculture-farming": {
+    "photoId": "30893348",
+    "sourcePage": "https://www.pexels.com/photo/fresh-eggs-displayed-at-farmer-s-market-30893348/",
+    "title": "Fresh Eggs Displayed at Farmer's Market",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "c84acb8e26c0bfd56cfb50edb79a1cd2bf9b251bffdb03ccbb199fd8324e439e"
+  },
+  "other-home-furniture-appliances": {
+    "photoId": "15206538",
+    "sourcePage": "https://www.pexels.com/photo/blue-kettle-and-toaster-15206538/",
+    "title": "Blue Kettle and Toaster",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "3c3458d673aafda70b8dabbc756a2fab69576b64b92731217557a4e83087d237"
+  },
+  "other-jobs": {
+    "photoId": "3205566",
+    "sourcePage": "https://www.pexels.com/photo/woman-holding-clipboard-3205566/",
+    "title": "Woman Holding Clipboard",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "6f24779b0bcc58bd285008519fb2ca6827dd68dcd81d0ddadc8edc306e70921b"
+  },
+  "other-leisure-activities": {
+    "photoId": "8438872",
+    "sourcePage": "https://www.pexels.com/photo/chess-pieces-on-chess-board-8438872/",
+    "title": "Chess Pieces on Chess Board",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "9b2f76c536eaeefefa513ab98eb3558df9f3754c17f127a8dbbbbc3ce8f583ef"
+  },
+  "other-pets": {
+    "photoId": "37102819",
+    "sourcePage": "https://www.pexels.com/photo/adorable-guinea-pig-held-in-hand-indoors-37102819/",
+    "title": "Adorable Guinea Pig Held in Hand Indoors",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "3588f6353f8e628861aff41994cfddf5caa4629f479278aaced4ffb7fb43881a"
+  },
+  "other-phones-tablets": {
+    "photoId": "5208781",
+    "sourcePage": "https://www.pexels.com/photo/flat-lay-shot-of-a-cellphone-between-the-power-bank-and-the-selfie-stick-5208781/",
+    "title": "Flat Lay Shot of a Cellphone Between the Power Bank and the Selfie Stick",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "89232fbc91349522b86fb33ba299f13a382c1bdf2a808412d9229b5e76448b4e"
+  },
+  "other-property": {
+    "photoId": "20507715",
+    "sourcePage": "https://www.pexels.com/photo/warehouse-building-exterior-20507715/",
+    "title": "Warehouse Building Exterior",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "fa591eb2d8040275732227b9187cfd340cb7ae8f7de80f00051a40c02f8efea8"
+  },
+  "other-repair-construction": {
+    "photoId": "6764282",
+    "sourcePage": "https://www.pexels.com/photo/person-painting-wall-with-a-paint-roller-6764282/",
+    "title": "Person Painting Wall with a Paint Roller",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "3eb4c45f9cdcc8cf9a59c408a947ffdab676068427cf414daae50c5d919def21"
+  },
+  "other-services": {
+    "photoId": "9607203",
+    "sourcePage": "https://www.pexels.com/photo/tools-in-a-toolbox-9607203/",
+    "title": "Tools in a Toolbox",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "3ef8fdb33e104b1303894afb34c622fb3bab275dccdfb09719c00da7f96724c9"
+  },
+  "outdoor-camping": {
+    "photoId": "6271714",
+    "sourcePage": "https://www.pexels.com/photo/camping-tent-placed-on-grass-near-calm-lake-in-sunny-day-6271714/",
+    "title": "Camping tent placed on grass near calm lake in sunny day",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "b4fb75eb7e0a71bb592683cbbfb6a69e864964ea024d6a2e28af0841b1d02fd6"
+  },
+  "personal-care": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/personal-care.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "6e02eaf4980be5a9e8509af1f7af5fc37a322832ddb8d354b3f76a034c3c0339"
+  },
+  "pet-supplies": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/pet-supplies.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "9682ac4a78e92bb853294bddace67b08ef24037c05ec0db0c72ba428304db0d0"
+  },
+  "phone-accessories": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/phone-accessories.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "58ebec320137d88fc97a4cee0ab4f32baf53d07e08e537f7627e035470e9c56a"
+  },
+  "phones": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/phones.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "4b848b70a65837b38298a9df03277bb13fba000ce082cbf8e464d374f4384650"
+  },
+  "phones-tablets": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/phones-tablets.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "3a2260c60c9c8914817efe636e9ea7916cbe5d03eeaf5dcafb90b9614c1324a2"
+  },
+  "power-tools": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/power-tools.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "760cde96d302117f2a10f0e0766a9ee609aff14fc9094c51589ef2f827c6bea0"
+  },
+  "printers-scanners": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/printers-scanners.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "25b71d09e32d39903c44d9c9d8b593dbf7ac9956e91f87336695bfbb347bece3"
+  },
+  "printing-equipment": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/printing-equipment.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "2a3598b0bead9319893c2f4dd4f74c16d32cc4354e964cf76105d90257a8ba4c"
+  },
+  "properties": {
+    "photoId": "7475612",
+    "sourcePage": "https://www.pexels.com/photo/exterior-of-residential-house-on-street-7475612/",
+    "title": "Exterior of residential house on street",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "0f09107f047ff12a98a07e33c9623202c569aec89d16063d098b97f7f8fdb944"
+  },
+  "property": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/property.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "cd8ad3c6c0e03ed9a6d642b403d5d7d8815f2d88e32e97c8f379d5bf4a99e00e"
+  },
+  "repair-construction": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/repair-construction.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "2c6b3f7d4d262dd3c4da14ef9c7157d86ca41a6c90f5c07f520093fdd44acd11"
+  },
+  "restaurant-equipment": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/restaurant-equipment.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "3344d72da1aaeaeba2b23cd699458578196f8d827b03c121a1f16b993790763d"
+  },
+  "roofing": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/roofing.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "9309589c834eb839f359ee813fb92b32e2d9853cf2e7e04a2372dbeabf3afe25"
+  },
+  "rooms-shared": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/rooms-shared.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "38d146927c1c81534b63e3f8fc273c697723ab661ec8df2a9158c95b5e3ed6c2"
+  },
+  "safety-equipment": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/safety-equipment.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "3ebeda40d0b514d8140d64c0d742195596e40463bc817b64495af78d401c9ad6"
+  },
+  "sales-marketing": {
+    "photoId": "6476258",
+    "sourcePage": "https://www.pexels.com/photo/a-group-of-people-with-graphs-and-pie-charts-on-table-6476258/",
+    "title": "A Group of People with Graphs and Pie Charts on Table",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "bcb33a49c0edcf4c81d81f18a3d51207c6482d48a41a1e89a04ad24bba82bd68"
+  },
+  "seeds-fertilizer": {
+    "photoId": "7782091",
+    "sourcePage": "https://www.pexels.com/photo/watering-can-beside-packs-of-seeds-7782091/",
+    "title": "Watering Can Beside Packs of Seeds",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "29aee72c5ec629e72fc49090f9e01cf77964448e969c49e356e3ed84dfa829e4"
+  },
+  "services": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/services.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "48c0dbf31989eadd1f940e9a71873c45c139ccbfa580539da4994f4980347d87"
+  },
+  "shoes": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/shoes.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "decb67e446e92c9d6a5d370d243711483642e53da35c89cee766484f7b19a11a"
+  },
+  "short-lets": {
+    "photoId": "29973813",
+    "sourcePage": "https://www.pexels.com/photo/cozy-cabin-interior-with-natural-light-29973813/",
+    "title": "Cozy Cabin Interior with Natural Light",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "43f9ccea1ede526d12f03af2c96801a45316dd88f61bfae9d5bf19606310da58"
+  },
+  "skincare": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/skincare.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "9331c785d206116d24cfe26305cb6064368c91b08034f34bbbc0d8c23c17676b"
+  },
+  "smart-watches": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/smart-watches.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "50165bc7d7a36909c99723134f6c58a7b4e61d50304bc0acbd5524044a09d652"
+  },
+  "software-it": {
+    "photoId": "5926382",
+    "sourcePage": "https://www.pexels.com/photo/crop-faceless-developer-working-on-software-code-on-laptop-5926382/",
+    "title": "Crop faceless developer working on software code on laptop",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "b0bc195db33ddc79691a31c064f8f607b8165d30530c3733e734e9efff7b3309"
+  },
+  "solid-state-drives": {
+    "photoId": "5222605",
+    "sourcePage": "https://www.pexels.com/photo/solid-state-drive-m-2-5222605/",
+    "title": "Solid State Drive M.2",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "e913555c0f97247921be5b39fa6ebc7f78f3f4a336ae85fe7b207ed2d2848920"
+  },
+  "sports-fitness": {
+    "photoId": "19025674",
+    "sourcePage": "https://www.pexels.com/photo/a-row-of-dumbbells-in-a-gym-19025674/",
+    "title": "A row of dumbbells in a gym",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "ae663a029aea84118fc1db98bac2c141a3f6c67993c91d36fc8e71e928910d64"
+  },
+  "tablets": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/tablets.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "3ed752801415f7219dbc93ab1172b113e7b8ef08bdfd4307a106f59933e07a5b"
+  },
+  "tickets-events": {
+    "photoId": "6314972",
+    "sourcePage": "https://www.pexels.com/photo/crop-faceless-black-people-holding-red-small-paper-tickets-6314972/",
+    "title": "Crop faceless black people holding red small paper tickets",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "28f5a8fb82f470c4254e0ba78490d5dae876d5efd9ed3cb4ec04e3d99ee360aa"
+  },
+  "toys-games": {
+    "photoId": "8923982",
+    "sourcePage": "https://www.pexels.com/photo/colorful-wooden-toys-on-the-table-8923982/",
+    "title": "Colorful Wooden Toys on the Table",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "9959862b71424290db428ce095a3ce7d8cfef921a5f80858398ec85fbd741b71"
+  },
+  "trades-labor": {
+    "photoId": "36847985",
+    "sourcePage": "https://www.pexels.com/photo/construction-worker-handling-rebar-with-tool-close-up-36847985/",
+    "title": "Construction Worker Handling Rebar with Tool Close-Up",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "326239074c638975b20d50200375964d1c10bb9c3674d985bb487ccd31c51b79"
+  },
+  "trucks-commercial-vehicles": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/trucks-commercial-vehicles.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "ef22f3c307cc4ee8f987b214416e8c635b6c9b38767563eb829598e1a407b61e"
+  },
+  "tvs-video": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/tvs-video.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "dc08880370425312a66af4147bed64f2784b95a66c52d31a439f379874f49595"
+  },
+  "vehicle-accessories": {
+    "photoId": "7290401",
+    "sourcePage": "https://www.pexels.com/photo/modern-car-in-black-interior-7290401/",
+    "title": "Modern Car in Black Interior",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modification": "Center-cropped to 480×480 and compressed to WebP",
+    "sha256": "4c9180cdfc8327459fce9ce3e561b47353d0a8744ec1f45dd51de678038c7282"
+  },
+  "vehicle-parts": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/vehicle-parts.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "b20c755da1eb42d737afd44a8529a594efb7256d1ed41d758f577b6fc389a009"
+  },
+  "vehicles": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/vehicles.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "5b7827f0a9a88f15f3248334a6eb0033ff6be8ef1b2e61b95345124189792d4a"
+  },
+  "watches-jewelry": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/watches-jewelry.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "431388039747422bdabbb62e666279ba8176d6bf26d8177d227ad472d07a5608"
+  },
+  "womens-fashion": {
+    "sourcePage": "https://assets.marketlift.com.br/categories/photographic/v1/womens-fashion.webp",
+    "license": "Existing Marketlift artwork (unchanged)",
+    "sha256": "e5edfaa5bfc7a5b38dadb9cc488e5205002fb84a8b4ed331d63ba58bb66ab4d7"
+  }
+}
