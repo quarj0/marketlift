@@ -8,6 +8,8 @@ export type TranslationEntry = {
   targetLocale: Locale;
   title?: string;
   description?: string;
+  /** Exact source and locale have queued/processing work, not a generic failure. */
+  pending?: boolean;
 };
 type Pending = {
   id: string;
@@ -91,9 +93,10 @@ async function requestBatch(batch: Batch) {
       const entry = matching[0] as Record<string, unknown>;
       const title = optionalText(entry.title, 1_000);
       const description = optionalText(entry.description, batch.mode === "summary" ? 500 : 24_000);
-      item.resolve(title || description ? {
+      const pending = entry.pending === true;
+      item.resolve(title || description || pending ? {
         listingId: item.id, sourceRevision: item.revision, targetLocale: batch.locale,
-        title, description,
+        title, description, pending,
       } : null);
     }
   } catch {

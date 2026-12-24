@@ -60,7 +60,13 @@ export function useListingTranslation(
         : await revisionForFullSource(title, description);
       return revision ? fetchListingTranslation(market, locale, mode, id, revision) : null;
     },
-    staleTime: (query) => query.state.data ? 5 * 60_000 : 60_000,
+    staleTime: (query) => query.state.data && !query.state.data.pending ? 5 * 60_000 : 60_000,
+    // The backend may queue work on first lookup. Poll only explicitly pending
+    // current entries, at most three additional visible reads. TanStack stops
+    // intervals when query is disabled/unmounted or the tab loses focus.
+    refetchInterval: (query) => eligible && (mode === "detail" || visible) &&
+      query.state.data?.pending === true && query.state.dataUpdateCount < 4 ? 4_000 : false,
+    refetchIntervalInBackground: false,
     gcTime: 5 * 60_000,
     retry: false,
     refetchOnWindowFocus: false,

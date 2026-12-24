@@ -186,3 +186,56 @@ test("search schedules only visible revisioned cards and bounds each summary bat
   await expect.poll(() => requests.flatMap(r => r.listingIds).includes(rows[23].id)).toBe(true);
   expect(requests.every(r => r.mode === "summary" && r.listingIds.length <= 20)).toBe(true);
 });
+
+test("explicit pending translations refresh in place while other fields remain original", async ({ page }) => {
+  await setup(page, 390);
+  let requested = 0;
+  await page.route("**/api/v1/listing-translations/", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON() as TranslationRequest;
+    requested++;
+    await respond(route, { translations: [{
+      listingId: id, sourceRevision: revision, targetLocale: body.targetLocale,
+      ...(requested === 1 ? { pending: true } : { title: translatedTitle, description: translatedDescription }),
+    }] });
+  });
+  await page.goto("/listing/blue-bike");
+  await expect(page.getByRole("heading", { name: originalTitle })).toBeVisible();
+  await expect.poll(() => requested).toBe(1);
+  await expect(page.getByRole("heading", { name: translatedTitle })).toBeVisible({ timeout: 12_000 });
+  expect(requested).toBe(2);
+  await expect(page.getByRole("button", { name: "Show original" })).toBeVisible();
+});
+
+test("pending poll is bounded and stops for a hidden card", async ({ page }) => {
+  test.setTimeout(75_000);
+  await setup(page, 390);
+  let requests = 0;
+  await page.route("**/api/v1/listing-translations/", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON() as TranslationRequest;
+    requests++;
+    await respond(route, { translations: [{ listingId: id, sourceRevision: revision,
+      targetLocale: body.targetLocale, pending: true }] });
+  });
+  await page.goto("/search");
+  await page.getByRole("link", { name: originalTitle, exact: true }).scrollIntoViewIfNeeded();
+  await expect.poll(() => requests).toBe(1);
+  // A visible result can scroll offscreen; it must stop polling then.
+  const card = page.locator("article").filter({ has: page.getByRole("link", { name: originalTitle, exact: true }) });
+  await card.evaluate(element => { element.style.display = "none"; });
+  await page.waitForTimeout(4_500);
+  expect(requests).toBe(1);
+  // Switching routes unmounts the old observer and query.
+  await page.goto("/about");
+  await page.waitForTimeout(4_500);
+  expect(requests).toBe(1);
+
+  // Always-pending detail is capped to initial lookup + 3 polls, even while visible.
+  await page.goto("/listing/blue-bike");
+  await expect(page.getByRole("heading", { name: originalTitle })).toBeVisible();
+  await expect.poll(() => requests, { timeout: 18_000 }).toBe(5);
+  await page.waitForTimeout(4_500);
+  expect(requests).toBe(5);
+  await expect(page.getByRole("heading", { name: originalTitle })).toBeVisible();
+});
