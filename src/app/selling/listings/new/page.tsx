@@ -256,7 +256,8 @@ export default function NewListingPage() {
     defaultValues,
   });
 
-  const draftKey = `marketlift-listing-draft:v1:${user?.id}:${market.code}`;
+  const draftUserId = user?.id;
+  const draftKey = `marketlift-listing-draft:v1:${draftUserId}:${market.code}`;
   const draftLoaded = useRef(false);
   const draftSubmitted = useRef(false);
   const recoveryReload = useRef(false);
@@ -270,7 +271,7 @@ export default function NewListingPage() {
   const [draftNotice, setDraftNotice] = useState('');
   const [draftReady, setDraftReady] = useState(false);
   useEffect(() => {
-    if (!user || draftLoaded.current) return;
+    if (!draftUserId || draftLoaded.current) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
@@ -305,7 +306,7 @@ export default function NewListingPage() {
       setDraftReady(true);
     }, 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [draftKey, form, locale, user]);
+  }, [draftKey, form, locale, draftUserId]);
   const saveDraft = useCallback((recoveryKey = restoredRecoveryKey.current) => {
     sessionStorage.setItem(draftKey, JSON.stringify({
       version: 1, savedAt: Date.now(),
@@ -314,7 +315,7 @@ export default function NewListingPage() {
   }, [draftKey, form, attributes, cover]);
   const values = useWatch({ control: form.control });
   useEffect(() => {
-    if (!user || !draftReady || done || updating || (!photos.length && !video)) return;
+    if (!draftUserId || !draftReady || done || updating || (!photos.length && !video)) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       let key: string | undefined;
@@ -338,7 +339,7 @@ export default function NewListingPage() {
       }
     }, 500);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [user, draftReady, done, updating, photos, video, cover, draftKey, saveDraft]);
+  }, [draftUserId, draftReady, done, updating, photos, video, cover, draftKey, saveDraft]);
   useEffect(() => {
     if (!draftReady || done) return;
     const save = () => {
