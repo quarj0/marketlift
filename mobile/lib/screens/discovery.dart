@@ -234,7 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
             future: _featured!,
             builder: (context, listings) => listings.isEmpty
                 ? const SizedBox.shrink()
-                : ListingGrid(listings),
+                : ListingGrid(listings, publicTranslation: true),
           ),
           const SizedBox(height: 25),
           SectionHeading(
@@ -251,7 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     app.t('Nenhum anúncio ainda', 'No listings yet'),
                     app.t('Volte em breve.', 'Check again soon.'),
                   )
-                : ListingGrid(listings),
+                : ListingGrid(listings, publicTranslation: true),
           ),
         ],
       ),
@@ -710,7 +710,8 @@ class _SearchScreenState extends State<SearchScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 25),
               children: [
-                if (_items.isNotEmpty) ListingGrid(_items),
+                if (_items.isNotEmpty)
+                  ListingGrid(_items, publicTranslation: true),
                 if (_loading)
                   const Center(
                     child: Padding(

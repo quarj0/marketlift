@@ -2,6 +2,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../core/marketlift_api.dart';
 import '../core/listing_media.dart';
+import '../core/listing_translation.dart';
 import '../models/market_models.dart';
 
 const sellerFields =
@@ -10,11 +11,14 @@ const sellerFields =
 const listingFields =
     'id slug title description price category categoryName '
     'condition location { countryCode state stateCode city district } images '
-    'seller { $sellerFields } createdAt status views negotiable featured attributes';
+    'seller { $sellerFields } createdAt status views negotiable featured attributes translationRevision';
 
 class MarketliftRepository {
   MarketliftRepository(this.api);
   final MarketliftApi api;
+  late final ListingTranslationClient translations = ListingTranslationClient(
+    api,
+  );
   String countryCode = 'BR';
   Map<String, dynamic> market = {'countryCode': 'BR', 'currency': 'BRL'};
 
@@ -361,7 +365,7 @@ class MarketliftRepository {
     return SearchPage(
       items: listOfObjects(
         data['results'] ?? data['items'],
-      ).map(MarketListing.fromJson).toList(),
+      ).map((row) => MarketListing.fromJson(row, publicSearch: true)).toList(),
       cursor: data['nextCursor'] == null ? null : textOf(data['nextCursor']),
     );
   }

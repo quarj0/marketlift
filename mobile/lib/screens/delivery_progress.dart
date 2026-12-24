@@ -148,8 +148,7 @@ class _DeliveryProgressPanelState extends State<DeliveryProgressPanel> {
           TextButton(
             onPressed: () async {
               // Recheck expiry on the actual gesture, including after app resume.
-              if (timestamp == null ||
-                  DateTime.now().difference(timestamp) >=
+              if (DateTime.now().difference(timestamp) >=
                       const Duration(minutes: 5) ||
                   !app.signedIn) {
                 if (mounted) setState(() {});

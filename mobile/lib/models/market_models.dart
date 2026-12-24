@@ -79,6 +79,8 @@ class MarketListing {
     this.negotiable = false,
     this.featured = false,
     this.attributes = const {},
+    this.translationRevision = '',
+    this.translationPublic = false,
   });
   final String id;
   final String slug;
@@ -98,10 +100,15 @@ class MarketListing {
   final bool negotiable;
   final bool featured;
   final Map<String, dynamic> attributes;
+  final String translationRevision;
+  final bool translationPublic;
   String get image => images.isEmpty ? '' : images.first;
   String get formattedPrice => money(price, currency: currencyFor(countryCode));
 
-  factory MarketListing.fromJson(Map<String, dynamic> raw) {
+  factory MarketListing.fromJson(
+    Map<String, dynamic> raw, {
+    bool publicSearch = false,
+  }) {
     final area = objectOf(raw['location']);
     final seller = objectOf(raw['seller']);
     final pictures = raw['images'] is List
@@ -134,6 +141,8 @@ class MarketListing {
       negotiable: boolOf(raw['negotiable']),
       featured: boolOf(raw['featured']),
       attributes: objectOf(raw['attributes']),
+      translationRevision: textOf(raw['translationRevision']),
+      translationPublic: raw['status'] == 'published' || publicSearch,
     );
   }
 }

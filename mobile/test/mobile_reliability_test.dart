@@ -360,6 +360,7 @@ void main() {
   testWidgets('startup always displays an accessible loading screen', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     final app = MarketliftState(
       api: ReliabilityApi(),
       googleIdentityProvider: NoGoogle(),
@@ -372,6 +373,7 @@ void main() {
     );
     expect(find.bySemanticsLabel('Loading Marketlift'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+    semantics.dispose();
     app.dispose();
   });
 

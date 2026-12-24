@@ -13,7 +13,7 @@ class MarketliftFailure implements Exception {
 
 /// Stores the native Django session in the device Keychain/Keystore.
 class MarketliftApi {
-  MarketliftApi({String? baseUrl, Dio? client})
+  MarketliftApi({String? baseUrl, Dio? client, Dio? publicClient})
     : baseUrl =
           (baseUrl ??
                   const String.fromEnvironment(
@@ -21,6 +21,17 @@ class MarketliftApi {
                     defaultValue: 'https://api.marketlift.com.br',
                   ))
               .replaceAll(RegExp(r'/$'), ''),
+      _publicDio =
+          publicClient ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 8),
+              receiveTimeout: const Duration(seconds: 8),
+              followRedirects: false,
+              contentType: Headers.jsonContentType,
+              headers: {'Accept': 'application/json'},
+            ),
+          ),
       _dio =
           client ??
           Dio(
@@ -34,6 +45,7 @@ class MarketliftApi {
 
   final String baseUrl;
   final Dio _dio;
+  final Dio _publicDio;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Map<String, String> _cookies = {};
   String? _csrfToken;
@@ -271,6 +283,21 @@ class MarketliftApi {
       );
     }
     return _object(raw['data']);
+  }
+
+  /// Public translation lookup deliberately uses an independent transport:
+  /// no Django session, CSRF cookie, account identity or source text is sent.
+  Future<Map<String, dynamic>> listingTranslations(
+    List<String> ids,
+    String locale,
+    String mode,
+  ) async {
+    final response = await _publicDio.post<dynamic>(
+      '$baseUrl/api/v1/listing-translations/',
+      data: {'listingIds': ids, 'targetLocale': locale, 'mode': mode},
+      options: Options(followRedirects: false),
+    );
+    return _object(response.data);
   }
 
   Future<void> uploadBytes(
