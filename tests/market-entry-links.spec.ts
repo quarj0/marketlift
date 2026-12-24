@@ -39,7 +39,7 @@ test("country-entry link selects Ghana and persists after navigation", async ({ 
   // An explicit manual selection overrides the entry-link market.
   await page.goto("/?market=GH");
   await page.getByRole("button", { name: "Marketplace country: Ghana" }).click();
-  await page.getByRole("button", { name: /Brasil/ }).click();
+  await page.getByRole("menuitem", { name: /Brasil/ }).click();
   await expect(page).not.toHaveURL(/market=GH/);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("__m"))).toBe("BR");
 });

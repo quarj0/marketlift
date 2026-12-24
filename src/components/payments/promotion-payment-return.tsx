@@ -3,9 +3,7 @@
 import { useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { paymentService } from "@/services/payment.service";
-import { userFacingError } from "@/lib/api-error-messages";
 import { useLocale } from "@/providers/locale-provider";
-import { Button } from "@/components/ui/button";
 
 export function PromotionPaymentReturn() {
   const { locale } = useLocale();
@@ -32,11 +30,15 @@ export function PromotionPaymentReturn() {
     if (id) mutate(id);
   }, [mutate]);
   const paymentId = refresh.variables;
+  useEffect(() => {
+    if (!paymentId || refresh.isPending || (refresh.data && refresh.data.status !== "pending")) return;
+    const timer = window.setTimeout(() => mutate(paymentId), 5_000);
+    return () => window.clearTimeout(timer);
+  }, [paymentId, mutate, refresh.data, refresh.isPending, refresh.isError]);
   if (!paymentId) return null;
   const paid = refresh.data?.status === "paid";
   const failed = ["failed", "cancelled"].includes(refresh.data?.status || "");
-  return <div role={refresh.isError || failed ? "alert" : "status"} className="rounded-xl border bg-white p-4 text-sm">
-    <p>{refresh.isError ? userFacingError(refresh.error, locale) : paid ? (pt ? "Pagamento confirmado. Sua promoção está ativa." : "Payment confirmed. Your promotion is active.") : failed ? (pt ? "O pagamento não foi concluído." : "Payment was not completed.") : (pt ? "Confirmando o pagamento da promoção…" : "Confirming your promotion payment…")}</p>
-    {!paid && <Button className="mt-2" size="sm" variant="outline" disabled={refresh.isPending} onClick={() => mutate(paymentId)}>{pt ? "Atualizar pagamento" : "Refresh payment"}</Button>}
+  return <div role={failed ? "alert" : "status"} className="rounded-xl border bg-white p-4 text-sm">
+    <p>{refresh.isError ? (pt ? "Aguardando confirmação. Esta página será atualizada automaticamente." : "Waiting for confirmation. This page updates automatically.") : paid ? (pt ? "Pagamento confirmado. Sua promoção está ativa." : "Payment confirmed. Your promotion is active.") : failed ? (pt ? "O pagamento não foi concluído." : "Payment was not completed.") : (pt ? "Confirmando o pagamento da promoção…" : "Confirming your promotion payment…")}</p>
   </div>;
 }

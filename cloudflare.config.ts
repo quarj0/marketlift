@@ -25,6 +25,13 @@ export default defineConfig(async ({ isPreview }) => {
       entrypoint: "vinext/server/fetch-handler",
       compatibilityDate: "2026-10-23",
       compatibilityFlags: ["nodejs_compat"],
+      // Persist Worker exceptions and invocation logs for production diagnostics.
+      // Request query strings may contain sensitive information; never log them.
+      observability: {
+        enabled: true,
+        redactQueryString: true,
+        logs: { enabled: true, invocationLogs: true, persist: true, headSamplingRate: 1 },
+      },
       assets: {
         htmlHandling: "none",
         notFoundHandling: "none",

@@ -72,7 +72,15 @@ export default function SellerListings() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => sellingService.deleteListing(id),
     onMutate: (id) => setRowAction({ id, action: "delete" }),
-    onSuccess: () => setConfirmDelete(null),
+    onSuccess: () => {
+      setConfirmDelete(null);
+      // Refresh cached public cards without delaying the successful deletion UI.
+      void queryClient.invalidateQueries({ queryKey: ["marketplace", "home-feed"] });
+      void queryClient.invalidateQueries({ queryKey: ["marketplace", "recommendations"] });
+      void queryClient.invalidateQueries({ queryKey: ["listings", "nearby"] });
+      void queryClient.invalidateQueries({ queryKey: ["listing-pages"] });
+      void queryClient.invalidateQueries({ queryKey: ["listing"] });
+    },
     onSettled: async () => {
       setRowAction(null);
       await queryClient.invalidateQueries({ queryKey: ["selling-listings"] });

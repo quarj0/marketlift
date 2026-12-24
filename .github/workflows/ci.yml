@@ -28,7 +28,9 @@ jobs:
        (github.event.pull_request.head.ref == 'release/storefront-revert-recovery-20261109' ||
         github.event.pull_request.head.ref == 'fix/dependabot-glob-security' ||
         github.event.pull_request.head.ref == 'fix/persist-message-user-block-20261110' ||
-        github.event.pull_request.head.ref == 'feat/home-interest-recommendations-20261110'))
+        github.event.pull_request.head.ref == 'feat/home-interest-recommendations-20261110' ||
+        (github.event.pull_request.number == 117 &&
+         github.event.pull_request.head.ref == 'fix/frontend-deployment-freshness')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

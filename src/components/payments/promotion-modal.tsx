@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { userFacingError } from '@/lib/api-error-messages';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { availableSellerBillingMethods, securePaymentUrl, SellerPaymentInstructions } from '@/components/payments/seller-payment-instructions';
 import { CheckCircle2, Rocket, X } from 'lucide-react';
 
@@ -45,7 +45,7 @@ export function PromotionModal({
   const [done, setDone] = useState(false);
   const [payment, setPayment] = useState<Payment | null>(null);
   const [error, setError] = useState('');
-  const [checking, setChecking] = useState(false);
+  const submittingRef = useRef(false);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
   const paymentAttemptKey = useRef<string | null>(null);
   const methods = sellerMarket.paymentsEnabled
@@ -54,7 +54,8 @@ export function PromotionModal({
   const method = selectedMethod && methods.includes(selectedMethod) ? selectedMethod : methods[0];
 
   async function buy() {
-    if (!selected || !method || paying || payment?.status === 'pending') return;
+    if (!selected || !method || submittingRef.current || payment) return;
+    submittingRef.current = true;
     setError('');
     setPaying(true);
     try {
@@ -78,29 +79,31 @@ export function PromotionModal({
     } catch (reason) {
       setError(userFacingError(reason, locale, t('payments.checkout.failed')));
     } finally {
+      submittingRef.current = false;
       setPaying(false);
     }
   }
 
-  async function checkPayment() {
-    if (!payment || !selected || checking) return;
-    setChecking(true);
-    setError('');
-    try {
-      const refreshed = await paymentService.refreshPayment(payment.id);
-      setPayment(refreshed);
-      if (refreshed.status === 'paid') {
-        setDone(true);
-        onSuccess(selected);
-      } else if (refreshed.status === 'failed' || refreshed.status === 'cancelled') {
-        setError(t('payments.checkout.failed'));
-      }
-    } catch (reason) {
-      setError(userFacingError(reason, locale, t('payments.checkout.failed')));
-    } finally {
-      setChecking(false);
-    }
-  }
+  useEffect(() => {
+    if (!payment?.id || payment.status !== 'pending' || !selected) return;
+    const id = payment.id;
+    let active = true;
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const confirm = async () => {
+      try {
+        const confirmed = await paymentService.refreshPayment(id);
+        if (!active) return;
+        setPayment(confirmed);
+        settled = confirmed.status !== 'pending';
+        if (confirmed.status === 'paid') { setDone(true); onSuccess(selected); }
+        else if (settled) setError(t('payments.checkout.failed'));
+      } catch { /* A connection error leaves payment pending until confirmed. */ }
+      finally { if (active && !settled) timer = setTimeout(confirm, 5_000); }
+    };
+    void confirm();
+    return () => { active = false; clearTimeout(timer); };
+  }, [payment?.id, payment?.status, selected, onSuccess, t]);
 
   return (
     <Dialog
@@ -220,10 +223,7 @@ export function PromotionModal({
             {payment?.status === 'pending' && (
               <div className="mt-4 space-y-3">
                 <SellerPaymentInstructions payment={payment} />
-                <Button className="w-full" variant="outline" onClick={() => void checkPayment()} loading={checking}
-                  loadingText={t('payments.checkout.confirming')}>
-                  {t('payments.checkout.checkStatus')}
-                </Button>
+
               </div>
             )}
             {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
