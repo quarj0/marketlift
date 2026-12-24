@@ -36,6 +36,14 @@ before release. Use an isolated HTTPS staging origin for functional acceptance.
   associated with the configured HTTPS origin. An ordinary marketplace account
   may request courier access, but a human administrator must approve it.
   No assignment data is fetched until the server confirms the active role.
+  Existing Google-only marketplace accounts can explicitly open the verified
+  website password setup/reset page, establish a password by email, then
+  sign in here. Account creation also uses the existing marketplace website.
+  These handoffs do not share app sessions or credentials. True native Google
+  login requires a separate Android/iOS OAuth registration for
+  `br.com.marketlift.delivery`, release signing fingerprints and authorized
+  client IDs; no marketplace OAuth client is reused and no fake Google login
+  button is provided.
 - `/api/v1/delivery/me/`, `onboarding/`, `availability/`,
   `assignments/?history=0|1&limit=30&offset=…`, and assignment POST actions
   (`accept`, `decline`, `start`, `complete`, `exception`, `return`,

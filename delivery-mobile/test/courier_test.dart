@@ -267,6 +267,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Set or reset password ↗'), findsOneWidget);
+    expect(find.text('Create Marketlift account ↗'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     c.dispose();

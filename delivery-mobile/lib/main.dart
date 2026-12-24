@@ -942,6 +942,32 @@ class _SignInState extends State<_SignIn> {
     await widget.controller.login(_identifier.text.trim(), password);
   }
 
+  Future<void> _openAccountPage({required bool create}) async {
+    // This explicit browser handoff carries no identifiers, session cookies,
+    // OAuth credentials, or app callback; the user signs in again here.
+    final uri = Uri.https(
+      'marketlift.com.br',
+      create ? '/register' : '/forgot-password',
+    );
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // A failed handoff is reported below, never as completed recovery.
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          words(
+            context,
+            'Could not open the website. Visit marketlift.com.br in your browser.',
+            'Não foi possível abrir o site. Acesse marketlift.com.br no navegador.',
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
@@ -973,8 +999,8 @@ class _SignInState extends State<_SignIn> {
                   Text(
                     words(
                       context,
-                      'Sign in with your approved courier account.',
-                      'Entre com sua conta de entregador aprovada.',
+                      'Sign in with your Marketlift account. Courier access requires approval.',
+                      'Entre com sua conta Marketlift. O acesso de entregador exige aprovação.',
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -1020,11 +1046,44 @@ class _SignInState extends State<_SignIn> {
                     child: Text(words(context, 'Sign in', 'Entrar')),
                   ),
                   if (widget.controller.busy) const LinearProgressIndicator(),
+                  const SizedBox(height: 8),
                   Text(
                     words(
                       context,
-                      'Access or password problems? Contact your dispatch coordinator.',
-                      'Problemas de acesso ou senha? Fale com o responsável pela operação.',
+                      'Normally sign in with Google? Set a password on Marketlift, then return to this app.',
+                      'Normalmente entra com o Google? Defina uma senha no Marketlift e volte a este app.',
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  TextButton(
+                    onPressed: widget.controller.busy
+                        ? null
+                        : () => _openAccountPage(create: false),
+                    child: Text(
+                      words(
+                        context,
+                        'Set or reset password ↗',
+                        'Definir ou redefinir senha ↗',
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: widget.controller.busy
+                        ? null
+                        : () => _openAccountPage(create: true),
+                    child: Text(
+                      words(
+                        context,
+                        'Create Marketlift account ↗',
+                        'Criar conta Marketlift ↗',
+                      ),
+                    ),
+                  ),
+                  Text(
+                    words(
+                      context,
+                      'Courier access questions? Contact your dispatch coordinator.',
+                      'Dúvidas sobre o acesso de entregador? Fale com o responsável pela operação.',
                     ),
                     textAlign: TextAlign.center,
                   ),
