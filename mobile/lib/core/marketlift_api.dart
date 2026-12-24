@@ -310,19 +310,44 @@ class MarketliftApi {
   }) async {
     final generation = _sessionGeneration;
     final origin = Uri.parse(baseUrl);
-    final target = Uri.parse(url).hasScheme
-        ? Uri.parse(url)
-        : origin.resolve(url);
+    final parsed = Uri.tryParse(url.trim());
+    if (parsed == null ||
+        url.trim().isEmpty ||
+        bytes.isEmpty ||
+        !['PUT', 'POST'].contains(method.toUpperCase())) {
+      throw MarketliftFailure('Invalid upload target.');
+    }
+    final target = parsed.hasScheme ? parsed : origin.resolveUri(parsed);
     final sameHost =
         target.host == origin.host &&
         target.scheme == origin.scheme &&
         target.port == origin.port;
+    if (target.host.isEmpty ||
+        target.userInfo.isNotEmpty ||
+        target.hasFragment ||
+        (target.scheme != 'https' && !(sameHost && origin.scheme == 'http'))) {
+      throw MarketliftFailure('Invalid secure upload target.');
+    }
+    // Only the presigned storage headers are forwarded. Session credentials
+    // are explicitly attached only on the exact API origin.
     final sentHeaders = <String, String>{...headers};
+    sentHeaders.removeWhere(
+      (key, _) => [
+        'cookie',
+        'authorization',
+        'proxy-authorization',
+        'x-csrftoken',
+        'referer',
+        'content-length',
+        'transfer-encoding',
+      ].contains(key.toLowerCase()),
+    );
     if (sameHost) {
       await _ensureCsrf();
       _assertSession(generation);
       sentHeaders['Cookie'] = cookieHeader;
       sentHeaders['X-CSRFToken'] = _csrfToken!;
+      sentHeaders['Referer'] = '$websocketOrigin/';
     }
 
     Object data;
@@ -331,18 +356,25 @@ class MarketliftApi {
         ...fields,
         'file': MultipartFile.fromBytes(bytes, filename: 'upload'),
       });
-      sentHeaders.remove('Content-Type');
+      sentHeaders.removeWhere((key, _) => key.toLowerCase() == 'content-type');
     } else {
       data = Stream<List<int>>.value(bytes);
-      sentHeaders.putIfAbsent('Content-Type', () => contentType);
+      if (!sentHeaders.keys.any((key) => key.toLowerCase() == 'content-type')) {
+        sentHeaders['Content-Type'] = contentType;
+      }
+      // R2/S3 raw PUT signatures expect a known length, not chunked upload.
+      sentHeaders['Content-Length'] = bytes.length.toString();
     }
     try {
       await _dio.requestUri<dynamic>(
         target,
         data: data,
         options: Options(
-          method: method,
+          method: method.toUpperCase(),
           headers: sentHeaders,
+          followRedirects: false,
+          sendTimeout: const Duration(minutes: 2),
+          receiveTimeout: const Duration(seconds: 60),
           contentType: fields.isNotEmpty ? 'multipart/form-data' : contentType,
         ),
       );

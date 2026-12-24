@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import '../core/marketlift_api.dart';
 import '../core/listing_media.dart';
 import '../core/listing_translation.dart';
+import '../core/native_upload.dart';
 import '../models/market_models.dart';
 
 const sellerFields =
@@ -820,15 +821,23 @@ class MarketliftRepository {
   }
 
   Future<String> upload(XFile file, String purpose) async {
+    final maximum = nativeUploadMaxBytes(purpose);
+    final length = await file.length();
+    if (length <= 0 || length > maximum) {
+      throw MarketliftFailure(
+        'Choose a non-empty file up to ${maximum ~/ (1024 * 1024)} MB.',
+      );
+    }
     final bytes = await file.readAsBytes();
-    final name = file.name.toLowerCase();
-    final mime = name.endsWith('.png')
-        ? 'image/png'
-        : name.endsWith('.webp')
-        ? 'image/webp'
-        : name.endsWith('.mp4')
-        ? 'video/mp4'
-        : 'image/jpeg';
+    if (bytes.length != length || bytes.length > maximum) {
+      throw MarketliftFailure('The selected file changed. Choose it again.');
+    }
+    final mime = nativeUploadMime(bytes, purpose);
+    if (mime == null) {
+      throw MarketliftFailure(
+        'This file format is not supported. Choose a compatible image or file.',
+      );
+    }
     final prepared = await api.post('/api/v1/uploads/prepare/', {
       'purpose': purpose,
       'name': file.name,
