@@ -127,35 +127,48 @@ export function SellingSidebar() {
       </div>
 
       <aside
-        className="hidden rounded-2xl border bg-white p-2 shadow-sm lg:block"
+        className="sticky top-24 hidden self-start rounded-2xl border bg-white p-2 shadow-sm lg:block"
         aria-label={t("selling.menu.nav")}
       >
-        <nav className="space-y-1">
-          {items.map(([href, label, Icon]) => {
-            const active = isActive(pathname, href);
-            const upcoming = isUpcoming(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition",
-                  active
-                    ? "bg-brand-50 text-brand-800 ring-1 ring-brand-100"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
-                )}
-              >
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
-                <span className="flex-1">{label}</span>
-                {upcoming && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-amber-800">
-                    {t("common.upcoming")}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+        <nav className="space-y-3">
+          {[items.slice(0, 6), items.slice(6)].map((group, groupIndex) => (
+            <div
+              key={groupIndex}
+              className={cn("space-y-0.5", groupIndex > 0 && "border-t pt-3")}
+            >
+              {group.map(([href, label, Icon]) => {
+                const active = isActive(pathname, href);
+                const upcoming = isUpcoming(href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
+                      active
+                        ? "bg-brand-50 text-brand-800"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
+                    )}
+                  >
+                    {active && (
+                      <span
+                        className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-600"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">{label}</span>
+                    {upcoming && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-amber-800">
+                        {t("common.upcoming")}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
       </aside>
 
