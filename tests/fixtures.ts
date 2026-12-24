@@ -7,7 +7,7 @@ export async function respond(route: Route, body: unknown, status=200) {
   await route.fulfill({ status, contentType:"application/json", headers:{"Access-Control-Allow-Origin":route.request().headers().origin || "http://127.0.0.1:3101","Access-Control-Allow-Credentials":"true","Access-Control-Allow-Headers":"content-type,x-csrftoken","Access-Control-Allow-Methods":"GET,POST,OPTIONS"},body:JSON.stringify(body) });
 }
 export async function mockApi(page: Page, signedIn=false) {
-  await page.route("http://127.0.0.1:8123/**", async (route) => {
+  await page.context().route("http://127.0.0.1:8123/**", async (route) => {
     const path=new URL(route.request().url()).pathname;
     if(route.request().method()==="OPTIONS") return respond(route,{});
     if(path.includes("/session/")) return respond(route,{authenticated:signedIn,user:signedIn?user:null});

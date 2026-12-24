@@ -75,7 +75,10 @@ export function CategoryPicker({ categories, title = "", selectedId, selectedLab
     if (!open) {
       setPath(selectedPath.slice(0, -1));
       setSearch("");
-      window.setTimeout(() => searchRef.current?.focus(), 0);
+      // Avoid opening the virtual keyboard and shifting the dropdown on touch devices.
+      if (window.matchMedia("(pointer: fine)").matches) {
+        window.setTimeout(() => searchRef.current?.focus(), 0);
+      }
     }
     setOpen((value) => !value);
   }
@@ -84,7 +87,7 @@ export function CategoryPicker({ categories, title = "", selectedId, selectedLab
     if (category.subcategories?.length) {
       setPath((current) => [...current, category]);
       setSearch("");
-      searchRef.current?.focus();
+      if (window.matchMedia("(pointer: fine)").matches) searchRef.current?.focus();
       return;
     }
     onSelect(category.id);
