@@ -40,6 +40,8 @@ jobs:
           if-no-files-found: error
   ios:
     runs-on: macos-latest
+    env:
+      BYPASS_PERMISSION_LOCATION_ALWAYS: '1'
     defaults:
       run:
         working-directory: delivery-mobile

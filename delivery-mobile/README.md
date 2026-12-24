@@ -12,7 +12,7 @@ Use the current Flutter stable SDK, Java 21 and Android SDK. Run:
 ```sh
 cd delivery-mobile
 bash tool/configure_native.sh
-flutter pub get
+flutter pub get --enforce-lockfile
 dart run flutter_launcher_icons
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
@@ -22,7 +22,9 @@ flutter build apk --debug --dart-define=MARKETLIFT_API_URL=https://api.marketlif
 
 The native runner script generates Android and iOS project files; generated
 folders are excluded. The CI workflow uses GitHub-hosted runners, publishes
-only a debug APK, and builds an unsigned iOS simulator app; it never deploys.
+only a debug APK, and builds an unsigned iOS simulator app with
+`BYPASS_PERMISSION_LOCATION_ALWAYS=1` (the geolocator SwiftPM foreground-only
+configuration); it never deploys.
 The launcher icon reuses the Marketlift brand mark. App-store signing, package registration, store marketing assets, Apple privacy declarations,
 physical device tests and production delivery API commissioning must be done
 before release. Use an isolated HTTPS staging origin for functional acceptance.

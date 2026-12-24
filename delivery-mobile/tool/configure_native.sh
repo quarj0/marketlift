@@ -1,7 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Flutter's template generator rewrites pubspec.lock even with --no-pub.
+# Restore the app's reviewed package manifest/lock before dependency resolution.
+saved="$(mktemp -d)"
+cp pubspec.yaml pubspec.lock "$saved/"
+restore_packages() {
+  cp "$saved/pubspec.yaml" "$saved/pubspec.lock" .
+  rm -rf "$saved"
+}
+trap restore_packages EXIT
 flutter create --platforms=android,ios --org br.com.marketlift --project-name marketlift_delivery --no-pub --empty .
+restore_packages
+trap - EXIT
 # flutter create may create a starter test if no existing file of that name.
 rm -f test/widget_test.dart
 python3 - <<'PY'
