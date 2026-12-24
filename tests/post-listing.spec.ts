@@ -424,14 +424,21 @@ test('translated DOM does not crash the second listing when the progress step ch
   expect(portugueseId).toBeTruthy();
   await expect(portuguesePill).toBeVisible();
   if (mobile) await portuguesePill.tap();
-  else await portuguesePill.click();
+  else {
+    await portuguese.focus();
+    await expect(portuguese).toBeFocused();
+    await portuguese.press('Enter');
+  }
   // Radix hides the rest of the document from the accessibility tree while
   // the menu is open, so inspect the same trigger's DOM attribute by its ID.
   await expect(page.locator(`[id=${JSON.stringify(portugueseId)}]`)).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('menu', { name: 'Idioma: Português (Brasil)' })).toBeVisible();
   const englishOption = page.getByRole('menuitemradio', { name: /EN.*English/ });
   if (mobile) await englishOption.tap();
-  else await englishOption.click();
+  else {
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Enter');
+  }
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByText('Item and photos', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
@@ -442,12 +449,19 @@ test('translated DOM does not crash the second listing when the progress step ch
   expect(englishId).toBeTruthy();
   await expect(englishPill).toBeVisible();
   if (mobile) await englishPill.tap();
-  else await englishPill.click();
+  else {
+    await english.focus();
+    await expect(english).toBeFocused();
+    await english.press('Enter');
+  }
   await expect(page.locator(`[id=${JSON.stringify(englishId)}]`)).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('menu', { name: 'Language: English' })).toBeVisible();
   const portugueseOption = page.getByRole('menuitemradio', { name: /PT.*Português/ });
   if (mobile) await portugueseOption.tap();
-  else await portugueseOption.click();
+  else {
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+  }
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.getByText('Item e fotos', { exact: true })).toBeVisible();
 
