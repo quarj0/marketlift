@@ -407,6 +407,15 @@ function mapCategorySummary(raw: ApiCategorySummary): Category {
 }
 
 export function mapCategory(raw: ApiCategory): CategoryConfiguration {
+  // Reject malformed configuration rather than silently dropping required fields.
+  if (!raw || typeof raw.id !== "string" ||
+      (raw.fields != null && (!Array.isArray(raw.fields) ||
+        raw.fields.some((field) => !field || typeof field.id !== "string" ||
+          (field.options != null && !Array.isArray(field.options))))) ||
+      (raw.condition?.options != null && !Array.isArray(raw.condition.options)) ||
+      (raw.subcategories != null && !Array.isArray(raw.subcategories))) {
+    throw new Error("Invalid category configuration. Please retry.");
+  }
   return {
     id: raw.id,
     name: raw.name,

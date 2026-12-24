@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LoaderCircle, LocateFixed } from "lucide-react";
 
@@ -110,8 +110,8 @@ function SuggestionInput({
                 type="button"
                 key={suggestion}
                 className="block min-h-10 w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-800"
-                onMouseDown={(event) => {
-                  event.preventDefault();
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => {
                   onChoose(suggestion);
                   setFocused(false);
                 }}
@@ -231,14 +231,17 @@ export function LocationFields({
   );
   const neighborhoods = neighborhoodsQuery.data ?? [];
 
+  const selectionRevision = useRef(0);
+
   function emit(patch: Partial<LocationFieldValue>) {
+    selectionRevision.current += 1;
     onChange({
       countryCode: country,
       state: value.state || "",
       stateCode: value.stateCode || "",
       city: value.city || "",
       district: value.district || "",
-      locationToken: value.locationToken,
+      locationToken: undefined,
       ...patch,
     });
   }
@@ -246,6 +249,7 @@ export function LocationFields({
   function changeCountry(marketCode: string) {
     const next = enabledMarkets.find((item) => item.code === marketCode);
     if (!next) return;
+    selectionRevision.current += 1;
     clearError();
     if (syncMarketOnCountryChange) setMarket(next.code);
     setRegionDraft("SE");
@@ -307,6 +311,7 @@ export function LocationFields({
   }
 
   async function chooseDistrict(district: string) {
+    const revision = ++selectionRevision.current;
     const provisional = {
       countryCode: country,
       state: value.state || "",
@@ -321,7 +326,7 @@ export function LocationFields({
 
     try {
       const resolved = await locationService.resolveSelection(provisional);
-      if (!resolved?.locationToken) return;
+      if (revision !== selectionRevision.current || !resolved?.locationToken) return;
       onChange({
         countryCode: resolved.countryCode || country,
         state: resolved.state || provisional.state,
@@ -339,8 +344,9 @@ export function LocationFields({
   }
 
   async function chooseCurrentLocation() {
+    const revision = ++selectionRevision.current;
     const resolved = await locate();
-    if (!resolved) return;
+    if (revision !== selectionRevision.current || !resolved) return;
     if (isBrazil) {
       const state = getBrazilState(resolved.stateCode);
       if (state) setRegionDraft(state.regionCode);
