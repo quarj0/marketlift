@@ -139,8 +139,9 @@ class NativeCourierApi implements CourierApi {
 
     try {
       final uri = _origin.resolve(path);
-      if (uri.origin != _origin.origin)
+      if (uri.origin != _origin.origin) {
         throw StateError('Unexpected API origin');
+      }
       final response = await (() async {
         final request = await _client.openUrl(method, uri);
         if (epoch != _epoch) {

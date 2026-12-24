@@ -13,6 +13,7 @@ Use the current Flutter stable SDK, Java 21 and Android SDK. Run:
 cd delivery-mobile
 bash tool/configure_native.sh
 flutter pub get
+dart run flutter_launcher_icons
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
@@ -22,7 +23,7 @@ flutter build apk --debug --dart-define=MARKETLIFT_API_URL=https://api.marketlif
 The native runner script generates Android and iOS project files; generated
 folders are excluded. The CI workflow uses GitHub-hosted runners, publishes
 only a debug APK, and builds an unsigned iOS simulator app; it never deploys.
-App-store signing, package registration, assets, Apple privacy declarations,
+The launcher icon reuses the Marketlift brand mark. App-store signing, package registration, store marketing assets, Apple privacy declarations,
 physical device tests and production delivery API commissioning must be done
 before release. Use an isolated HTTPS staging origin for functional acceptance.
 
@@ -42,8 +43,9 @@ before release. Use an isolated HTTPS staging origin for functional acceptance.
   address are displayed. No unrelated orders, payment details, or customer
   accounts are exposed; history must omit addresses. No raw error messages
   from the server or tokens are logged.
-- Pickup is physically confirmed after instructions from dispatch; no pickup
-  address is invented when the backend lacks one. Completion requires the
+- Pickup is physically confirmed after instructions from dispatch. An optional
+  dispatcher-provided pickup address appears only in assigned/accepted state;
+  no pickup address is invented when the backend lacks one. Completion requires the
   recipient PIN; issue codes are selected without personal free-text. Return
   records physical return, not any refund or settlement.
 - Commands are single-flight. Uncertain network outcomes retain a UUID

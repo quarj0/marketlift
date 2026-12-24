@@ -54,11 +54,13 @@ class TestResponse extends Stream<List<int>> implements HttpClientResponse {
 
 class TestRequest implements HttpClientRequest {
   TestRequest(this.method, this.uri, this.respond);
+  @override
   final String method;
+  @override
   final Uri uri;
   final TestResponse Function(TestRequest) respond;
   @override
-  final headers = TestHeaders();
+  final TestHeaders headers = TestHeaders();
   @override
   bool followRedirects = true;
   String? body;
@@ -130,50 +132,40 @@ void main() {
     }
   });
 
-  test(
-    'csrf login rotates, only trusted cookies persist, action key kept, logout clears',
-    () async {
-      final vault = MemoryVault();
-      final http = TestClient();
-      final api = NativeCourierApi(
-        origin: Uri.parse('https://api.example.test'),
-        vault: vault,
-        client: http,
-      );
-      expect(
-        (await api.signIn('rider@example.test', 'password'))['active'],
-        true,
-      );
-      expect(http.requests[1].headers.values['x-csrftoken'], 'masked');
-      expect(http.requests[1].headers.values['cookie'], 'c1=csrf');
-      expect(
-        http.requests[2].headers.values['cookie'],
-        contains('s1=LOGIN_SECRET'),
-      );
-      expect(vault.data, contains('LOGIN_SECRET'));
-      await api.availability(false);
-      expect(
-        http.requests.where((r) => r.uri.path.endsWith('/csrf/')).length,
-        2,
-      );
-      await api.action('id', 'accept', {}, 'stable-key');
-      expect(
-        http.requests.last.headers.values['idempotency-key'],
-        'stable-key',
-      );
-      expect(http.requests.every((r) => !r.followRedirects), true);
-      await api.signOut();
-      expect(vault.data, isNull);
-    },
-  );
+  test('csrf login rotates, only trusted cookies persist, action key kept, logout clears', () async {
+    final vault = MemoryVault();
+    final http = TestClient();
+    final api = NativeCourierApi(
+      origin: Uri.parse('https://api.example.test'),
+      vault: vault,
+      client: http,
+    );
+    expect(
+      (await api.signIn('rider@example.test', 'password'))['active'],
+      true,
+    );
+    expect(http.requests[1].headers.values['x-csrftoken'], 'masked');
+    expect(http.requests[1].headers.values['cookie'], 'c1=csrf');
+    expect(
+      http.requests[2].headers.values['cookie'],
+      contains('s1=LOGIN_SECRET'),
+    );
+    expect(vault.data, contains('LOGIN_SECRET'));
+    await api.availability(false);
+    expect(http.requests.where((r) => r.uri.path.endsWith('/csrf/')).length, 2);
+    await api.action('id', 'accept', {}, 'stable-key');
+    expect(http.requests.last.headers.values['idempotency-key'], 'stable-key');
+    expect(http.requests.every((r) => !r.followRedirects), true);
+    await api.signOut();
+    expect(vault.data, isNull);
+  });
 
   test('session from different origin is not attached to requests', () async {
-    final vault =
-        MemoryVault()
-          ..data = jsonEncode({
-            'origin': 'https://old.example.test',
-            'cookies': {'s1': 'wrong-secret'},
-          });
+    final vault = MemoryVault()
+      ..data = jsonEncode({
+        'origin': 'https://old.example.test',
+        'cookies': {'s1': 'wrong-secret'},
+      });
     final http = TestClient();
     final api = NativeCourierApi(
       origin: Uri.parse('https://api.example.test'),

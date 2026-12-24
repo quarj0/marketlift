@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:marketlift_delivery/api.dart';
 import 'package:marketlift_delivery/controller.dart';
@@ -136,10 +136,9 @@ void main() {
   test(
     'ordinary marketplace account requests access but stays pending',
     () async {
-      final api =
-          FakeApi()
-            ..active = false
-            ..onboardingStatus = 'not_started';
+      final api = FakeApi()
+        ..active = false
+        ..onboardingStatus = 'not_started';
       final c = CourierController(api);
       await c.initialize();
       expect(c.accountStatus, 'not_started');

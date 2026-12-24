@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -116,36 +115,36 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
     if (!_foreground || !c.online || c.busy || c.pending != null) return;
     final consent = await showDialog<bool>(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text(
-              words(
-                context,
-                'Share delivery location?',
-                'Compartilhar localização da entrega?',
-              ),
-            ),
-            content: Text(
-              words(
-                context,
-                'While this app is open, your location is sent only for this assigned delivery. Stop sharing at any time. It stops when you leave the app.',
-                'Enquanto o app estiver aberto, sua localização será enviada apenas para esta entrega. Pare quando quiser. O compartilhamento termina ao sair do app.',
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(words(context, 'Cancel', 'Cancelar')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(words(context, 'Continue', 'Continuar')),
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        title: Text(
+          words(
+            context,
+            'Share delivery location?',
+            'Compartilhar localização da entrega?',
           ),
+        ),
+        content: Text(
+          words(
+            context,
+            'While this app is open, your location is sent only for this assigned delivery. Stop sharing at any time. It stops when you leave the app.',
+            'Enquanto o app estiver aberto, sua localização será enviada apenas para esta entrega. Pare quando quiser. O compartilhamento termina ao sair do app.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(words(context, 'Cancel', 'Cancelar')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(words(context, 'Continue', 'Continuar')),
+          ),
+        ],
+      ),
     );
-    if (consent != true || !mounted || !_foreground || !c.items.contains(row))
+    if (consent != true || !mounted || !_foreground || !c.items.contains(row)) {
       return;
+    }
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         throw StateError('service');
@@ -182,8 +181,9 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
         c.busy ||
         c.refreshing ||
         !c.online ||
-        c.pending != null)
+        c.pending != null) {
       return;
+    }
     _locating = true;
     try {
       final position = await Geolocator.getCurrentPosition(
@@ -213,10 +213,10 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _navigate(Assignment row) async {
+  Future<void> _navigate(String address) async {
     final uri = Uri.https('www.google.com', '/maps/dir/', {
       'api': '1',
-      'destination': row.address,
+      'destination': address,
     });
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -339,107 +339,104 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
         context: context,
         builder: (context) => const _ExceptionDialog(),
       );
-      if (reason != null && mounted)
+      if (reason != null && mounted) {
         await c.perform(row, action, {'reason': reason});
+      }
       return;
     }
     final confirm = await showDialog<bool>(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text(_action(action)),
-            content: Text(switch (action) {
-              'start' => words(
-                context,
-                'Confirm that you have physically collected the shipment. Arrange pickup with dispatch.',
-                'Confirme que coletou fisicamente o pacote. Combine a coleta com a operação.',
-              ),
-              'return' => words(
-                context,
-                'Confirm only after physically returning the shipment to dispatch.',
-                'Confirme apenas após devolver fisicamente o pacote à operação.',
-              ),
-              _ => words(
-                context,
-                'Confirm this action for your assigned delivery.',
-                'Confirme esta ação para sua entrega designada.',
-              ),
-            }),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(words(context, 'Cancel', 'Cancelar')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(words(context, 'Confirm', 'Confirmar')),
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        title: Text(_action(action)),
+        content: Text(switch (action) {
+          'start' => words(
+            context,
+            'Confirm that you have physically collected the shipment. Arrange pickup with dispatch.',
+            'Confirme que coletou fisicamente o pacote. Combine a coleta com a operação.',
           ),
+          'return' => words(
+            context,
+            'Confirm only after physically returning the shipment to dispatch.',
+            'Confirme apenas após devolver fisicamente o pacote à operação.',
+          ),
+          _ => words(
+            context,
+            'Confirm this action for your assigned delivery.',
+            'Confirme esta ação para sua entrega designada.',
+          ),
+        }),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(words(context, 'Cancel', 'Cancelar')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(words(context, 'Confirm', 'Confirmar')),
+          ),
+        ],
+      ),
     );
     if (confirm == true && mounted) await c.perform(row, action);
   }
 
   void _help() => showDialog<void>(
     context: context,
-    builder:
-        (context) => AlertDialog(
-          title: Text(words(context, 'Delivery help', 'Ajuda com entregas')),
-          content: Text(
-            words(
-              context,
-              'Contact your dispatch coordinator for pickup instructions, assignment changes, safety incidents or account help. Never share customer addresses or delivery PINs with anyone outside the delivery process. For a delivery problem, choose Report an issue on its card. In an emergency, contact local emergency services.',
-              'Fale com o responsável pela operação para instruções de coleta, alterações de entrega, segurança ou ajuda com a conta. Não compartilhe endereços ou PINs fora do processo de entrega. Para um problema, escolha Informar problema no cartão. Em uma emergência, contate os serviços locais.',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                final uri = Uri.https('marketlift.com.br', '/help');
-                try {
-                  final opened = await launchUrl(
-                    uri,
-                    mode: LaunchMode.externalApplication,
-                  );
-                  if (!opened && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          words(
-                            context,
-                            'Could not open help. Visit marketlift.com.br/help.',
-                            'Não foi possível abrir a ajuda. Acesse marketlift.com.br/help.',
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          words(
-                            context,
-                            'Could not open help. Visit marketlift.com.br/help.',
-                            'Não foi possível abrir a ajuda. Acesse marketlift.com.br/help.',
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                }
-              },
-              child: Text(
-                words(context, 'Marketplace help', 'Ajuda Marketlift'),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(words(context, 'Close', 'Fechar')),
-            ),
-          ],
+    builder: (context) => AlertDialog(
+      title: Text(words(context, 'Delivery help', 'Ajuda com entregas')),
+      content: Text(
+        words(
+          context,
+          'Contact your dispatch coordinator for pickup instructions, assignment changes, safety incidents or account help. Never share customer addresses or delivery PINs with anyone outside the delivery process. For a delivery problem, choose Report an issue on its card. In an emergency, contact local emergency services.',
+          'Fale com o responsável pela operação para instruções de coleta, alterações de entrega, segurança ou ajuda com a conta. Não compartilhe endereços ou PINs fora do processo de entrega. Para um problema, escolha Informar problema no cartão. Em uma emergência, contate os serviços locais.',
         ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            final uri = Uri.https('marketlift.com.br', '/help');
+            try {
+              final opened = await launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+              );
+              if (!opened && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      words(
+                        context,
+                        'Could not open help. Visit marketlift.com.br/help.',
+                        'Não foi possível abrir a ajuda. Acesse marketlift.com.br/help.',
+                      ),
+                    ),
+                  ),
+                );
+              }
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      words(
+                        context,
+                        'Could not open help. Visit marketlift.com.br/help.',
+                        'Não foi possível abrir a ajuda. Acesse marketlift.com.br/help.',
+                      ),
+                    ),
+                  ),
+                );
+              }
+            }
+          },
+          child: Text(words(context, 'Marketplace help', 'Ajuda Marketlift')),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(words(context, 'Close', 'Fechar')),
+        ),
+      ],
+    ),
   );
 
   @override
@@ -453,8 +450,9 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    if (!c.initialized)
+    if (!c.initialized) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     if (!c.signedIn && c.accountStatus != null) {
       return Scaffold(
         appBar: AppBar(
@@ -531,11 +529,12 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
         ),
       );
     }
-    if (!c.signedIn)
+    if (!c.signedIn) {
       return _SignIn(
         controller: c,
         error: c.error == null ? null : _error(c.error),
       );
+    }
     final disabled = c.busy || c.refreshing || !c.online || c.pending != null;
     return Scaffold(
       appBar: AppBar(
@@ -602,8 +601,9 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                                 runSpacing: 8,
                                 children: [
                                   FilledButton(
-                                    onPressed:
-                                        c.busy || c.refreshing ? null : c.retry,
+                                    onPressed: c.busy || c.refreshing
+                                        ? null
+                                        : c.retry,
                                     child: Text(
                                       words(
                                         context,
@@ -613,10 +613,9 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                                     ),
                                   ),
                                   OutlinedButton(
-                                    onPressed:
-                                        c.busy || c.refreshing
-                                            ? null
-                                            : c.reconcile,
+                                    onPressed: c.busy || c.refreshing
+                                        ? null
+                                        : c.reconcile,
                                     child: Text(
                                       words(
                                         context,
@@ -660,8 +659,8 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                           selected: !c.history,
                           onSelected:
                               c.busy || c.refreshing || c.pending != null
-                                  ? null
-                                  : (_) => c.refresh(showHistory: false),
+                              ? null
+                              : (_) => c.refresh(showHistory: false),
                         ),
                         ChoiceChip(
                           avatar: const Icon(Icons.history),
@@ -669,8 +668,8 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                           selected: c.history,
                           onSelected:
                               c.busy || c.refreshing || c.pending != null
-                                  ? null
-                                  : (_) => c.refresh(showHistory: true),
+                              ? null
+                              : (_) => c.refresh(showHistory: true),
                         ),
                       ],
                     ),
@@ -693,15 +692,15 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                             Text(
                               c.history
                                   ? words(
-                                    context,
-                                    'No delivery history',
-                                    'Sem histórico de entregas',
-                                  )
+                                      context,
+                                      'No delivery history',
+                                      'Sem histórico de entregas',
+                                    )
                                   : words(
-                                    context,
-                                    'No active assignments',
-                                    'Sem entregas ativas',
-                                  ),
+                                      context,
+                                      'No active assignments',
+                                      'Sem entregas ativas',
+                                    ),
                             ),
                             TextButton(
                               onPressed: c.busy ? null : c.refresh,
@@ -737,6 +736,45 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                                   Text(
                                     '${words(context, 'Updated', 'Atualizada')}: ${MaterialLocalizations.of(context).formatShortDate(row.changed!.toLocal())} • ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(row.changed!.toLocal()))}',
                                   ),
+                                if (!c.history &&
+                                    row.pickupAddress.isNotEmpty) ...[
+                                  const Divider(),
+                                  Text(
+                                    words(
+                                      context,
+                                      'Pickup address',
+                                      'Endereço de coleta',
+                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall,
+                                  ),
+                                  SelectableText(row.pickupAddress),
+                                  OutlinedButton.icon(
+                                    onPressed: disabled
+                                        ? null
+                                        : () => _navigate(row.pickupAddress),
+                                    icon: const Icon(Icons.directions_outlined),
+                                    label: Text(
+                                      words(
+                                        context,
+                                        'Pickup directions',
+                                        'Rota de coleta',
+                                      ),
+                                    ),
+                                  ),
+                                ] else if (!c.history &&
+                                    {
+                                      'assigned',
+                                      'accepted',
+                                    }.contains(row.state))
+                                  Text(
+                                    words(
+                                      context,
+                                      'Arrange pickup with dispatch.',
+                                      'Combine a coleta com a operação.',
+                                    ),
+                                  ),
                                 if (!c.history && row.address.isNotEmpty) ...[
                                   const Divider(),
                                   Text(
@@ -745,13 +783,15 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                                       'Delivery address',
                                       'Endereço de entrega',
                                     ),
-                                    style:
-                                        Theme.of(context).textTheme.titleSmall,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall,
                                   ),
                                   SelectableText(row.address),
                                   OutlinedButton.icon(
-                                    onPressed:
-                                        disabled ? null : () => _navigate(row),
+                                    onPressed: disabled
+                                        ? null
+                                        : () => _navigate(row.address),
                                     icon: const Icon(Icons.directions_outlined),
                                     label: Text(
                                       words(
@@ -783,44 +823,40 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                                             'complete',
                                           ].contains(a))
                                             FilledButton(
-                                              onPressed:
-                                                  disabled
-                                                      ? null
-                                                      : () => _command(row, a),
+                                              onPressed: disabled
+                                                  ? null
+                                                  : () => _command(row, a),
                                               child: Text(_action(a)),
                                             )
                                           else
                                             OutlinedButton(
-                                              onPressed:
-                                                  disabled
-                                                      ? null
-                                                      : () => _command(row, a),
+                                              onPressed: disabled
+                                                  ? null
+                                                  : () => _command(row, a),
                                               child: Text(_action(a)),
                                             ),
                                       if (row.actions.contains('location'))
                                         OutlinedButton.icon(
-                                          onPressed:
-                                              _trackedId == row.id
-                                                  ? () =>
-                                                      setState(_stopTracking)
-                                                  : disabled
-                                                  ? null
-                                                  : () => _startTracking(row),
+                                          onPressed: _trackedId == row.id
+                                              ? () => setState(_stopTracking)
+                                              : disabled
+                                              ? null
+                                              : () => _startTracking(row),
                                           icon: const Icon(
                                             Icons.location_on_outlined,
                                           ),
                                           label: Text(
                                             _trackedId == row.id
                                                 ? words(
-                                                  context,
-                                                  'Stop sharing location',
-                                                  'Parar localização',
-                                                )
+                                                    context,
+                                                    'Stop sharing location',
+                                                    'Parar localização',
+                                                  )
                                                 : words(
-                                                  context,
-                                                  'Share location',
-                                                  'Compartilhar localização',
-                                                ),
+                                                    context,
+                                                    'Share location',
+                                                    'Compartilhar localização',
+                                                  ),
                                           ),
                                         ),
                                     ],
@@ -841,8 +877,9 @@ class _CourierHomeState extends State<CourierHome> with WidgetsBindingObserver {
                       ),
                     if (c.hasMore)
                       OutlinedButton(
-                        onPressed:
-                            disabled ? null : () => c.refresh(append: true),
+                        onPressed: disabled
+                            ? null
+                            : () => c.refresh(append: true),
                         child: Text(
                           words(context, 'Load more', 'Carregar mais'),
                         ),
@@ -956,11 +993,9 @@ class _SignInState extends State<_SignIn> {
                         'E-mail ou telefone',
                       ),
                     ),
-                    validator:
-                        (value) =>
-                            value == null || value.trim().isEmpty
-                                ? words(context, 'Required', 'Obrigatório')
-                                : null,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? words(context, 'Required', 'Obrigatório')
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -974,11 +1009,9 @@ class _SignInState extends State<_SignIn> {
                       border: const OutlineInputBorder(),
                       labelText: words(context, 'Password', 'Senha'),
                     ),
-                    validator:
-                        (value) =>
-                            value == null || value.isEmpty
-                                ? words(context, 'Required', 'Obrigatório')
-                                : null,
+                    validator: (value) => value == null || value.isEmpty
+                        ? words(context, 'Required', 'Obrigatório')
+                        : null,
                     onFieldSubmitted: (_) => _submit(),
                   ),
                   const SizedBox(height: 16),
@@ -1050,10 +1083,9 @@ class _PinDialogState extends State<_PinDialog> {
         child: Text(words(context, 'Cancel', 'Cancelar')),
       ),
       FilledButton(
-        onPressed:
-            RegExp(r'^[0-9]{6}$').hasMatch(_pin.text)
-                ? () => Navigator.pop(context, _pin.text)
-                : null,
+        onPressed: RegExp(r'^[0-9]{6}$').hasMatch(_pin.text)
+            ? () => Navigator.pop(context, _pin.text)
+            : null,
         child: Text(words(context, 'Confirm delivery', 'Confirmar entrega')),
       ),
     ],
@@ -1068,32 +1100,27 @@ class _ExceptionDialog extends StatelessWidget {
       words(context, 'Select delivery issue', 'Selecione o problema'),
     ),
     children: [
-      for (final option
-          in {
-            'recipient_unavailable': words(
-              context,
-              'Recipient unavailable',
-              'Destinatário ausente',
-            ),
-            'address_problem': words(
-              context,
-              'Address problem',
-              'Problema no endereço',
-            ),
-            'refused': words(
-              context,
-              'Recipient refused',
-              'Destinatário recusou',
-            ),
-            'damaged': words(context, 'Shipment damaged', 'Pacote danificado'),
-            'vehicle_problem': words(
-              context,
-              'Vehicle problem',
-              'Problema no veículo',
-            ),
-            'safety': words(context, 'Safety issue', 'Problema de segurança'),
-            'other': words(context, 'Other', 'Outro'),
-          }.entries)
+      for (final option in {
+        'recipient_unavailable': words(
+          context,
+          'Recipient unavailable',
+          'Destinatário ausente',
+        ),
+        'address_problem': words(
+          context,
+          'Address problem',
+          'Problema no endereço',
+        ),
+        'refused': words(context, 'Recipient refused', 'Destinatário recusou'),
+        'damaged': words(context, 'Shipment damaged', 'Pacote danificado'),
+        'vehicle_problem': words(
+          context,
+          'Vehicle problem',
+          'Problema no veículo',
+        ),
+        'safety': words(context, 'Safety issue', 'Problema de segurança'),
+        'other': words(context, 'Other', 'Outro'),
+      }.entries)
         SimpleDialogOption(
           onPressed: () => Navigator.pop(context, option.key),
           child: Padding(
