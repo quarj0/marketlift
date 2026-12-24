@@ -286,7 +286,7 @@ function CategoryGrid({
             className={`group flex min-w-0 flex-col items-center gap-2 rounded-2xl p-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${!expanded && index >= 9 ? "hidden sm:flex" : ""}`}
           >
             <div className="aspect-square w-full max-w-28 overflow-hidden rounded-full border bg-card shadow-sm ring-brand-200 transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md group-hover:ring-4">
-              <CategoryArtwork category={category} iconClassName="size-9 sm:size-10" />
+              <CategoryArtwork category={category} />
             </div>
 
             <span className="line-clamp-2 text-xs font-semibold leading-4 text-ink-950 sm:text-sm sm:leading-5">

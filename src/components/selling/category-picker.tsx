@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { CategoryIcon } from "@/components/categories/category-visual";
+import { CategoryThumbnail } from "@/components/categories/category-visual";
 import { suggestCategories } from "@/lib/category-suggestions";
 import { findCategoryPath, flattenCategories } from "@/lib/category-tree";
 import { useLocale } from "@/providers/locale-provider";
@@ -23,8 +23,7 @@ function normalize(value: string) {
 }
 
 /**
- * Compact, in-form category selector. Only roots use small icons;
- * child categories are plain text, without repeated or misleading photos.
+ * Compact category selector with reviewed, category-specific photo thumbnails.
  */
 export function CategoryPicker({ categories, title = "", selectedId, selectedLabel, onSelect, categoryName }: Props) {
   const { locale } = useLocale();
@@ -157,14 +156,14 @@ export function CategoryPicker({ categories, title = "", selectedId, selectedLab
                   type="button"
                   key={category.id}
                   onClick={() => select(category)}
-                  className="flex min-h-11 w-full items-center border-b border-slate-50 px-4 py-2 text-left text-sm hover:bg-brand-50"
+                  className="flex min-h-11 w-full items-center gap-3 border-b border-slate-50 px-4 py-2 text-left text-sm hover:bg-brand-50"
                 >
-                  {parents.map((item) => categoryName(item.id, item.name)).join(" / ")}
+                  <CategoryThumbnail category={category} className="size-6" />
+                  <span className="min-w-0 flex-1">{parents.map((item) => categoryName(item.id, item.name)).join(" / ")}</span>
                 </button>
               ))
               : options.map((category) => {
                 const hasChildren = Boolean(category.subcategories?.length);
-                const root = path.length === 0;
                 return (
                   <button
                     type="button"
@@ -173,7 +172,7 @@ export function CategoryPicker({ categories, title = "", selectedId, selectedLab
                     onClick={() => select(category)}
                     className="flex min-h-11 w-full items-center gap-3 border-b border-slate-50 px-4 py-2.5 text-left text-sm hover:bg-brand-50"
                   >
-                    {root && <CategoryIcon category={category} className="size-5 shrink-0 text-brand-700" />}
+                    <CategoryThumbnail category={category} className="size-6" />
                     <span className="min-w-0 flex-1">{categoryName(category.id, category.name)}</span>
                     {hasChildren && <ChevronRight className="size-4 shrink-0 text-slate-400" aria-hidden="true" />}
                   </button>

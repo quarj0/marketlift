@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
-import { CategoryIcon } from "@/components/categories/category-visual";
+import { CategoryThumbnail } from "@/components/categories/category-visual";
 import { categoryService } from "@/services/category.service";
 import { useLocale } from "@/providers/locale-provider";
 
@@ -39,7 +39,7 @@ export function CategoryNav() {
                 href={`/category/${category.id}`}
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"
               >
-                <CategoryIcon category={category} className="size-3.5 shrink-0" />
+                <CategoryThumbnail category={category} className="size-3.5 shrink-0" />
                 {categoryName(category.id, category.name)}
                 {children.length > 0 && (
                   <ChevronDown className="size-3.5" aria-hidden="true" />
@@ -66,7 +66,7 @@ export function CategoryNav() {
                       href={`/category/${sub.id}`}
                       className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-brand-50 hover:text-brand-700"
                     >
-                      <CategoryIcon category={sub} className="size-4 shrink-0" />
+                      <CategoryThumbnail category={sub} className="size-4 shrink-0" />
                       <span>{categoryName(sub.id, sub.name)}</span>
                     </Link>
                   ))}
@@ -99,7 +99,7 @@ export function CategoryNav() {
                   className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <CategoryIcon category={category} className="size-4 shrink-0" />
+                    <CategoryThumbnail category={category} className="size-4 shrink-0" />
                     <span className="truncate">
                       {categoryName(category.id, category.name)}
                     </span>
