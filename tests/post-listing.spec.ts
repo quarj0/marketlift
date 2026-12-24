@@ -7,6 +7,8 @@ if (process.env.MARKETLIFT_POSTING_MOBILE === '1') {
 
 async function setupPosting(page: Page, goods = false) {
   await mockApi(page, true);
+  page.on('pageerror', error => console.error('Posting page error:', error.message));
+  page.on('requestfailed', request => console.error('Posting request failed:', new URL(request.url()).pathname, request.failure()?.errorText));
   const category = { id: goods ? 'other' : 'services', name: goods ? 'Other' : 'Services', active: true, schemaVersion: 1, description: '', pricing: { mode: 'optional', label: 'Price' }, condition: { enabled: false, required: false, options: [] }, fields: [], subcategories: [] };
   const submissions: Record<string, unknown>[] = [];
   await page.route('http://127.0.0.1:8123/**/locations/search/**', route => respond(route, { results: [{ countryCode: 'BR', stateCode: 'SP', state: 'São Paulo', city: 'São Paulo', district: 'Centro', latitude: -23.55, longitude: -46.63, locationToken: 'test-signed-location' }] }));
@@ -32,6 +34,7 @@ test('listing steps show Zod 4 field errors without throwing or validating futur
   });
 
   await page.goto('/selling/listings/new');
+  await expect(page.getByText(/O rascunho é salvo nesta aba|Drafts are saved in this tab/)).toBeVisible();
   await page.locator('input[name="title"]').fill('TEST two-step validation check');
   await page.getByRole('button', { name: /Selecione a categoria|Choose a category/ }).click();
   await page.locator('#marketlift-category-options').getByRole('button', { name: /Serviços|Services/ }).click();
@@ -62,6 +65,7 @@ test('listing steps show Zod 4 field errors without throwing or validating futur
 test('seller can complete and submit a service listing from the posting form', async ({ page }) => {
   const submissions = await setupPosting(page);
   await page.goto('/selling/listings/new');
+  await expect(page.getByText(/O rascunho é salvo nesta aba|Drafts are saved in this tab/)).toBeVisible();
   await page.locator('input[name="title"]').fill('TEST listing posting check');
   await page.getByRole('button', { name: /Selecione a categoria|Choose a category/ }).click();
   await page.locator('#marketlift-category-options').getByRole('button', { name: /Serviços|Services/ }).click();
@@ -105,6 +109,7 @@ for (const directStorageBlocked of [false, true]) {
       return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:3101', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,x-csrftoken' } });
     });
     await page.goto('/selling/listings/new');
+  await expect(page.getByText(/O rascunho é salvo nesta aba|Drafts are saved in this tab/)).toBeVisible();
     await page.locator('input[name="title"]').fill('TEST product posting check');
     await page.getByRole('button', { name: /Selecione a categoria|Choose a category/ }).click();
     await page.locator('#marketlift-category-options').getByRole('button', { name: /Outros|Other/ }).click();
