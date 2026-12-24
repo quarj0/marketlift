@@ -40,7 +40,7 @@ test('dynamic identifiers, raw UA, invalid IDs and malformed digests are not ret
   assert.equal(safeErrorDigest('user@example.invalid'), undefined);
 });
 
-import { captureGlobalErrorReference, classifyGlobalError, scrubGlobalErrorEvent } from '../src/lib/global-error-diagnostics.ts';
+import { captureGlobalErrorReference, classifyGlobalError, scrubGlobalErrorEvent, retryGlobalError } from '../src/lib/global-error-diagnostics.ts';
 
 test('configured capture, no client, exception, invalid ID, and missing digest preserve recovery', () => {
   const error = Object.assign(new Error('secret=private'), {digest: '12345'});
@@ -126,4 +126,24 @@ test('actual Sentry Browser SDK transport carries the displayed reference withou
   assert.equal(payload.exception.values[0].stacktrace.frames[0].filename, '/_next/static/chunks/main-a1234567.js');
   assert.equal(JSON.stringify(envelopes).includes(privateData), false);
   await Sentry.close(1000);
+});
+
+test('explicit retry reloads only failed module imports, otherwise keeps the existing reset', () => {
+  let reloads = 0;
+  let resets = 0;
+  const reload = () => { reloads++; };
+  const reset = () => { resets++; };
+  const errors = [
+    new TypeError('Failed to fetch dynamically imported module: /asset.js'),
+    new TypeError('error loading dynamically imported module: /asset.js'),
+    new TypeError('Importing a module script failed.'),
+    Object.assign(new Error('Loading chunk 123 failed'), {name: 'ChunkLoadError'}),
+  ];
+  for (const error of errors) retryGlobalError(error, reset, reload);
+  assert.equal(reloads, errors.length);
+  retryGlobalError(new Error('Network request failed'), reset, reload);
+  retryGlobalError(new Error('Hydration failed'), reset, reload);
+  retryGlobalError(new Error('Ordinary render error'), reset, reload);
+  assert.equal(resets, 3);
+  assert.equal(reloads, errors.length);
 });

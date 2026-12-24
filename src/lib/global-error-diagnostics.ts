@@ -65,7 +65,7 @@ const knownFailureKinds = new Set(['chunk_load', 'hydration', 'network', 'runtim
 
 /** Fixed categories only: never return the exception message. */
 export function classifyGlobalError(error: Error): string {
-  if (error.name === 'ChunkLoadError' || /loading chunk|failed to fetch dynamically imported module|importing a module script failed/i.test(error.message)) return 'chunk_load';
+  if (error.name === 'ChunkLoadError' || /loading chunk|failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed/i.test(error.message)) return 'chunk_load';
   if (/hydration failed|hydration mismatch|hydration error/i.test(error.message)) return 'hydration';
   if (error.name === 'NetworkError' || /failed to fetch|network request failed/i.test(error.message)) return 'network';
   return 'runtime';
@@ -131,4 +131,12 @@ export function captureGlobalErrorReference(error: Error & { digest?: string }, 
     if (id) return id;
   } catch { /* A telemetry failure must not break recovery. */ }
   return safeErrorDigest(error.digest);
+}
+
+/** A rejected module import is cached by the current document. Retrying its
+ * React render cannot fetch a healthy replacement. Reload only on an explicit
+ * user action and only for the recognized chunk failures; never auto-reload. */
+export function retryGlobalError(error: Error, reset: () => void, reload: () => void) {
+  if (classifyGlobalError(error) === 'chunk_load') reload();
+  else reset();
 }

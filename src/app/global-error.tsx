@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@sentry/nextjs";
-import { captureGlobalErrorReference, classifyGlobalError, globalErrorDiagnosticTags } from "@/lib/global-error-diagnostics";
+import { captureGlobalErrorReference, classifyGlobalError, globalErrorDiagnosticTags, retryGlobalError } from "@/lib/global-error-diagnostics";
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const captured = useRef<{ error: Error; reference?: string } | undefined>(undefined);
@@ -40,7 +40,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <h1>This page couldn’t load</h1>
           <p>Please try again. If this continues, contact support.</p>
           {reference && <p>Reference: <code>{reference}</code></p>}
-          <button type="button" onClick={() => reset()} style={{ padding: ".75rem 1rem", marginRight: "1rem" }}><span>Try again</span></button>
+          <button type="button" onClick={() => retryGlobalError(error, reset, () => window.location.reload())} style={{ padding: ".75rem 1rem", marginRight: "1rem" }}><span>Try again</span></button>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Full navigation must work even when the root router has failed. */}
           <a href="/">Home</a>
         </main>
