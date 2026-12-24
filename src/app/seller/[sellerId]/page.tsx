@@ -146,7 +146,7 @@ async function SellerProfileContent({ params }: SellerProfilePageProps) {
           {listings.length ? (
             <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-3">
               {listings.map((listing) => (
-                <ListingCard
+                <ListingCard publicTranslation
                   key={listing.id}
                   listing={listing}
                   seller={seller}

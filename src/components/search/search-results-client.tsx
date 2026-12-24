@@ -1558,7 +1558,7 @@ export function SearchResultsClient({
                     }
                   >
                     {page.items.map((listing) => (
-                      <ListingCard
+                      <ListingCard publicTranslation
                         key={listing.id}
                         listing={listing}
                         variant={view}
