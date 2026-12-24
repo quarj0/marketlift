@@ -116,6 +116,10 @@ export interface Listing {
   slug: string;
   title: string;
   description: string;
+  /** Translation metadata is meaningful only on an explicit public surface. */
+  translationPublic?: boolean;
+  translationRevision?: string;
+  translationSourceComplete?: boolean;
   price: number;
   category: string;
   condition?: ListingCondition;

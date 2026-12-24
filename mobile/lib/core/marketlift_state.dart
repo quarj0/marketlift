@@ -45,6 +45,19 @@ class MarketliftState extends ChangeNotifier {
   }
 
   final Set<String> savedIds = <String>{};
+  final Set<String> _savingIds = {};
+  int _accountGeneration = 0;
+  int get accountGeneration => _accountGeneration;
+  int _savedRevision = 0;
+
+  void _retireIdentity() {
+    _accountGeneration++;
+    _savedRevision++;
+    _disconnect();
+    savedIds.clear();
+    _savingIds.clear();
+  }
+
   final _events = StreamController<Map<String, dynamic>>.broadcast();
   Stream<Map<String, dynamic>> get events => _events.stream;
   IOWebSocketChannel? _socket;
@@ -108,6 +121,7 @@ class MarketliftState extends ChangeNotifier {
       _socket = socket;
       _subscription = socket.stream.listen(
         (value) {
+          if (!identical(_socket, socket) || !signedIn) return;
           try {
             final raw = jsonDecode(value.toString());
             if (raw is! Map) return;
@@ -126,8 +140,12 @@ class MarketliftState extends ChangeNotifier {
             if (!_events.isClosed) _events.add(event);
           } catch (_) {}
         },
-        onError: (_) => _reconnect(),
-        onDone: _reconnect,
+        onError: (_) {
+          if (identical(_socket, socket)) _reconnect();
+        },
+        onDone: () {
+          if (identical(_socket, socket)) _reconnect();
+        },
       );
     } catch (_) {
       _reconnect();
@@ -174,9 +192,15 @@ class MarketliftState extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final generation = _accountGeneration;
+    final revision = _savedRevision;
     final userId = account?.id;
     final saved = await repository.saved();
-    if (account?.id != userId) return;
+    if (generation != _accountGeneration ||
+        revision != _savedRevision ||
+        _savingIds.isNotEmpty ||
+        account?.id != userId)
+      return;
     savedIds
       ..clear()
       ..addAll(saved.map((item) => item.id));
@@ -190,6 +214,7 @@ class MarketliftState extends ChangeNotifier {
       throw MarketliftFailure('Sign-in is already in progress.');
     }
     authenticating = true;
+    api.beginSessionTransition();
     notifyListeners();
     try {
       return await action();
@@ -208,8 +233,7 @@ class MarketliftState extends ChangeNotifier {
   Future<void> signIn(String identifier, String password) =>
       _performSignIn(() async {
         final next = await repository.signIn(identifier, password);
-        _disconnect();
-        savedIds.clear();
+        _retireIdentity();
         account = next;
         notifyListeners();
         connectRealtime();
@@ -222,8 +246,7 @@ class MarketliftState extends ChangeNotifier {
 
   Future<void> verified(MarketUser value) async {
     if (account?.id != value.id) {
-      _disconnect();
-      savedIds.clear();
+      _retireIdentity();
     }
     account = value;
     notifyListeners();
@@ -237,24 +260,32 @@ class MarketliftState extends ChangeNotifier {
     if (authenticating) {
       throw MarketliftFailure('Finish or cancel sign-in before signing out.');
     }
-    _disconnect();
+    authenticating = true;
+    _retireIdentity();
+    account = null;
+    api.beginSessionTransition();
+    notifyListeners();
     try {
       await repository.signOut();
     } finally {
       // Logout must clear local identity even when the server is unreachable.
-      account = null;
-      savedIds.clear();
       try {
         await nativeGoogle.provider.signOut();
       } catch (_) {
         /* Local identity is still cleared if Google services are unavailable. */
+      } finally {
+        authenticating = false;
+        notifyListeners();
       }
-      notifyListeners();
     }
   }
 
   Future<void> toggleSave(MarketListing listing) async {
     if (!signedIn) throw MarketliftFailure('Sign in to save a listing.');
+    if (!_savingIds.add(listing.id)) return;
+    final generation = _accountGeneration;
+    final userId = account?.id;
+    _savedRevision++;
     final shouldSave = !savedIds.contains(listing.id);
     // Optimistic update; revert on network error.
     if (shouldSave) {
@@ -266,18 +297,33 @@ class MarketliftState extends ChangeNotifier {
     try {
       await repository.setSaved(listing.id, save: shouldSave);
     } catch (_) {
-      if (shouldSave) {
-        savedIds.remove(listing.id);
-      } else {
-        savedIds.add(listing.id);
+      if (generation == _accountGeneration && account?.id == userId) {
+        if (shouldSave) {
+          savedIds.remove(listing.id);
+        } else {
+          savedIds.add(listing.id);
+        }
+        notifyListeners();
       }
-      notifyListeners();
       rethrow;
+    } finally {
+      if (generation == _accountGeneration && account?.id == userId) {
+        _savingIds.remove(listing.id);
+        _savedRevision++;
+      }
     }
   }
 
   Future<void> activateSelling() async {
-    account = await repository.activateSelling();
+    if (!signedIn) throw MarketliftFailure('Sign in to activate selling.');
+    final generation = _accountGeneration;
+    final userId = account?.id;
+    final result = await repository.activateSelling();
+    if (generation != _accountGeneration ||
+        account?.id != userId ||
+        result.id != userId)
+      return;
+    account = result;
     notifyListeners();
   }
 

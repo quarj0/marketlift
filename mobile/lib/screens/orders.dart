@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
 import 'account_management.dart';
+import 'delivery_progress.dart';
 import '../core/payment_links.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 class OrdersScreen extends StatefulWidget {
@@ -146,6 +149,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       ).isNotEmpty)
                                     Text(
                                       '${state.t('Código de entrega', 'Delivery PIN')}: ${shipment['deliveryPin']}',
+                                    ),
+                                  if (order['fulfillmentMethod'] ==
+                                      'local_delivery')
+                                    DeliveryProgressPanel(
+                                      key: ValueKey(
+                                        '${state.accountGeneration}:${state.account?.id}:${order['id']}:${widget.seller}',
+                                      ),
+                                      orderId: textOf(order['id']),
+                                      seller: widget.seller,
                                     ),
                                   Wrap(
                                     spacing: 8,

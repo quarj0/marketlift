@@ -1,7 +1,6 @@
 name: Frontend checks
 
 # Only the tested release branch authored by the repository owner may run
-# a PR verification on this non-root, production-adjacent runner. Forks and
 # unrelated branches do not execute. Production secrets are not provided.
 on:
   push:
@@ -21,18 +20,19 @@ concurrency:
 
 jobs:
   verify:
-    # Only explicitly reviewed owner-authored PR branches can use this runner.
-    # Never run forked, unrelated, or non-owner PR code on the persistent VPS.
     if: >-
       github.ref == 'refs/heads/master' ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.login == 'quarj0' &&
-       (github.event.pull_request.head.ref == 'release/storefront-revert-recovery-20261109' ||
+       ((github.event.pull_request.head.ref == 'fix/mobile-posting-resilience-20261223' || github.event.pull_request.head.ref == 'fix/listing-success-reentry' || github.event.pull_request.head.ref == 'fix/compact-language-switch' || github.event.pull_request.head.ref == 'fix/global-error-correlation' || github.event.pull_request.head.ref == 'feat/public-listing-translations' || github.event.pull_request.head.ref == 'fix/listing-browser-translation' || github.event.pull_request.head.ref == 'fix/category-photo-coverage' || github.event.pull_request.head.ref == 'dev') ||
+        github.event.pull_request.head.ref == 'release/storefront-revert-recovery-20261109' ||
         github.event.pull_request.head.ref == 'fix/dependabot-glob-security' ||
         github.event.pull_request.head.ref == 'fix/persist-message-user-block-20261110' ||
-        github.event.pull_request.head.ref == 'feat/home-interest-recommendations-20261110'))
-    runs-on: [self-hosted, linux, x64, marketlift-ci]
+        github.event.pull_request.head.ref == 'feat/home-interest-recommendations-20261110' ||
+        (github.event.pull_request.number == 117 &&
+         github.event.pull_request.head.ref == 'fix/frontend-deployment-freshness')))
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       CI: "true"
@@ -43,24 +43,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Add preinstalled toolchain to Actions PATH
-        shell: bash
-        run: |
-          echo "/home/marketlift-ci/.local/node22/bin" >> "$GITHUB_PATH"
-          echo "/home/marketlift-ci/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Verify preinstalled toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(node --version | cut -d. -f1)" = "v22"
-          test "$(pnpm --version | cut -d. -f1)" = "11"
-          git --version
-          node --version
-          pnpm --version
-          test "$(id -un)" = "marketlift-ci"
-          # Connecting to a Unix socket requires write access, not read.
-          test ! -w /var/run/docker.sock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
@@ -73,6 +62,12 @@ jobs:
 
       - name: Verify homepage recommendation safeguards
         run: node --test security/home-recommendations.test.mjs
+
+      - name: Verify privacy-safe error correlation
+        run: node --test security/global-error-diagnostics.test.mjs
+
+      - name: Verify unique category photo coverage
+        run: node --test security/category-photos.test.mjs
 
       - name: Lint
         run: pnpm lint
@@ -89,3 +84,146 @@ jobs:
         # login and registration pages without starting a memory-heavy server.
         # Full browser tests remain in tests/ for a larger test environment.
         run: node --test security/google-auth-wiring.test.mjs
+
+  mobile-posting-browser:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'quarj0' && (github.event.pull_request.head.ref == 'fix/mobile-posting-resilience-20261223' || github.event.pull_request.head.ref == 'fix/listing-success-reentry' || github.event.pull_request.head.ref == 'fix/compact-language-switch' || github.event.pull_request.head.ref == 'fix/global-error-correlation' || github.event.pull_request.head.ref == 'feat/public-listing-translations' || github.event.pull_request.head.ref == 'fix/listing-browser-translation' || github.event.pull_request.head.ref == 'fix/category-photo-coverage' || github.event.pull_request.head.ref == 'dev')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      CI: "true"
+      E2E_VINEXT: "1"
+      MARKETLIFT_POSTING_MOBILE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - name: Run mocked mobile posting flows without live backend
+        run: pnpm exec playwright test tests/post-listing.spec.ts --browser=${{ matrix.browser }}
+      - name: Preserve failed browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: posting-${{ matrix.browser }}-diagnostics
+          path: test-results/
+          retention-days: 7
+
+  posting-browser:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'quarj0' &&
+      (github.event.pull_request.head.ref == 'fix/mobile-posting-resilience-20261223' || github.event.pull_request.head.ref == 'fix/listing-success-reentry' || github.event.pull_request.head.ref == 'fix/compact-language-switch' || github.event.pull_request.head.ref == 'fix/global-error-correlation' || github.event.pull_request.head.ref == 'feat/public-listing-translations' || github.event.pull_request.head.ref == 'fix/listing-browser-translation' || github.event.pull_request.head.ref == 'fix/category-photo-coverage' || github.event.pull_request.head.ref == 'dev')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: "true"
+      E2E_VINEXT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Posting browser regressions
+        run: pnpm exec playwright test tests/post-listing.spec.ts
+
+  language-switcher-browser:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'quarj0' &&
+      (github.event.pull_request.head.ref == 'fix/compact-language-switch' || github.event.pull_request.head.ref == 'feat/public-listing-translations' || github.event.pull_request.head.ref == 'fix/listing-browser-translation')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      E2E_VINEXT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run compact language switch browser regressions
+        run: pnpm exec playwright test tests/language-switcher.spec.ts
+
+  listing-translation-browser:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'quarj0' &&
+      github.event.pull_request.head.ref == 'feat/public-listing-translations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      E2E_VINEXT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run public content translation browser regressions
+        run: pnpm exec playwright test tests/listing-translation.spec.ts
+
+  category-photos-browser:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'quarj0' &&
+      github.event.pull_request.head.ref == 'fix/category-photo-coverage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      E2E_VINEXT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Verify mobile and desktop category photos and posting selector
+        run: pnpm exec playwright test tests/category-photos.spec.ts

@@ -1,25 +1,41 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
 import '../core/marketlift_state.dart';
+import '../core/category_photos.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
 import 'account_management.dart';
 
-IconData _categoryIcon(String id) => switch (id) {
-  'electronics' => Icons.devices_rounded,
-  'vehicles' => Icons.directions_car_rounded,
-  'properties' => Icons.apartment_rounded,
-  'fashion' => Icons.checkroom_rounded,
-  'home' => Icons.chair_outlined,
-  'jobs' => Icons.work_outline_rounded,
-  'services' => Icons.handyman_outlined,
-  _ => Icons.category_outlined,
-};
+class CategoryPhoto extends StatelessWidget {
+  const CategoryPhoto(this.id, {super.key});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = categoryPhotoUrl(id);
+    if (url == null) return const SizedBox(height: 58);
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: CachedNetworkImage(
+          imageUrl: url,
+          width: 58,
+          height: 58,
+          fit: categoryPhotoSources[id]!.startsWith('/')
+              ? BoxFit.cover
+              : BoxFit.contain,
+          errorWidget: (_, _, _) => const SizedBox(height: 58),
+        ),
+      ),
+    );
+  }
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -186,19 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           label: label,
                           child: Column(
                             children: [
-                              Container(
-                                width: 58,
-                                height: 58,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F0FF),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Icon(
-                                  _categoryIcon(key),
-                                  color: electric,
-                                  size: 26,
-                                ),
-                              ),
+                              CategoryPhoto(key),
                               const SizedBox(height: 7),
                               Text(
                                 label,

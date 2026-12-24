@@ -1,5 +1,7 @@
 import 'package:image_picker/image_picker.dart';
+
 import '../core/marketlift_api.dart';
+import '../core/listing_media.dart';
 import '../models/market_models.dart';
 
 const sellerFields =
@@ -16,7 +18,17 @@ class MarketliftRepository {
   String countryCode = 'BR';
   Map<String, dynamic> market = {'countryCode': 'BR', 'currency': 'BRL'};
 
-  Future<Map<String, dynamic>> capabilities() => api.get('/api/v1/market/');
+  List<Map<String, dynamic>> _categoryTree = [];
+  Map<String, dynamic> _listingMedia = {};
+
+  Future<Map<String, dynamic>> capabilities() async {
+    final response = await api.get('/api/v1/market/');
+    _listingMedia = objectOf(response['listingMedia']);
+    return response;
+  }
+
+  ListingPhotoLimits photoLimits(String category) =>
+      listingPhotoLimits(_categoryTree, category, _listingMedia);
 
   Future<List<Map<String, dynamic>>> searchLocations(
     String query, {
@@ -499,6 +511,16 @@ class MarketliftRepository {
     return objectOf(data['updateMyAccountSettings']);
   }
 
+  Future<Map<String, dynamic>> deliveryProgress(String orderId) async {
+    final response = await api.get(
+      '/api/v1/delivery/orders/${Uri.encodeComponent(orderId)}/progress/',
+    );
+    if (response['order_id'] != orderId) {
+      throw MarketliftFailure('Delivery progress is unavailable.');
+    }
+    return response;
+  }
+
   Future<List<Map<String, dynamic>>> orders({bool seller = false}) async {
     final field = seller ? 'mySellerOrders' : 'myOrders';
     final data = await api.graphql(
@@ -616,11 +638,14 @@ class MarketliftRepository {
 
   Future<List<Map<String, dynamic>>> categories() async {
     final data = await api.graphql(
-      'query MobileCategories { categories { id name active '
+      'query MobileCategories { categories { id name active minimumImages '
       'condition { enabled required options } '
-      'subcategories { id name active } } }',
+      'subcategories { id name active minimumImages '
+      'subcategories { id name active minimumImages '
+      'subcategories { id name active minimumImages } } } } }',
     );
-    return listOfObjects(data['categories']);
+    _categoryTree = listOfObjects(data['categories']);
+    return _categoryTree;
   }
 
   /// Individual category schemas include subcategory fields, pricing and
@@ -628,7 +653,7 @@ class MarketliftRepository {
   Future<Map<String, dynamic>> categoryDetails(String id) async {
     final data = await api.graphql(
       r'query MobileCategory($id: String!) { category(id: $id) { '
-      'id name active schemaVersion pricing { mode label placeholder } '
+      'id name active minimumImages schemaVersion pricing { mode label placeholder } '
       'condition { enabled required options } '
       'fields { id label type required allowCustomValue dependsOn '
       'lazyOptions placeholder helpText uiGroup unit min max step '
@@ -862,18 +887,17 @@ class MarketliftRepository {
         'Reload this listing before editing its location.',
       );
     }
-    final limit = category == 'vehicles'
-        ? 10
-        : category == 'properties'
-        ? 7
-        : 6;
+    final limits = photoLimits(category);
     if (!priceOptional && price <= 0) {
       throw MarketliftFailure('This category requires a valid price.');
     }
-    if ((photos.isNotEmpty || listingId == null) &&
-            (photos.length < 3 || photos.length > limit) ||
-        (listingId != null && photos.isEmpty && existingImageCount < 3)) {
-      throw MarketliftFailure('Choose 3 to $limit photos.');
+    final count = photos.isEmpty && listingId != null
+        ? existingImageCount
+        : photos.length;
+    if (!limits.accepts(count)) {
+      throw MarketliftFailure(
+        'Choose ${limits.minimum} to ${limits.maximum} photos.',
+      );
     }
     final ids = <String>[];
     try {

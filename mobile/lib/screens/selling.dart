@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../core/marketlift_state.dart';
+import '../core/listing_media.dart';
 import '../core/marketlift_api.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
@@ -395,14 +396,6 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           .read<MarketliftState>()
           .repository
           .categoryDetails(id);
-      if (photos.length >
-          (id == 'vehicles'
-              ? 10
-              : id == 'properties'
-              ? 7
-              : 6)) {
-        photos = [];
-      }
     });
   }
 
@@ -424,6 +417,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     return values;
   }
 
+  ListingPhotoLimits get photoLimits =>
+      context.read<MarketliftState>().repository.photoLimits(category ?? '');
+
   Future<void> selectPhotos() async {
     try {
       final selected = await ImagePicker().pickMultiImage(
@@ -431,13 +427,16 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         maxWidth: 1800,
       );
       if (!mounted || selected.isEmpty) return;
-      final limit = category == 'vehicles'
-          ? 10
-          : category == 'properties'
-          ? 7
-          : 6;
+      final limit = photoLimits.maximum;
       if (selected.length > limit) {
-        showError(context, 'Maximum $limit photos for this category.');
+        final app = context.read<MarketliftState>();
+        showError(
+          context,
+          app.t(
+            'Máximo de $limit fotos para esta categoria.',
+            'Maximum $limit photos for this category.',
+          ),
+        );
         return;
       }
       setState(() => photos = selected);
@@ -448,9 +447,25 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
 
   Future<void> publish() async {
     if (!form.currentState!.validate() || publishing) return;
-    if (category == null ||
-        (photos.isEmpty ? existingImages.length : photos.length) < 3) {
-      showError(context, 'Select a category and at least three real photos.');
+    final app = context.read<MarketliftState>();
+    final limits = photoLimits;
+    if (category == null) {
+      showError(
+        context,
+        app.t('Selecione uma categoria.', 'Select a category.'),
+      );
+      return;
+    }
+    if (!limits.accepts(
+      photos.isEmpty ? existingImages.length : photos.length,
+    )) {
+      showError(
+        context,
+        app.t(
+          'Escolha de ${limits.minimum} a ${limits.maximum} fotos.',
+          'Choose ${limits.minimum} to ${limits.maximum} photos.',
+        ),
+      );
       return;
     }
     final optionalPrice =
@@ -504,7 +519,14 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Listing submitted successfully.')),
+        SnackBar(
+          content: Text(
+            app.t(
+              'Anúncio enviado com sucesso.',
+              'Listing submitted successfully.',
+            ),
+          ),
+        ),
       );
       context.go('/listing/${item.slug}');
     } catch (error) {
@@ -528,11 +550,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
-    final limit = category == 'vehicles'
-        ? 10
-        : category == 'properties'
-        ? 7
-        : 6;
+    final limits = photoLimits;
+    final limit = limits.maximum;
+    final minimum = limits.minimum;
     final rules = objectOf(categoryDetails['condition']);
     final conditionEnabled = rules['enabled'] == true;
     final conditionRequired = rules['required'] == true;
@@ -857,8 +877,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                 ),
                 Text(
                   app.t(
-                    'Escolha de 3 a $limit fotos para publicar.',
-                    'Choose 3 to $limit photos to publish.',
+                    'Escolha de $minimum a $limit fotos para publicar.',
+                    'Choose $minimum to $limit photos to publish.',
                   ),
                   style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
                 ),

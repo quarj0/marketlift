@@ -9,7 +9,8 @@
    ========================================================= */
 
 @theme {
-  --font-sans: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --font-sans: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), Arial, sans-serif;
 
   --color-brand-50: #eef6ff;
   --color-brand-100: #dbeaff;

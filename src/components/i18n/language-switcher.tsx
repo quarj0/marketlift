@@ -54,20 +54,40 @@ export function LanguageSwitcher({
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          variant="outline"
+          variant={compact ? "ghost" : "outline"}
+          size="xs"
           aria-label={`${t("settings.language")}: ${current.nativeLabel}`}
           className={cn(
-            "h-11 shrink-0 gap-1.5 px-2.5 font-bold",
-            !compact && "px-3",
+            "shrink-0 text-xs font-semibold",
+            compact
+              ? "group size-11 gap-0 p-0 has-[svg]:px-0 hover:bg-transparent"
+              : "h-8 gap-1 px-2 has-[svg]:px-2",
             inverse &&
-              "border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white",
+              (compact
+                ? "text-white hover:text-white focus-visible:ring-white/70"
+                : "border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white focus-visible:ring-white/70"),
             className,
           )}
         >
-          <Languages className="size-4" />
-          <span>{current.shortLabel}</span>
-          {!compact && (
-            <ChevronDown className="size-3.5 opacity-60" />
+          {compact ? (
+            // Keep the 44px touch target while making the visible pill compact.
+            <span
+              className={cn(
+                "inline-flex h-8 w-10 items-center justify-center gap-0.5 rounded-md border shadow-xs",
+                inverse
+                  ? "border-white/20 bg-white/10 group-hover:bg-white/15"
+                  : "border-input bg-background group-hover:bg-accent",
+              )}
+            >
+              <span>{current.shortLabel}</span>
+              <ChevronDown className="size-3 opacity-60" aria-hidden="true" />
+            </span>
+          ) : (
+            <>
+              <Languages className="size-3.5" aria-hidden="true" />
+              <span>{current.shortLabel}</span>
+              <ChevronDown className="size-3 opacity-60" aria-hidden="true" />
+            </>
           )}
         </Button>
       </DropdownMenuTrigger>

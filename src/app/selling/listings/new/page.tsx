@@ -1,9 +1,11 @@
 'use client';
 
 import Image from 'next/image';
+import { DeploymentUpdate, useDeploymentUpdate } from '@/components/deployment-update';
+import { readListingRecovery, removeListingRecovery, saveListingRecovery } from '@/lib/listing-draft-recovery';
 import { userFacingError } from '@/lib/api-error-messages';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useAuth } from '@/providers/auth-provider';
 import { useForm, useWatch } from 'react-hook-form';
@@ -64,6 +66,12 @@ type PhotoPreview = {
   perceptualHash: string;
 };
 
+type DraftMedia = {
+  photos: Omit<PhotoPreview, 'url'>[];
+  cover: number;
+  video: File | null;
+};
+
 const MIN_PHOTO_WIDTH = 400;
 const SCREENSHOT_NAME_RE =
   /(screen[\s_-]*shot|screenshot|screencap|print[\s_-]*screen|captura[\s_-]*(de[\s_-]*)?(tela|pantalla))/i;
@@ -101,53 +109,73 @@ async function inspectPhoto(file: File) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const hash = bufferHex(digest);
 
-  const bitmap = await createImageBitmap(file);
-  const { width, height } = bitmap;
-  const canvas = document.createElement('canvas');
-  canvas.width = 9;
-  canvas.height = 8;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) {
-    bitmap.close();
-    throw new Error('Could not inspect this image.');
-  }
-
-  context.drawImage(bitmap, 0, 0, 9, 8);
-  const pixels = context.getImageData(0, 0, 9, 8).data;
-  const bits: number[] = [];
-  for (let y = 0; y < 8; y += 1) {
-    for (let x = 0; x < 8; x += 1) {
-      const leftIndex = (y * 9 + x) * 4;
-      const rightIndex = (y * 9 + x + 1) * 4;
-      const left =
-        pixels[leftIndex] * 0.299 +
-        pixels[leftIndex + 1] * 0.587 +
-        pixels[leftIndex + 2] * 0.114;
-      const right =
-        pixels[rightIndex] * 0.299 +
-        pixels[rightIndex + 1] * 0.587 +
-        pixels[rightIndex + 2] * 0.114;
-      bits.push(left > right ? 1 : 0);
+  let bitmap: ImageBitmap | undefined;
+  let image: HTMLImageElement | undefined;
+  let objectUrl: string | undefined;
+  try {
+    if (typeof createImageBitmap === 'function') {
+      try { bitmap = await createImageBitmap(file); } catch { /* Browser decoder fallback. */ }
     }
-  }
-  bitmap.close();
+    if (!bitmap) {
+      objectUrl = URL.createObjectURL(file);
+      image = new window.Image();
+      const source = image;
+      await new Promise<void>((resolve, reject) => {
+        source.onload = () => resolve();
+        source.onerror = () => reject(new Error('Could not decode image.'));
+        source.src = objectUrl!;
+      });
+    }
+    const width = bitmap?.width ?? image!.naturalWidth;
+    const height = bitmap?.height ?? image!.naturalHeight;
+    const canvas = document.createElement('canvas');
+    canvas.width = 9;
+    canvas.height = 8;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+      throw new Error('Could not inspect this image.');
+    }
 
-  let perceptualHash = '';
-  for (let index = 0; index < bits.length; index += 4) {
-    const nibble =
-      bits[index] * 8 +
-      bits[index + 1] * 4 +
-      bits[index + 2] * 2 +
-      bits[index + 3];
-    perceptualHash += nibble.toString(16);
-  }
+    context.drawImage(bitmap ?? image!, 0, 0, 9, 8);
+    const pixels = context.getImageData(0, 0, 9, 8).data;
+    const bits: number[] = [];
+    for (let y = 0; y < 8; y += 1) {
+      for (let x = 0; x < 8; x += 1) {
+        const leftIndex = (y * 9 + x) * 4;
+        const rightIndex = (y * 9 + x + 1) * 4;
+        const left =
+          pixels[leftIndex] * 0.299 +
+          pixels[leftIndex + 1] * 0.587 +
+          pixels[leftIndex + 2] * 0.114;
+        const right =
+          pixels[rightIndex] * 0.299 +
+          pixels[rightIndex + 1] * 0.587 +
+          pixels[rightIndex + 2] * 0.114;
+        bits.push(left > right ? 1 : 0);
+      }
+    }
 
-  return {
-    hash,
-    perceptualHash,
-    width,
-    height,
-  };
+    let perceptualHash = '';
+    for (let index = 0; index < bits.length; index += 4) {
+      const nibble =
+        bits[index] * 8 +
+        bits[index + 1] * 4 +
+        bits[index + 2] * 2 +
+        bits[index + 3];
+      perceptualHash += nibble.toString(16);
+    }
+
+    return {
+      hash,
+      perceptualHash,
+      width,
+      height,
+    };
+  } finally {
+    bitmap?.close();
+    if (image) image.src = '';
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
 }
 
 
@@ -228,51 +256,119 @@ export default function NewListingPage() {
     defaultValues,
   });
 
-  const draftKey = `marketlift-listing-draft:v1:${user?.id}:${market.code}`;
+  const draftUserId = user?.id;
+  const draftKey = `marketlift-listing-draft:v1:${draftUserId}:${market.code}`;
   const draftLoaded = useRef(false);
   const draftSubmitted = useRef(false);
+  const recoveryReload = useRef(false);
+  const restoredRecoveryKey = useRef<string | undefined>(undefined);
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState('');
+  const [mediaChecks, setMediaChecks] = useState(0);
+  const mediaBusy = useRef(false);
+  const submissionBusy = useRef(false);
+  const updateAvailable = useDeploymentUpdate(Boolean(user));
   const [draftNotice, setDraftNotice] = useState('');
   const [draftReady, setDraftReady] = useState(false);
   useEffect(() => {
-    if (!user || draftLoaded.current) return;
-    const timer = window.setTimeout(() => {
+    if (!draftUserId || draftLoaded.current) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
       try {
         const raw = sessionStorage.getItem(draftKey);
         if (raw) {
           const draft = JSON.parse(raw);
           if (draft.version === 1 && Date.now() - draft.savedAt < 7 * 86400000 && draft.values && typeof draft.values === 'object') {
-            // Expired location tokens and file handles must be selected again.
+            const recoveryKey = typeof draft.recoveryKey === 'string' && draft.recoveryKey.startsWith(`${draftKey}:`)
+              ? draft.recoveryKey
+              : undefined;
+            const media = recoveryKey
+              ? await readListingRecovery<DraftMedia>(recoveryKey).catch(() => undefined)
+              : undefined;
+            if (cancelled) return;
+            restoredRecoveryKey.current = recoveryKey;
+            if (media) {
+              setPhotos(media.photos.map(photo => ({ ...photo, url: URL.createObjectURL(photo.file) })));
+              setCover(Number.isInteger(draft.cover) ? draft.cover : media.cover);
+              setVideo(media.video);
+              if (media.video) setVideoPreview(URL.createObjectURL(media.video));
+            }
+            // The seller must reconfirm the location to get a fresh token.
             form.reset({ ...defaultValues, ...draft.values, locationToken: '' });
             setAttributes(draft.attributes || {});
-            setDraftNotice(locale === 'pt-BR' ? 'Rascunho restaurado. Confira os dados, selecione as fotos e confirme a localização novamente.' : 'Draft restored. Review the details, select photos and confirm the location again.');
+            setDraftNotice(media
+              ? (locale === 'pt-BR' ? 'Rascunho e mídia restaurados. Confirme a localização novamente.' : 'Draft and media restored. Confirm the location again.')
+              : locale === 'pt-BR' ? 'Rascunho restaurado. Confira os dados, selecione as fotos e confirme a localização novamente.' : 'Draft restored. Review the details, select photos and confirm the location again.');
           }
         }
       } catch { /* Malformed or unavailable storage does not prevent posting. */ }
       draftLoaded.current = true;
       setDraftReady(true);
     }, 0);
-    return () => window.clearTimeout(timer);
-  }, [draftKey, form, locale, user]);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [draftKey, form, locale, draftUserId]);
+  const saveDraft = useCallback((recoveryKey = restoredRecoveryKey.current) => {
+    sessionStorage.setItem(draftKey, JSON.stringify({
+      version: 1, savedAt: Date.now(),
+      values: { ...form.getValues(), locationToken: '' }, attributes, recoveryKey, cover,
+    }));
+  }, [draftKey, form, attributes, cover]);
   const values = useWatch({ control: form.control });
+  useEffect(() => {
+    if (!draftUserId || !draftReady || done || updating) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      let key: string | undefined;
+      try {
+        if (draftSubmitted.current || recoveryReload.current) return;
+        if (!photos.length && !video) {
+          const previous = restoredRecoveryKey.current;
+          if (previous) {
+            restoredRecoveryKey.current = undefined;
+            saveDraft();
+            void removeListingRecovery(previous).catch(() => undefined);
+          }
+          return;
+        }
+        key = await saveListingRecovery<DraftMedia>(draftKey, {
+          photos: photos.map(({ file, name, hash, perceptualHash }) => ({ file, name, hash, perceptualHash })),
+          cover,
+          video,
+        });
+        if (cancelled || draftSubmitted.current || recoveryReload.current) {
+          await removeListingRecovery(key);
+          return;
+        }
+        const previous = restoredRecoveryKey.current;
+        saveDraft(key);
+        restoredRecoveryKey.current = key;
+        if (previous && previous !== key) void removeListingRecovery(previous).catch(() => undefined);
+      } catch {
+        if (key && key !== restoredRecoveryKey.current) void removeListingRecovery(key).catch(() => undefined);
+      }
+    }, 500);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [draftUserId, draftReady, done, updating, photos, video, cover, draftKey, saveDraft]);
   useEffect(() => {
     if (!draftReady || done) return;
     const save = () => {
-      if (draftSubmitted.current) return;
+      if (draftSubmitted.current || recoveryReload.current) return;
       try {
         const current = form.getValues();
         if (current.category || current.title || current.description) {
-          sessionStorage.setItem(draftKey, JSON.stringify({ version: 1, savedAt: Date.now(), values: { ...current, locationToken: '' }, attributes }));
+          saveDraft();
         }
       } catch { /* The unload prompt still protects unsaved input. */ }
     };
     const timer = window.setTimeout(save, 400);
     const warn = (event: BeforeUnloadEvent) => {
+      if (recoveryReload.current) return;
       save();
       if (form.getValues('title') || photos.length) { event.preventDefault(); event.returnValue = ''; }
     };
     window.addEventListener('beforeunload', warn);
     return () => { window.clearTimeout(timer); save(); window.removeEventListener('beforeunload', warn); };
-  }, [draftReady, draftKey, values, attributes, done, form, photos.length]);
+  }, [draftReady, values, done, form, photos.length, video, saveDraft]);
   const selectedCategory = findCategoryPath(categories, values.category || '')?.at(-1);
   const categoryName = selectedCategory ? localizedCategoryName(selectedCategory.id, selectedCategory.name) : t('selling.new.step.details');
   const maxPhotos = maxListingPhotos(categories, values.category || '', listingMediaPolicy);
@@ -289,10 +385,51 @@ export default function NewListingPage() {
 
   const categoryConfig = categoryQuery.data ?? null;
 
+  const discardRecovery = () => {
+    if (restoredRecoveryKey.current) {
+      void removeListingRecovery(restoredRecoveryKey.current).catch(() => undefined);
+      restoredRecoveryKey.current = undefined;
+    }
+  };
+
+  const clearDraft = () => {
+    try { sessionStorage.removeItem(draftKey); } catch { /* Storage may be disabled. */ }
+    discardRecovery();
+  };
+
   const mutation = useMutation({
     mutationFn: sellingService.createListing,
-    onSuccess: () => { draftSubmitted.current = true; setDone(true); try { sessionStorage.removeItem(draftKey); } catch { /* Storage may be disabled. */ } },
+    onSuccess: () => { draftSubmitted.current = true; setDone(true); clearDraft(); },
+    onSettled: () => { submissionBusy.current = false; },
   });
+
+  const updateWithDraft = async () => {
+    setUpdating(true);
+    setUpdateError('');
+    let recoveryKey: string | undefined;
+    try {
+      if (!done) {
+        if (photos.length || video) {
+          recoveryKey = await saveListingRecovery<DraftMedia>(draftKey, {
+            photos: photos.map(({ file, name, hash, perceptualHash }) => ({ file, name, hash, perceptualHash })),
+            cover,
+            video,
+          });
+        }
+        saveDraft(recoveryKey);
+      }
+      if (recoveryKey) discardRecovery();
+      recoveryReload.current = true;
+      window.location.reload();
+    } catch {
+      recoveryReload.current = false;
+      if (recoveryKey) void removeListingRecovery(recoveryKey).catch(() => undefined);
+      setUpdating(false);
+      setUpdateError(locale === 'pt-BR'
+        ? 'Não foi possível salvar o rascunho neste navegador. Termine o anúncio antes de atualizar.'
+        : 'This browser could not save the draft. Finish the listing before updating.');
+    }
+  };
 
   const chooseCategory = (categoryId: string) => {
     form.setValue('category', categoryId, { shouldValidate: true });
@@ -315,6 +452,7 @@ export default function NewListingPage() {
   };
 
   const next = async () => {
+    if (mediaBusy.current) return;
     if (step === 1) {
       const valid = await form.trigger(['description', 'price', 'condition']);
       if (!valid || !categoryConfig) return;
@@ -364,7 +502,7 @@ export default function NewListingPage() {
     setStep(1);
   };
 
-  const addPhotos = async (files: FileList | null) => {
+  const addPhotos = async (files: File[]) => {
     if (!files) return;
 
     setPhotoError('');
@@ -432,6 +570,7 @@ export default function NewListingPage() {
       }
     }
 
+    if (accepted.length !== photos.length) discardRecovery();
     setPhotos(accepted);
     if (messages.length) setPhotoError(messages[0]);
   };
@@ -453,8 +592,26 @@ export default function NewListingPage() {
       const duration = await new Promise<number>((resolve, reject) => {
         const element = document.createElement('video');
         element.preload = 'metadata';
-        element.onloadedmetadata = () => resolve(element.duration);
-        element.onerror = () => reject(new Error('invalid video'));
+        const cleanup = () => {
+          window.clearTimeout(timeout);
+          element.onloadedmetadata = null;
+          element.onerror = null;
+          element.removeAttribute('src');
+          element.load();
+        };
+        const timeout = window.setTimeout(() => {
+          cleanup();
+          reject(new Error('video metadata timeout'));
+        }, 15000);
+        element.onloadedmetadata = () => {
+          const duration = element.duration;
+          cleanup();
+          resolve(duration);
+        };
+        element.onerror = () => {
+          cleanup();
+          reject(new Error('invalid video'));
+        };
         element.src = url;
       });
       if (requestId !== videoValidationId.current) {
@@ -467,6 +624,7 @@ export default function NewListingPage() {
         return;
       }
       if (videoPreview.startsWith('blob:')) URL.revokeObjectURL(videoPreview);
+      discardRecovery();
       setVideo(file);
       setVideoPreview(url);
     } catch {
@@ -477,6 +635,7 @@ export default function NewListingPage() {
   };
 
   const removeVideo = () => {
+    discardRecovery();
     videoValidationId.current += 1;
     if (videoPreview.startsWith('blob:')) URL.revokeObjectURL(videoPreview);
     setVideo(null);
@@ -484,7 +643,23 @@ export default function NewListingPage() {
     setVideoError('');
   };
 
+  const checkMedia = async (inspect: () => Promise<void>) => {
+    if (mediaBusy.current) return;
+    mediaBusy.current = true;
+    setMediaChecks(count => count + 1);
+    try {
+      await inspect();
+    } catch {
+      setPhotoError(locale === 'pt-BR' ? 'Não foi possível processar a mídia. Tente novamente.' : 'Could not process the media. Please try again.');
+    } finally {
+      mediaBusy.current = false;
+      setMediaChecks(count => count - 1);
+    }
+  };
+
   const removePhoto = (index: number) => {
+    if (mediaBusy.current || submissionBusy.current) return;
+    discardRecovery();
     setPhotos((current) => {
       const target = current[index];
       if (target?.url.startsWith('blob:')) URL.revokeObjectURL(target.url);
@@ -498,6 +673,7 @@ export default function NewListingPage() {
   };
 
   const resetWizard = () => {
+    if (mediaBusy.current || submissionBusy.current) return;
     draftSubmitted.current = false;
     setDraftNotice('');
     photos.forEach((photo) => {
@@ -514,11 +690,11 @@ export default function NewListingPage() {
     form.reset(defaultValues);
     setLocationOpen(false);
     setClearOpen(false);
-    try { sessionStorage.removeItem(draftKey); } catch { /* Session storage can be unavailable. */ }
+    clearDraft();
   };
 
-  const submit = form.handleSubmit((data) => {
-    if (step !== 2) return;
+  const submit = (event: React.FormEvent<HTMLFormElement>) => form.handleSubmit((data) => {
+    if (step !== 2 || mediaBusy.current || submissionBusy.current || mutation.isPending) return;
     if (photos.length < minPhotos) {
       setPhotoError(t('selling.new.validation.minimumPhotosPublish', { count: minPhotos }));
       setStep(0);
@@ -555,6 +731,7 @@ export default function NewListingPage() {
       return;
     }
 
+    submissionBusy.current = true;
     mutation.mutate({
       title: data.title,
       description: data.description,
@@ -578,12 +755,13 @@ export default function NewListingPage() {
       categorySchemaVersion: categoryConfig.schemaVersion,
       specifications: toListingSpecifications(categoryConfig, attributes),
     });
-  });
+  })(event);
 
   if (done) {
     return (
       <MarketplaceShell>
-        <main className="mx-auto max-w-2xl px-4 py-16 text-center">
+        {updateAvailable && <DeploymentUpdate onUpdate={() => window.location.reload()} />}
+        <main translate="no" className="notranslate mx-auto max-w-2xl px-4 py-16 text-center">
 
 
           <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-10">
@@ -595,7 +773,7 @@ export default function NewListingPage() {
               {t('selling.new.publishedBody')}
             </p>
             <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button asChild><Link href="/selling/listings">{t('selling.new.myListings')}</Link></Button>
+              <Button asChild><Link href="/selling/listings" onClick={resetWizard}>{t('selling.new.myListings')}</Link></Button>
               <Button variant="outline" onClick={resetWizard}>{t('selling.new.postAnother')}</Button>
             </div>
           </div>
@@ -606,9 +784,11 @@ export default function NewListingPage() {
 
   return (
     <MarketplaceShell>
-      <main className="mx-auto max-w-7xl px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
+      {updateAvailable && <DeploymentUpdate onUpdate={updateWithDraft} error={updateError}
+        disabled={!draftReady || updating || mediaChecks > 0 || mutation.isPending} />}
+      <main inert={updating || (Boolean(user) && !draftReady)} className="mx-auto max-w-7xl px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
         {draftNotice && <div role="status" className="mb-5 text-sm text-slate-600">{draftNotice}</div>}
-        {draftReady && <p className="mb-4 text-xs text-slate-600">{locale === 'pt-BR' ? 'O texto é salvo nesta aba por até 7 dias. Fotos precisam ser selecionadas novamente após recarregar.' : 'Text is saved in this tab for up to 7 days. Select photos again after reloading.'}</p>}
+        {draftReady && <p className="mb-4 text-xs text-slate-600">{locale === 'pt-BR' ? 'O rascunho é salvo nesta aba por até 7 dias, incluindo a mídia quando o navegador permite.' : 'Drafts are saved in this tab for up to 7 days, including media when browser storage permits.'}</p>}
         <div className="mb-5 sm:mb-7">
           <p className="text-sm font-bold uppercase tracking-wider text-brand-700">{t('selling.new.title')}</p>
           <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{t('selling.new.heading')}</h1>
@@ -620,9 +800,12 @@ export default function NewListingPage() {
           <div className="min-w-0 max-w-xl">
             <div className="mb-3 flex items-center justify-between gap-3">
               <span className="text-sm font-bold text-slate-900">{locale === 'pt-BR' ? 'Publicar anúncio' : 'Post an ad'}</span>
-              <button type="button" onClick={() => setClearOpen(true)} disabled={mutation.isPending} className="rounded-md px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40">{locale === 'pt-BR' ? 'Limpar' : 'Clear'}</button>
+              <button type="button" onClick={() => setClearOpen(true)} disabled={mutation.isPending || mediaChecks > 0} className="rounded-md px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40">{locale === 'pt-BR' ? 'Limpar' : 'Clear'}</button>
             </div>
-            <div className="mb-5 flex gap-2 overflow-x-auto pb-2" aria-label={t('selling.new.progress')}>
+            {/* Browser translators can replace bare text nodes with font wrappers.
+                Keep both the progress icon and its localized label in stable
+                containers, so React never inserts a sibling at a detached node. */}
+            <div translate="no" className="notranslate mb-5 flex gap-2 overflow-x-auto pb-2" aria-label={t('selling.new.progress')}>
               {steps.map((label, index) => (
                 <div
                   key={label}
@@ -635,13 +818,15 @@ export default function NewListingPage() {
                         : 'bg-slate-100 text-slate-400'
                   }`}
                 >
-                  {index < step ? <Check className="size-3.5" /> : <span>{index + 1}</span>}
-                  {label}
+                  <span className="inline-flex shrink-0 items-center">
+                    {index < step ? <Check className="size-3.5" aria-hidden="true" /> : <span>{index + 1}</span>}
+                  </span>
+                  <span>{label}</span>
                 </div>
               ))}
             </div>
 
-            <form onSubmit={submit} className="rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
+            <form translate="no" onSubmit={submit} className="notranslate rounded-2xl border bg-white p-5 shadow-sm sm:p-5">
               {step === 0 && (
                 <section>
                   <Field label={`${t('selling.new.titleLabel')} *`} error={form.formState.errors.title?.message}>
@@ -806,11 +991,12 @@ export default function NewListingPage() {
                     <label className="flex size-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-brand-200 bg-brand-50/50 text-center text-brand-700 transition hover:border-brand-500 hover:bg-brand-50 focus-within:ring-2 focus-within:ring-brand-500">
                       <input
                         type="file"
+                        disabled={mediaChecks > 0 || mutation.isPending}
                         aria-label={t('selling.new.choosePhotos')}
                         accept="image/png,image/jpeg,image/webp"
                         multiple
                         className="sr-only"
-                        onChange={(event) => { void addPhotos(event.target.files); event.target.value = ''; }}
+                        onChange={(event) => { void checkMedia(() => addPhotos(Array.from(event.target.files ?? []))); event.target.value = ''; }}
                       />
                       <Plus className="size-6" aria-hidden="true" />
                       <span className="text-xs font-semibold">{t('selling.new.choosePhotos')}</span>
@@ -859,7 +1045,7 @@ export default function NewListingPage() {
                     {!video && (
                       <label className="mt-3 flex min-h-24 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed p-4 text-sm font-semibold text-slate-600 hover:border-brand-400">
                         {locale === 'pt-BR' ? 'Adicionar vídeo' : 'Add video'}
-                        <input type="file" accept="video/mp4" className="hidden" onChange={(event) => void selectVideo(event.target.files?.[0])} />
+                        <input type="file" disabled={mediaChecks > 0 || mutation.isPending} accept="video/mp4" className="hidden" onChange={(event) => void checkMedia(() => selectVideo(event.target.files?.[0]))} />
                       </label>
                     )}
                     {videoPreview && <video src={videoPreview} controls preload="metadata" className="mt-3 max-h-72 w-full rounded-xl bg-black" />}
@@ -955,7 +1141,7 @@ export default function NewListingPage() {
                     </div>
                   )}
 
-                  <Button type="submit" className="mt-5 w-full" size="lg" loading={mutation.isPending} loadingText={t('selling.new.publishing')}>{t('selling.new.publish')}</Button>
+                  <Button type="submit" className="mt-5 w-full" size="lg" disabled={mediaChecks > 0} loading={mutation.isPending} loadingText={t('selling.new.publishing')}>{t('selling.new.publish')}</Button>
                 </section>
               )}
 
@@ -964,7 +1150,7 @@ export default function NewListingPage() {
                   <ArrowLeft className="size-4" /> {t('common.back')}
                 </Button>
                 {step < 2 && (
-                  <Button type="button" disabled={mutation.isPending || categoryQuery.isLoading || (step === 0 && !canContinue)} onClick={next}>
+                  <Button type="button" disabled={mediaChecks > 0 || mutation.isPending || categoryQuery.isLoading || (step === 0 && !canContinue)} onClick={next}>
                     {t('common.continue')} <ArrowRight className="size-4" />
                   </Button>
                 )}
@@ -980,7 +1166,7 @@ export default function NewListingPage() {
           </div>
         </div>
         <Dialog open={clearOpen} onOpenChange={setClearOpen}>
-          <DialogContent>
+          <DialogContent translate="no" className="notranslate">
             <DialogHeader>
               <DialogTitle>{locale === 'pt-BR' ? 'Limpar este anúncio?' : 'Clear this listing?'}</DialogTitle>
               <DialogDescription>{locale === 'pt-BR' ? 'Título, categoria, localização, fotos e informações preenchidas serão apagados.' : 'Your title, category, location, photos and entered details will be deleted.'}</DialogDescription>
