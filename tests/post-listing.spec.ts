@@ -434,10 +434,13 @@ test('translated DOM does not crash the second listing when the progress step ch
   await expect(page.locator(`[id=${JSON.stringify(portugueseId)}]`)).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('menu', { name: 'Idioma: Português (Brasil)' })).toBeVisible();
   const englishOption = page.getByRole('menuitemradio', { name: /EN.*English/ });
+  await expect(page.getByRole('menuitemradio', { name: /PT.*Português/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(englishOption).toHaveAttribute('aria-checked', 'false');
   if (mobile) await englishOption.tap();
   else {
-    await page.keyboard.press('Home');
-    await page.keyboard.press('Enter');
+    await englishOption.focus();
+    await expect(englishOption).toBeFocused();
+    await englishOption.press('Enter');
   }
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByText('Item and photos', { exact: true })).toBeVisible();
@@ -457,13 +460,17 @@ test('translated DOM does not crash the second listing when the progress step ch
   await expect(page.locator(`[id=${JSON.stringify(englishId)}]`)).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('menu', { name: 'Language: English' })).toBeVisible();
   const portugueseOption = page.getByRole('menuitemradio', { name: /PT.*Português/ });
+  await expect(page.getByRole('menuitemradio', { name: /EN.*English/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(portugueseOption).toHaveAttribute('aria-checked', 'false');
   if (mobile) await portugueseOption.tap();
   else {
-    await page.keyboard.press('End');
-    await page.keyboard.press('Enter');
+    await portugueseOption.focus();
+    await expect(portugueseOption).toBeFocused();
+    await portugueseOption.press('Enter');
   }
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.getByText('Item e fotos', { exact: true })).toBeVisible();
+  await expect(languageControls.getByRole('button', { name: 'Idioma: Português (Brasil)' })).toHaveAttribute('aria-expanded', 'false');
 
   const title = 'TEST second listing with DOM translation';
   await page.locator('input[name="title"]').fill(title);
