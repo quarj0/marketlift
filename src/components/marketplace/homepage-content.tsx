@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -7,6 +8,7 @@ import {
   ChevronRight,
   Flag,
   MapPin,
+  MessageCircle,
   ShieldCheck,
   ShoppingBag,
   UserCheck,
@@ -42,18 +44,18 @@ function SectionHeading({
   action: string;
 }) {
   return (
-    <div className="mb-6 flex items-end justify-between gap-4">
-      <div>
-        <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-700">
+    <div className="mb-5 flex items-end justify-between gap-4">
+      <div className="min-w-0">
+        <p className="text-xs font-bold uppercase tracking-widest text-lift-600">
           {eyebrow}
         </p>
 
-        <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
+        <h2 className="mt-1 text-balance font-display text-2xl font-extrabold tracking-tight text-ink-950 sm:text-[1.75rem]">
           {title}
         </h2>
 
         {description && (
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+          <p className="mt-1 max-w-2xl text-pretty text-sm leading-6 text-slate-600">
             {description}
           </p>
         )}
@@ -62,10 +64,10 @@ function SectionHeading({
       {href && (
         <Link
           href={href}
-          className="hidden shrink-0 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-800 sm:flex"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border bg-card px-4 py-2 text-sm font-bold text-ink-950 transition hover:border-brand-300 hover:text-brand-700"
         >
           {action}
-          <ChevronRight className="size-4" />
+          <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
       )}
     </div>
@@ -157,6 +159,100 @@ function ErrorCard({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+function PromoTile({
+  href,
+  image,
+  eyebrow,
+  title,
+  cta,
+  tone,
+}: {
+  href: string;
+  image: string;
+  eyebrow: string;
+  title: string;
+  cta: string;
+  tone: "light" | "dark";
+}) {
+  const dark = tone === "dark";
+
+  return (
+    <Link
+      href={href}
+      className={`group relative isolate flex min-h-52 flex-col justify-between overflow-hidden rounded-3xl p-6 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${dark ? "bg-ink-900 text-white" : "bg-brand-50 text-ink-950"}`}
+    >
+      <Image
+        src={image}
+        alt=""
+        fill
+        sizes="(max-width: 1024px) 50vw, 420px"
+        className="-z-20 object-cover transition duration-500 group-hover:scale-105"
+      />
+      <div
+        className={`absolute inset-0 -z-10 bg-gradient-to-r ${dark ? "from-ink-950/90 via-ink-950/50 to-transparent" : "from-white/95 via-white/70 to-transparent"}`}
+        aria-hidden="true"
+      />
+      <div className="max-w-[60%]">
+        <p className={`text-xs font-bold uppercase tracking-widest ${dark ? "text-lift-300" : "text-brand-700"}`}>
+          {eyebrow}
+        </p>
+        <h2 className="mt-2 text-balance font-display text-xl font-extrabold leading-tight sm:text-2xl">
+          {title}
+        </h2>
+      </div>
+      <span className={`inline-flex w-fit items-center gap-1 rounded-full px-4 py-2 text-sm font-bold transition ${dark ? "bg-lift-500 text-ink-950 group-hover:bg-lift-400" : "bg-ink-950 text-white group-hover:bg-ink-900"}`}>
+        {cta}
+        <ChevronRight className="size-4" aria-hidden="true" />
+      </span>
+    </Link>
+  );
+}
+
+function TrustStrip() {
+  const { locale } = useLocale();
+  const pt = locale === "pt-BR";
+  const items = [
+    {
+      Icon: BadgeCheck,
+      title: pt ? "Vendedores verificados" : "Verified sellers",
+      body: pt ? "Selo de identidade confirmada" : "Identity-checked badges",
+    },
+    {
+      Icon: MessageCircle,
+      title: pt ? "Chat seguro" : "Secure chat",
+      body: pt ? "Converse sem expor seu número" : "Talk without sharing your number",
+    },
+    {
+      Icon: MapPin,
+      title: pt ? "Ofertas perto de você" : "Deals near you",
+      body: pt ? "Filtre por cidade e bairro" : "Filter by city and district",
+    },
+    {
+      Icon: Flag,
+      title: pt ? "Moderação ativa" : "Active moderation",
+      body: pt ? "Denuncie em um clique" : "Report in one tap",
+    },
+  ];
+
+  return (
+    <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
+        {items.map(({ Icon, title, body }) => (
+          <li key={title} className="flex items-center gap-3 bg-card p-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700">
+              <Icon className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-ink-950">{title}</p>
+              <p className="truncate text-xs text-slate-500">{body}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function CategoryGrid({
   categories,
   loading,
@@ -169,47 +265,37 @@ function CategoryGrid({
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div
-            key={index}
-            className="min-h-32 animate-pulse rounded-2xl border bg-white"
-          />
+      <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+        {Array.from({ length: 8 }).map((_, index) => (
+          <div key={index} className="flex flex-col items-center gap-2">
+            <div className="aspect-square w-full max-w-28 animate-pulse rounded-full bg-slate-200" />
+            <div className="h-3 w-16 animate-pulse rounded bg-slate-200" />
+          </div>
         ))}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+    <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
       {categories?.map((category, index) => {
         return (
           <Link
             key={category.id}
             href={`/category/${category.id}`}
-            className={`group min-w-0 overflow-hidden rounded-2xl border bg-white text-center shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${!expanded && index >= 6 ? "hidden sm:block" : ""}`}
+            className={`group flex min-w-0 flex-col items-center gap-2 rounded-2xl p-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${!expanded && index >= 9 ? "hidden sm:flex" : ""}`}
           >
-            <div className="h-20 overflow-hidden transition duration-300 group-hover:scale-105 sm:h-24">
-              <CategoryArtwork category={category} iconClassName="size-11 sm:size-12" />
+            <div className="aspect-square w-full max-w-28 overflow-hidden rounded-full border bg-card shadow-sm ring-brand-200 transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md group-hover:ring-4">
+              <CategoryArtwork category={category} iconClassName="size-9 sm:size-10" />
             </div>
 
-            <div className="p-3">
-              <span className="line-clamp-2 text-sm font-bold leading-5 text-slate-800">
-                {categoryName(category.id, category.name)}
-              </span>
-              {category.subcategories?.length ? (
-                <span className="mt-1 hidden text-[10px] leading-4 text-slate-500 2xl:line-clamp-1">
-                  {category.subcategories
-                    .slice(0, 3)
-                    .map((sub) => categoryName(sub.id, sub.name))
-                    .join(" · ")}
-                </span>
-              ) : null}
-            </div>
+            <span className="line-clamp-2 text-xs font-semibold leading-4 text-ink-950 sm:text-sm sm:leading-5">
+              {categoryName(category.id, category.name)}
+            </span>
           </Link>
         );
       })}
-      {(categories?.length ?? 0) > 6 && <Button className="col-span-2 sm:hidden" variant="outline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? (locale === "pt-BR" ? "Mostrar menos" : "Show fewer") : (locale === "pt-BR" ? "Todas as categorias" : "All categories")}</Button>}
+      {(categories?.length ?? 0) > 9 && <Button className="col-span-3 sm:hidden" variant="outline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? (locale === "pt-BR" ? "Mostrar menos" : "Show fewer") : (locale === "pt-BR" ? "Todas as categorias" : "All categories")}</Button>}
     </div>
   );
 }
@@ -278,116 +364,83 @@ export function HomepageContent({
 
   return (
     <main className="flex flex-col overflow-hidden">
-      <section className="relative isolate overflow-hidden bg-ink-950 text-white">
-        <div className="absolute inset-0 -z-10 opacity-25" aria-hidden="true">
-          <div className="absolute -right-24 top-8 size-80 rounded-full bg-cyan-400 blur-3xl" />
-          <div className="absolute -left-20 bottom-0 size-72 rounded-full bg-lift-400 blur-3xl" />
-        </div>
+      <section className="bg-background pt-4 sm:pt-6">
+        <div className="mx-auto grid max-w-7xl gap-4 px-4 sm:px-6 lg:grid-cols-[1.65fr_1fr] lg:px-8">
+          <div className="relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-3xl bg-ink-950 p-5 text-white sm:p-8 lg:min-h-[460px] lg:p-10">
+            <Image
+              src="/images/home/hero-marketplace.png"
+              alt=""
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 760px"
+              className="-z-20 object-cover"
+            />
+            <div
+              className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-950 via-ink-950/75 to-ink-950/10"
+              aria-hidden="true"
+            />
 
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-8">
-          <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_.85fr]">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-sm font-bold backdrop-blur">
-                <ShoppingBag className="size-4" />
-                {t("home.localBadge")}
-              </span>
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold backdrop-blur">
+              <ShoppingBag className="size-3.5" aria-hidden="true" />
+              {t("home.localBadge")}
+            </span>
 
-              <h1 className="mt-5 max-w-4xl text-3xl font-black leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl">
-                {t("home.heroTitle")}
-              </h1>
+            <h1 className="mt-4 max-w-2xl text-balance font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+              {t("home.heroTitle")}
+            </h1>
 
-              <p className="mt-5 max-w-2xl text-base leading-7 text-brand-50 sm:text-lg">
-                {market.code === "BR"
-                  ? t("home.heroDescription")
-                  : `Explore cars, phones, homes, electronics and everyday items across ${market.countryName}—without unnecessary friction.`}
-              </p>
+            <p className="mt-3 max-w-xl text-pretty text-sm leading-6 text-slate-200 sm:text-base">
+              {market.code === "BR"
+                ? t("home.heroDescription")
+                : `Explore cars, phones, homes, electronics and everyday items across ${market.countryName}—without unnecessary friction.`}
+            </p>
 
-              <div className="mt-8 max-w-5xl">
-                <SearchBar />
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-brand-100">
-                <span className="font-semibold text-white">
-                  {t("home.popular")}
-                </span>
-
-                <Link className="hover:text-white" href="/search?q=iPhone+15">
-                  iPhone 15
-                </Link>
-
-                <Link className="hover:text-white" href="/search?q=Honda+Civic">
-                  Honda Civic
-                </Link>
-
-                <Link
-                  className="hover:text-white"
-                  href="/category/property"
-                >
-                  {t("category.properties")}
-                </Link>
-
-                <Link className="hover:text-white" href="/search?q=Samsung+S24">
-                  Samsung S24
-                </Link>
-              </div>
+            <div className="mt-6 max-w-3xl">
+              <SearchBar />
             </div>
 
-            <div className="hidden lg:block">
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-5 shadow-2xl backdrop-blur-sm">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="col-span-2 rounded-2xl bg-white p-5 text-slate-950">
-                    <p className="text-xs font-bold uppercase tracking-wider text-brand-700">
-                      {t("home.snapshot")}
-                    </p>
-
-                    <div className="mt-4 grid grid-cols-3 gap-4">
-                      <div>
-                        <p className="text-2xl font-black">
-                          {categoriesQuery.data?.length ?? 0}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {t("home.categoriesCount")}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-2xl font-black">{market.code === "BR" ? 27 : "—"}</p>
-                        <p className="text-xs text-slate-500">
-                          {locale === "pt-BR" ? "Estados e DF" : "States and DF"}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-2xl font-black">24/7</p>
-                        <p className="text-xs text-slate-500">
-                          {t("home.browsing")}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-2xl bg-ink-900/90 p-4">
-                    <ShieldCheck className="size-6 text-cyan-300" />
-                    <p className="mt-3 font-bold">
-                      {t("home.sellerVerification")}
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-slate-300">
-                      {t("home.sellerVerificationBody")}
-                    </p>
-                  </div>
-
-                  <div className="rounded-2xl bg-ink-900/90 p-4">
-                    <MapPin className="size-6 text-cyan-300" />
-                    <p className="mt-3 font-bold">{t("home.browseNearby")}</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-300">
-                      {t("home.browseNearbyBody")}
-                    </p>
-                  </div>
-                </div>
-              </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-slate-300">
+                {t("home.popular")}
+              </span>
+              {[
+                ["iPhone 15", "/search?q=iPhone+15"],
+                ["Honda Civic", "/search?q=Honda+Civic"],
+                [t("category.properties"), "/category/property"],
+                ["Samsung S24", "/search?q=Samsung+S24"],
+              ].map(([label, href]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-semibold text-white backdrop-blur transition hover:bg-white/20"
+                >
+                  {label}
+                </Link>
+              ))}
             </div>
           </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            <PromoTile
+              href="/category/electronics"
+              image="/images/home/promo-electronics.png"
+              eyebrow={locale === "pt-BR" ? "Tecnologia" : "Tech"}
+              title={locale === "pt-BR" ? "Celulares, notebooks e mais" : "Phones, laptops and more"}
+              cta={locale === "pt-BR" ? "Explorar eletrônicos" : "Shop electronics"}
+              tone="light"
+            />
+            <PromoTile
+              href="/category/vehicles"
+              image="/images/home/promo-vehicles.png"
+              eyebrow={locale === "pt-BR" ? "Veículos" : "Vehicles"}
+              title={locale === "pt-BR" ? "Encontre seu próximo carro" : "Find your next car"}
+              cta={locale === "pt-BR" ? "Ver veículos" : "Browse vehicles"}
+              tone="dark"
+            />
+          </div>
         </div>
+
+        <TrustStrip />
       </section>
 
       {Boolean(recommendationsQuery.data?.length) && (
@@ -541,14 +594,14 @@ export function HomepageContent({
         </section>
       )}
 
-      <section className="bg-ink-950 py-10 text-white lg:py-8">
+      <section className="bg-ink-950 py-12 text-white lg:py-16">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[.9fr_1.1fr] lg:px-8">
           <div className="self-center">
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-300">
+            <p className="text-xs font-bold uppercase tracking-widest text-lift-300">
               {t("home.tradeConfidence")}
             </p>
 
-            <h2 className="mt-3 max-w-xl text-3xl font-black tracking-tight sm:text-4xl">
+            <h2 className="mt-3 max-w-xl text-balance font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
               {t("home.safetyTitle")}
             </h2>
 
@@ -608,20 +661,25 @@ export function HomepageContent({
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-        <div className="relative overflow-hidden rounded-2xl border bg-white p-5 sm:p-6">
-          <div
-            className="absolute -right-14 -top-16 size-56 rounded-full bg-lift-200/70 blur-3xl"
-            aria-hidden="true"
-          />
+        <div className="grid overflow-hidden rounded-3xl bg-lift-50 lg:grid-cols-2">
+          <div className="relative min-h-64 lg:order-2 lg:min-h-full">
+            <Image
+              src="/images/home/seller-photo.png"
+              alt={locale === "pt-BR" ? "Vendedora fotografando um produto para anunciar" : "Seller photographing a product for a listing"}
+              fill
+              sizes="(max-width: 1024px) 100vw, 640px"
+              className="object-cover"
+            />
+          </div>
 
-          <div className="relative grid items-center gap-8 lg:grid-cols-[1fr_auto]">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-brand-700 shadow-sm">
-                <Zap className="size-3.5" />
+          <div className="grid items-center gap-8 p-6 sm:p-10">
+            <div className="max-w-xl">
+              <span className="inline-flex items-center gap-2 rounded-full bg-lift-500 px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink-950">
+                <Zap className="size-3.5" aria-hidden="true" />
                 {t("home.startSelling")}
               </span>
 
-              <h2 className="mt-4 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+              <h2 className="mt-4 text-balance font-display text-3xl font-extrabold tracking-tight text-ink-950 sm:text-4xl">
                 {t("home.sellTitle")}
               </h2>
 
@@ -640,31 +698,25 @@ export function HomepageContent({
                   </Link>
                 </Button>
 
-                <Button size="lg" variant="outline" asChild>
+                <Button size="lg" variant="outline" className="bg-card" asChild>
                   <Link href="/selling/start">{t("home.exploreSelling")}</Link>
                 </Button>
               </div>
-            </div>
 
-            <div className="hidden min-w-64 rounded-2xl border bg-white p-5 shadow-sm lg:block">
-              <p className="text-sm font-bold text-slate-950">
-                {t("home.sellerJourney")}
-              </p>
-
-              <div className="mt-4 space-y-4 text-sm text-slate-600">
+              <ol className="mt-8 flex flex-col gap-3 text-sm text-slate-700">
                 {[
                   ["1", t("home.journey1")],
                   ["2", t("home.journey2")],
                   ["3", t("home.journey3")],
                 ].map(([number, text]) => (
-                  <div key={number} className="flex items-center gap-3">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 font-black text-brand-700">
+                  <li key={number} className="flex items-center gap-3">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink-950 text-xs font-bold text-white">
                       {number}
                     </span>
                     {text}
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </div>
           </div>
         </div>

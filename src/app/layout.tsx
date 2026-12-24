@@ -1,6 +1,15 @@
 import { WebVitals } from "@/components/telemetry/web-vitals";
 import type { Metadata, Viewport } from "next";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  weight: ["600", "700", "800"],
+  display: "swap",
+});
 
 import "./globals.css";
 
@@ -157,7 +166,7 @@ export default function RootLayout({
       lang="pt-BR"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className="font-sans"
+      className={`${inter.variable} ${jakarta.variable} bg-background font-sans antialiased`}
     >
       <body>
         <WebVitals />
