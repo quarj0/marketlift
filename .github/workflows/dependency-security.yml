@@ -90,6 +90,10 @@ jobs:
         run: pnpm lint
       - name: Typecheck with upgraded tooling
         run: pnpm typecheck
+      - name: Verify upgraded component tooling and storefront bundle
+        run: |
+          pnpm exec shadcn --version
+          pnpm run build:vinext
       - name: Audit generated dependency tree
         if: always()
         run: pnpm audit --audit-level moderate
