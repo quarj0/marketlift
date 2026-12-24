@@ -24,6 +24,7 @@ async function setupPosting(page: Page, goods = false) {
     }
     if (body.query.includes('query Category(')) return respond(route, { data: { category } });
     if (body.query.includes('query Categories')) return respond(route, { data: { categories: [category] } });
+    if (body.query.includes('query MyListings')) return respond(route, { data: { myListings: [] } });
     return route.fallback();
   });
   return submissions;
@@ -195,3 +196,66 @@ for (const directStorageBlocked of [false, true]) {
     expect(proxied).toBe(3);
   });
 }
+
+async function publishServiceListing(page: Page, title: string) {
+  await expect(page.getByText(/O rascunho é salvo nesta aba|Drafts are saved in this tab/)).toBeVisible();
+  await page.locator('input[name="title"]').fill(title);
+  await page.getByRole('button', { name: /Selecione a categoria|Choose a category/ }).click();
+  await page.locator('#marketlift-category-options').getByRole('button', { name: /Serviços|Services/ }).click();
+  await page.getByRole('button', { name: /Selecionar localização|Select location/ }).click();
+  const location = page.locator('#marketlift-post-location-fields');
+  await location.getByLabel(/Estado|State/, { exact: true }).selectOption('SP');
+  await location.getByLabel(/Cidade|City/, { exact: true }).fill('São Paulo');
+  await location.getByLabel(/Bairro|District|Neighborhood/, { exact: true }).fill('Centro');
+  const next = page.getByRole('button', { name: /Continuar|Continue/, exact: true });
+  await next.click();
+  await page.locator('textarea[name="description"]').fill('TEST ONLY: repeated posting through the same authenticated browser.');
+  await next.click();
+  await page.getByRole('button', { name: /Publicar anúncio|Publish listing|Post ad/ }).click();
+  await expect(page.getByRole('heading', { name: /publicado|published/i })).toBeVisible();
+}
+
+test('reopens a fresh listing form through My listings after a successful publish', async ({ page }) => {
+  const submissions = await setupPosting(page);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/selling/listings/new');
+  await publishServiceListing(page, 'TEST first listing');
+  await expect.poll(() => submissions.length).toBe(1);
+
+  await page.locator('main').getByRole('link', { name: /Meus anúncios|My listings/i }).click();
+  await expect(page).toHaveURL(/selling\/listings$/);
+  await page.locator('main').getByRole('link', { name: /Adicionar anúncio|Add listing/i }).first().click();
+  await expect(page).toHaveURL(/selling\/listings\/new$/);
+  await expect(page.locator('input[name="title"]')).toHaveValue('');
+  await publishServiceListing(page, 'TEST second listing');
+  expect(submissions.map(item => item.title)).toEqual(['TEST first listing', 'TEST second listing']);
+  expect(errors).toEqual([]);
+});
+
+test('browser history after publish preserves an unrelated new unpublished draft', async ({ page }) => {
+  const submissions = await setupPosting(page);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/selling/listings/new');
+  await publishServiceListing(page, 'TEST completed listing');
+  await page.locator('main').getByRole('link', { name: /Meus anúncios|My listings/i }).click();
+  await expect(page).toHaveURL(/selling\/listings$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/selling\/listings\/new$/);
+  await expect(page.locator('input[name="title"]')).toHaveValue('');
+
+  const title = 'TEST retained unpublished draft';
+  await page.locator('input[name="title"]').fill(title);
+  await expect.poll(() => page.evaluate((value) => Object.keys(sessionStorage).some(key =>
+    key.startsWith('marketlift-listing-draft:v1:') &&
+    JSON.parse(sessionStorage.getItem(key) || '{}').values?.title === value
+  ), title)).toBe(true);
+  await page.goForward();
+  await expect(page).toHaveURL(/selling\/listings$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/selling\/listings\/new$/);
+  await expect(page.locator('input[name="title"]')).toHaveValue(title);
+  expect(submissions).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
