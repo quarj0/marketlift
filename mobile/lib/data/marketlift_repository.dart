@@ -386,9 +386,9 @@ class MarketliftRepository {
       },
     );
     return SearchPage(
-      items: listOfObjects(data['results'] ?? data['items'])
-          .map((row) => MarketListing.fromJson(row, publicSearch: true))
-          .toList(),
+      items: listOfObjects(
+        data['results'] ?? data['items'],
+      ).map((row) => MarketListing.fromJson(row, publicSearch: true)).toList(),
       cursor: data['nextCursor'] == null ? null : textOf(data['nextCursor']),
     );
   }
@@ -407,9 +407,9 @@ class MarketliftRepository {
       'query MobileRecent { recentListings(limit: 16, countryCode: "$countryCode") '
       '{ $listingFields } }',
     );
-    return listOfObjects(data['recentListings'])
-        .map(MarketListing.fromJson)
-        .toList();
+    return listOfObjects(
+      data['recentListings'],
+    ).map(MarketListing.fromJson).toList();
   }
 
   Future<List<MarketListing>> featured() async {
@@ -417,9 +417,9 @@ class MarketliftRepository {
       'query MobileFeatured { featuredListings(limit: 8, countryCode: "$countryCode") '
       '{ $listingFields } }',
     );
-    return listOfObjects(data['featuredListings'])
-        .map(MarketListing.fromJson)
-        .toList();
+    return listOfObjects(
+      data['featuredListings'],
+    ).map(MarketListing.fromJson).toList();
   }
 
   Future<void> recordView(String id) async {
@@ -437,9 +437,9 @@ class MarketliftRepository {
     final data = await api.graphql(
       'query MobileSaved { mySavedListings { $listingFields } }',
     );
-    return listOfObjects(data['mySavedListings'])
-        .map(MarketListing.fromJson)
-        .toList();
+    return listOfObjects(
+      data['mySavedListings'],
+    ).map(MarketListing.fromJson).toList();
   }
 
   Future<void> setSaved(String id, {required bool save}) async {
@@ -452,9 +452,9 @@ class MarketliftRepository {
 
   Future<List<MarketConversation>> conversations() async {
     final data = await api.get('/api/v1/messaging/conversations/');
-    return listOfObjects(data['results'])
-        .map(MarketConversation.fromJson)
-        .toList();
+    return listOfObjects(
+      data['results'],
+    ).map(MarketConversation.fromJson).toList();
   }
 
   Future<MarketConversation> startConversation(String listingId) async {
@@ -504,9 +504,9 @@ class MarketliftRepository {
       'query MobileNotifications { notifications(limit: 100) '
       '{ id type title body createdAt read href data } }',
     );
-    return listOfObjects(data['notifications'])
-        .map(MarketNotification.fromJson)
-        .toList();
+    return listOfObjects(
+      data['notifications'],
+    ).map(MarketNotification.fromJson).toList();
   }
 
   Future<void> readNotification(String id) async {
@@ -643,9 +643,9 @@ class MarketliftRepository {
     final data = await api.graphql(
       'query MobileMine { myListings { $listingFields } }',
     );
-    return listOfObjects(data['myListings'])
-        .map(MarketListing.fromJson)
-        .toList();
+    return listOfObjects(
+      data['myListings'],
+    ).map(MarketListing.fromJson).toList();
   }
 
   Future<void> listingStatus(String id, String action) async {
@@ -875,10 +875,12 @@ class MarketliftRepository {
         textOf(target['url']),
         bytes,
         method: textOf(target['method'], 'PUT'),
-        headers: objectOf(target['headers'])
-            .map((k, v) => MapEntry(k, textOf(v))),
-        fields: objectOf(target['fields'])
-            .map((k, v) => MapEntry(k, textOf(v))),
+        headers: objectOf(
+          target['headers'],
+        ).map((k, v) => MapEntry(k, textOf(v))),
+        fields: objectOf(
+          target['fields'],
+        ).map((k, v) => MapEntry(k, textOf(v))),
         contentType: mime,
       );
       await api.post('/api/v1/uploads/$id/complete/', {});
