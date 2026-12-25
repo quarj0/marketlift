@@ -5,10 +5,18 @@ allowBuilds:
   unrs-resolver: false
   workerd: true
 overrides:
-  '@sentry/bundler-plugins>glob': 14.0.4
+  '@sentry/bundler-plugins>glob': 14.0.6
   ip-address: '10.7.4'
   fflate: '0.7.5'
-  vite: '8.3.3'
+  vite: '8.3.7'
+  'zod@>=4.0.0 <4.6.6': '4.6.7'
+  'undici@>=7.0.0 <7.30.1': '7.30.1'
+  'minimatch@>=11.0.0 <11.0.8': '11.0.8'
+  '@typescript-eslint/typescript-estree>minimatch': '11.0.8'
+  '@ts-morph/common>minimatch': '11.0.8'
+  'ws@>=8.0.0 <8.23.0': '8.23.0'
+  'semver@>=6.0.0 <6.3.2': '6.3.2'
+  'semver@>=7.0.0 <7.8.6': '7.8.6'
   '@types/react': 19.2.18
   '@types/react-dom': 19.2.4
   braces: link:./vendor/braces

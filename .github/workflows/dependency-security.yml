@@ -1,0 +1,99 @@
+name: Dependency security audit
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - vendor/braces/**
+      - security/**
+      - .github/workflows/dependency-security.yml
+  push:
+    branches: [master]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketlift-dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - name: Install the exact locked tree without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify existing patched dependency safeguards
+        run: pnpm run test:dependency-security
+      - name: Audit all resolved dependencies
+        run: pnpm audit --audit-level moderate
+
+  # Temporary review-only lockfile regeneration. Never writes to GitHub or
+  # bypasses the frozen-lockfile audit above. Remove after reviewing the output.
+  prepare-lockfile:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'security/current-dependency-audit-20261223'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - name: Inspect available upstream fixes for Zod 3 CLI consumers
+        run: |
+          pnpm view shadcn@latest version dependencies --json
+          pnpm view zod-to-json-schema@latest version peerDependencies --json
+          pnpm view @modelcontextprotocol/sdk@latest version dependencies peerDependencies --json
+      - name: Regenerate lockfile for review without lifecycle scripts
+        run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+      - name: Emit reviewable lockfile patch and digest
+        run: |
+          echo LOCKFILE_PATCH_BEGIN
+          git diff --no-color --no-ext-diff -- pnpm-lock.yaml
+          echo LOCKFILE_PATCH_END
+          sha256sum pnpm-lock.yaml
+      - name: Preserve generated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-lockfile-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install generated locked tree
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify patched dependency safeguards
+        run: pnpm run test:dependency-security
+      - name: Lint with upgraded tooling
+        run: pnpm lint
+      - name: Typecheck with upgraded tooling
+        run: pnpm typecheck
+      - name: Verify upgraded component tooling and storefront bundle
+        run: |
+          pnpm exec shadcn --version
+          pnpm run build:vinext
+      - name: Audit generated dependency tree
+        if: always()
+        run: pnpm audit --audit-level moderate
