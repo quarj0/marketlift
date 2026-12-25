@@ -259,3 +259,10 @@ jobs:
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - name: Verify authoritative plan limits and paginated storefronts
         run: pnpm exec playwright test tests/seller-plan-limits.spec.ts tests/subscriptions.spec.ts --browser=${{ matrix.browser }}
+      - name: Preserve failed browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seller-plan-${{ matrix.browser }}-diagnostics
+          path: test-results/
+          retention-days: 7

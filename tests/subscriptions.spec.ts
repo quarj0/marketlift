@@ -1,8 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { categories, market, mockApi, respond, user } from './fixtures';
 
-const free = { id: 'free', name: 'Free', countryCode: 'BR', currency: 'BRL', monthlyPrice: 0, yearlyPrice: 0, listingLimit: 5, promotionCredits: 0, features: [], visibilityWeight: 1, active: true };
-const pro = { ...free, id: 'pro', name: 'Pro', monthlyPrice: 89.9, yearlyPrice: 899, listingLimit: 100, promotionCredits: 4 };
+// Route-based synthetic API responses must bypass the production service worker.
+test.use({ serviceWorkers: 'block' });
+
+const free = { id: 'free', name: 'Free', countryCode: 'BR', currency: 'BRL', monthlyPrice: 0, yearlyPrice: 0, listingLimit: 15, promotionCredits: 0, features: [], visibilityWeight: 1, active: true };
+const pro = { ...free, id: 'pro', name: 'Pro', monthlyPrice: 89.9, yearlyPrice: 899, listingLimit: 200, promotionCredits: 4 };
 
 async function setup(page: Page, subscribed = false) {
   await mockApi(page, true);
@@ -13,6 +16,7 @@ async function setup(page: Page, subscribed = false) {
   await page.route('http://127.0.0.1:8123/api/v1/market/', (route) => respond(route, { active: enabled, enabledMarkets: [enabled], payments: { enabled: true, provider: 'stripe', methods: ['card'] }, identityVerification: { enabled: false } }));
   await page.route('http://127.0.0.1:8123/api/v1/auth/session/', (route) => respond(route, { authenticated: true, user: { ...user, countryCode: 'BR' } }));
   await page.route('http://127.0.0.1:8123/graphql/**', (route) => {
+    if (route.request().method() === 'OPTIONS') return respond(route, {});
     const body = route.request().postDataJSON() as { query: string; variables: { autoRenewConsent?: boolean; billingCycle?: string } };
     const q = body.query;
     if (q.includes('query SellerPlans')) return respond(route, { data: { sellerPlans: [free, pro] } });

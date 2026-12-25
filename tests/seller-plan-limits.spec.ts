@@ -1,6 +1,9 @@
 import { createServer, type Server } from "node:http";
 import { expect, test, type Page } from "@playwright/test";
-import { categories, listing, mockApi, respond, user } from "./fixtures";
+import { categories, listing, market, user } from "./fixtures";
+
+// Keep synthetic requests outside production service-worker caching.
+test.use({ serviceWorkers: "block" });
 
 const sellerId = "33333333-3333-4333-8333-333333333333";
 const free = { id: "free", name: "Free", countryCode: "BR", currency: "BRL", monthlyPrice: 0, yearlyPrice: 0, listingLimit: 15, promotionCredits: 0, features: ["5 active listings", "Standard visibility"], visibilityWeight: 1, active: true };
@@ -32,19 +35,60 @@ function pageResponse(query: string, variables: Record<string, unknown>) {
   return { data: { categories, mySavedListingIds: [], unreadMessageCount: 0, unreadNotificationCount: 0 } };
 }
 
-// The seller profile is server-rendered, so fulfil only its anonymous
-// server-side requests via a local synthetic HTTP fixture (not a live API).
+// Real loopback HTTP instead of interception: WebKit can stall a concurrent
+// fulfilled GraphQL request, and the seller's first page is server-rendered.
+// Each test resets the fixture state before navigation; no live API is used.
 let fixture: Server;
+let locale: "en" | "pt-BR" = "en";
+let scenario: { canSell?: boolean; limits?: typeof plans } = {};
+function graphResponse(query: string, variables: Record<string, unknown>) {
+  if (query.includes("query SellerPlans")) return { data: { sellerPlans: scenario.limits ?? plans } };
+  if (query.includes("query MySubscription")) return { data: { mySubscription: null, mySellerPlan: free } };
+  if (query.includes("query MyPayments")) return { data: { myPayments: [] } };
+  if (query.includes("myAccountSettings")) return { data: { myAccountSettings: { language: locale } } };
+  if (query.includes("query SellingDashboard")) return { data: {
+    mySellingDashboard: { active: 13, drafts: 4, underReview: 1, views: 0, messages: 0,
+      plan: { code: "free", name: "Free", limit: 15, used: 14 }, recentListings: [] }, myListings: [],
+  } };
+  return pageResponse(query, variables);
+}
+
 test.beforeAll(async () => {
-  fixture = createServer((req, res) => {
-    const url = new URL(req.url ?? "/", "http://127.0.0.1:8123");
-    const body = url.pathname === "/graphql/"
-      ? pageResponse(url.searchParams.get("query") ?? "", JSON.parse(url.searchParams.get("variables") ?? "{}"))
-      : {};
-    res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify(body));
+  fixture = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1:8123");
+      const origin = req.headers.origin;
+      if (origin && /^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Access-Control-Allow-Credentials", "true");
+        res.setHeader("Access-Control-Allow-Headers", "content-type,x-csrftoken");
+        res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+      }
+      if (req.method === "OPTIONS") { res.writeHead(204).end(); return; }
+      let body: unknown = {};
+      if (url.pathname === "/graphql/") {
+        if (req.method === "POST") {
+          const chunks: Buffer[] = [];
+          for await (const chunk of req) chunks.push(Buffer.from(chunk));
+          const request = JSON.parse(Buffer.concat(chunks).toString());
+          body = graphResponse(request.query ?? "", request.variables ?? {});
+        } else body = graphResponse(url.searchParams.get("query") ?? "", JSON.parse(url.searchParams.get("variables") ?? "{}"));
+      } else if (url.pathname.includes("/session/")) {
+        body = { authenticated: true, user: { ...user, countryCode: "BR", sellerProfile: scenario.canSell === false ? null : user.sellerProfile } };
+      } else if (url.pathname.includes("/csrf/")) body = { csrfToken: "test" };
+      else if (url.pathname.includes("/market/")) body = { active: market, enabledMarkets: [market], payments: { enabled: false }, identityVerification: { enabled: false } };
+      else if (url.pathname.includes("/locations/")) body = [];
+      else if (url.pathname.includes("/search/")) body = { results: [], totalCount: 0, nextCursor: null };
+      res.setHeader("Content-Type", "application/json");
+      res.setHeader("Cache-Control", "no-store");
+      const payload = JSON.stringify(body);
+      res.setHeader("Content-Length", Buffer.byteLength(payload));
+      res.setHeader("Connection", "close");
+      res.end(payload);
+    } catch { res.writeHead(400).end(); }
   });
   await new Promise<void>((resolve, reject) => {
+    fixture.on("upgrade", (_req, socket) => socket.destroy());
     fixture.once("error", reject);
     fixture.listen(8123, "127.0.0.1", resolve);
   });
@@ -54,27 +98,10 @@ test.afterAll(async () => {
   await new Promise<void>((resolve) => fixture?.close(() => resolve()) ?? resolve());
 });
 
-async function sellerMock(page: Page, locale: "en" | "pt-BR", options: { canSell?: boolean; limits?: typeof plans } = {}) {
-  await page.addInitScript((lang) => window.localStorage.setItem("marketlift-locale", lang), locale);
-  await mockApi(page, true);
-  await page.route("http://127.0.0.1:8123/api/v1/auth/session/", (route) => respond(route, {
-    authenticated: true, user: { ...user, countryCode: "BR", sellerProfile: options.canSell === false ? null : user.sellerProfile },
-  }));
-  await page.route("http://127.0.0.1:8123/graphql/**", async (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    const body = route.request().postDataJSON();
-    const query = body.query as string;
-    if (query.includes("query SellerPlans")) return respond(route, { data: { sellerPlans: options.limits ?? plans } });
-    if (query.includes("query MySubscription")) return respond(route, { data: { mySubscription: null, mySellerPlan: free } });
-    if (query.includes("query MyPayments")) return respond(route, { data: { myPayments: [] } });
-    if (query.includes("myAccountSettings")) return respond(route, { data: { myAccountSettings: { language: locale } } });
-    if (query.includes("query SellingDashboard")) return respond(route, { data: {
-      mySellingDashboard: { active: 13, drafts: 4, underReview: 1, views: 0, messages: 0,
-        plan: { code: "free", name: "Free", limit: 15, used: 14 }, recentListings: [] }, myListings: [],
-    } });
-    if (query.includes("SellerProfile")) return respond(route, pageResponse(query, body.variables ?? {}));
-    return route.fallback();
-  });
+async function sellerMock(page: Page, lang: "en" | "pt-BR", options: { canSell?: boolean; limits?: typeof plans } = {}) {
+  locale = lang;
+  scenario = options;
+  await page.addInitScript((value) => window.localStorage.setItem("marketlift-locale", value), lang);
 }
 
 for (const [lang, width] of [["en", 1363], ["pt-BR", 390]] as const) {
