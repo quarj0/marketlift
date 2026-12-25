@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import '../core/marketlift_state.dart';
+import '../data/marketlift_repository.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
 import 'account_management.dart';
@@ -132,15 +134,122 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
               for (final review in listOfObjects(data['sellerReviews']))
                 ReviewCard(review: review),
               SectionHeading(app.t('Anúncios', 'Listings')),
-              for (final raw in listOfObjects(data['listings']))
-                ListTile(
-                  title: Text(textOf(raw['title'])),
-                  subtitle: Text(money(raw['price'])),
-                  onTap: () => context.push('/listing/${raw['slug']}'),
-                ),
+              _SellerListingsPage(
+                key: ValueKey(widget.id),
+                sellerId: widget.id,
+                initialListings: listOfObjects(data['listings']),
+              ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Public storefront pagination. Only 24 listings are rendered at once,
+/// while the server's one-row lookahead drives next-page eligibility.
+class _SellerListingsPage extends StatefulWidget {
+  const _SellerListingsPage({
+    required this.sellerId,
+    required this.initialListings,
+    super.key,
+  });
+  final String sellerId;
+  final List<Map<String, dynamic>> initialListings;
+
+  @override
+  State<_SellerListingsPage> createState() => _SellerListingsPageState();
+}
+
+class _SellerListingsPageState extends State<_SellerListingsPage> {
+  int offset = 0;
+  Future<List<Map<String, dynamic>>>? future;
+
+  void load(int nextOffset) {
+    final repo = context.read<MarketliftState>().repository;
+    setState(() {
+      offset = nextOffset;
+      future = repo.publicSellerListings(widget.sellerId, offset: offset);
+    });
+  }
+
+  Widget content(
+    BuildContext context,
+    List<Map<String, dynamic>> rows, {
+    required bool loading,
+    required bool failed,
+  }) {
+    final app = context.watch<MarketliftState>();
+    return Column(
+      children: [
+        if (loading)
+          const Padding(
+            padding: EdgeInsets.all(20),
+            child: CircularProgressIndicator.adaptive(),
+          )
+        else if (failed)
+          TextButton(
+            onPressed: () => load(offset),
+            child: Text(app.t('Tentar novamente', 'Try again')),
+          )
+        else if (rows.isEmpty)
+          Text(app.t('Nenhum anúncio disponível', 'No listings available'))
+        else
+          for (final raw in rows.take(sellerListingPageSize))
+            ListTile(
+              title: Text(textOf(raw['title'])),
+              subtitle: Text(money(raw['price'])),
+              onTap: () => context.push('/listing/${raw['slug']}'),
+            ),
+        if (offset > 0 || rows.length > sellerListingPageSize)
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              TextButton(
+                onPressed: offset > 0 && !loading
+                    ? () => load(offset - sellerListingPageSize)
+                    : null,
+                child: Text(app.t('Anúncios anteriores', 'Previous listings')),
+              ),
+              Text(
+                app.t(
+                  'Página ${offset ~/ sellerListingPageSize + 1}',
+                  'Page ${offset ~/ sellerListingPageSize + 1}',
+                ),
+              ),
+              TextButton(
+                onPressed:
+                    !loading && !failed && rows.length > sellerListingPageSize
+                    ? () => load(offset + sellerListingPageSize)
+                    : null,
+                child: Text(app.t('Próximos anúncios', 'Next listings')),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = future;
+    if (pending == null) {
+      return content(
+        context,
+        widget.initialListings,
+        loading: false,
+        failed: false,
+      );
+    }
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: pending,
+      builder: (context, snapshot) => content(
+        context,
+        snapshot.data ?? [],
+        loading: snapshot.connectionState != ConnectionState.done,
+        failed: snapshot.hasError,
       ),
     );
   }

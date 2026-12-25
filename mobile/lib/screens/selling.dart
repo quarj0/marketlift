@@ -111,8 +111,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     future ??= app.repository.myListings();
     return RefreshIndicator(
       onRefresh: () async {
-        setState(() => future = app.repository.myListings());
-        await future;
+        final next = app.repository.myListings();
+        setState(() {
+          future = next;
+        });
+        await next;
       },
       child: ListView(
         padding: const EdgeInsets.all(16),
@@ -149,7 +152,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           ),
           SectionHeading(app.t('Meus anúncios', 'My listings')),
           FilledButton.icon(
-            onPressed: () => context.push('/sell/create'),
+            onPressed: () async {
+              final accountId = app.account?.id;
+              await context.push('/sell/create');
+              if (mounted && app.account?.id == accountId) {
+                setState(() {
+                  future = app.repository.myListings();
+                });
+              }
+            },
             icon: const Icon(Icons.add),
             label: Text(app.t('Publicar anúncio', 'Post a listing')),
           ),
@@ -221,14 +232,17 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                     children: [
                                       TextButton(
                                         onPressed: () async {
+                                          final accountId = app.account?.id;
                                           await context.push(
                                             '/sell/edit/${item.id}',
                                           );
-                                          if (mounted)
-                                            setState(
-                                              () => future = app.repository
-                                                  .myListings(),
-                                            );
+                                          if (mounted &&
+                                              app.account?.id == accountId) {
+                                            setState(() {
+                                              future = app.repository
+                                                  .myListings();
+                                            });
+                                          }
                                         },
                                         child: Text(app.t('Editar', 'Edit')),
                                       ),
@@ -269,9 +283,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
 
   Future<void> change(MarketListing item, String action) async {
     try {
-      final repo = context.read<MarketliftState>().repository;
+      final app = context.read<MarketliftState>();
+      final accountId = app.account?.id;
+      final repo = app.repository;
       await repo.listingStatus(item.id, action);
-      if (mounted) setState(() => future = repo.myListings());
+      if (mounted && app.account?.id == accountId) {
+        setState(() {
+          future = repo.myListings();
+        });
+      }
     } catch (error) {
       if (mounted) showError(context, error);
     }
