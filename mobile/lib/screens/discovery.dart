@@ -1,24 +1,41 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
 import '../core/marketlift_state.dart';
+import '../core/category_photos.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
+import 'account_management.dart';
 
-IconData _categoryIcon(String id) => switch (id) {
-  'electronics' => Icons.devices_rounded,
-  'vehicles' => Icons.directions_car_rounded,
-  'properties' => Icons.apartment_rounded,
-  'fashion' => Icons.checkroom_rounded,
-  'home' => Icons.chair_outlined,
-  'jobs' => Icons.work_outline_rounded,
-  'services' => Icons.handyman_outlined,
-  _ => Icons.category_outlined,
-};
+class CategoryPhoto extends StatelessWidget {
+  const CategoryPhoto(this.id, {super.key});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = categoryPhotoUrl(id);
+    if (url == null) return const SizedBox(height: 58);
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: CachedNetworkImage(
+          imageUrl: url,
+          width: 58,
+          height: 58,
+          fit: categoryPhotoSources[id]!.startsWith('/')
+              ? BoxFit.cover
+              : BoxFit.contain,
+          errorWidget: (_, _, _) => const SizedBox(height: 58),
+        ),
+      ),
+    );
+  }
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -122,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         app.t(
                           'Encontre ótimos negócios em todo o Brasil.',
-                          'Discover great deals across Brazil.',
+                          'Discover great deals near you.',
                         ),
                         style: const TextStyle(
                           color: Color(0xFFD4DFF2),
@@ -185,19 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           label: label,
                           child: Column(
                             children: [
-                              Container(
-                                width: 58,
-                                height: 58,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F0FF),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Icon(
-                                  _categoryIcon(key),
-                                  color: electric,
-                                  size: 26,
-                                ),
-                              ),
+                              CategoryPhoto(key),
                               const SizedBox(height: 7),
                               Text(
                                 label,
@@ -229,7 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
             future: _featured!,
             builder: (context, listings) => listings.isEmpty
                 ? const SizedBox.shrink()
-                : ListingGrid(listings),
+                : ListingGrid(listings, publicTranslation: true),
           ),
           const SizedBox(height: 25),
           SectionHeading(
@@ -246,7 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     app.t('Nenhum anúncio ainda', 'No listings yet'),
                     app.t('Volte em breve.', 'Check again soon.'),
                   )
-                : ListingGrid(listings),
+                : ListingGrid(listings, publicTranslation: true),
           ),
         ],
       ),
@@ -255,7 +260,12 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, this.initialCategory = ''});
+  const SearchScreen({
+    super.key,
+    this.initialCategory = '',
+    this.criteria = const {},
+  });
+  final Map<String, String> criteria;
   final String initialCategory;
 
   @override
@@ -286,6 +296,14 @@ class _SearchScreenState extends State<SearchScreen> {
   void initState() {
     super.initState();
     _category = widget.initialCategory;
+    _query.text = widget.criteria['q'] ?? '';
+    _city.text = widget.criteria['city'] ?? '';
+    _state = widget.criteria['state'] ?? '';
+    _sort = widget.criteria['sort'] ?? 'newest';
+    _latitude = double.tryParse(widget.criteria['latitude'] ?? '');
+    _longitude = double.tryParse(widget.criteria['longitude'] ?? '');
+    _radiusKm = (double.tryParse(widget.criteria['radiusKm'] ?? '') ?? 25)
+        .clamp(5, 100);
     WidgetsBinding.instance.addPostFrameCallback((_) => load(reset: true));
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 320 && !_loading && _cursor != null) {
@@ -308,7 +326,17 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void didUpdateWidget(covariant SearchScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialCategory == widget.initialCategory) return;
+    if (oldWidget.initialCategory == widget.initialCategory &&
+        oldWidget.criteria.toString() == widget.criteria.toString())
+      return;
+    _query.text = widget.criteria['q'] ?? '';
+    _city.text = widget.criteria['city'] ?? '';
+    _state = widget.criteria['state'] ?? '';
+    _sort = widget.criteria['sort'] ?? 'newest';
+    _latitude = double.tryParse(widget.criteria['latitude'] ?? '');
+    _longitude = double.tryParse(widget.criteria['longitude'] ?? '');
+    _radiusKm = (double.tryParse(widget.criteria['radiusKm'] ?? '') ?? 25)
+        .clamp(5, 100);
     _category = widget.initialCategory;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) load(reset: true);
@@ -328,8 +356,10 @@ class _SearchScreenState extends State<SearchScreen> {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        throw Exception('Location permission was not granted. '
-          'You can continue searching by state and city.');
+        throw Exception(
+          'Location permission was not granted. '
+          'You can continue searching by state and city.',
+        );
       }
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
@@ -445,6 +475,45 @@ class _SearchScreenState extends State<SearchScreen> {
                   );
                 },
               ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  label: Text(app.t('Salvar busca', 'Save search')),
+                  onPressed: () async {
+                    if (!app.signedIn) {
+                      context.push('/sign-in');
+                      return;
+                    }
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (c) => ActionForm(
+                          title: app.t('Salvar busca', 'Save search'),
+                          fields: const ['name'],
+                          initial: {'name': _query.text},
+                          labels: const {'name': 'Nome / Name'},
+                          validators: {'name': requiredText},
+                          submit: (v) async {
+                            await app.repository.saveSearch(v['name']!.trim(), {
+                              'q': _query.text.trim(),
+                              'category': _category,
+                              'state': _state,
+                              'city': _city.text.trim(),
+                              'sort': _sort,
+                              'countryCode': app.countryCode,
+                              if (_latitude != null) 'latitude': _latitude,
+                              if (_longitude != null) 'longitude': _longitude,
+                              if (_latitude != null) 'radiusKm': _radiusKm,
+                            });
+                            if (c.mounted) Navigator.pop(c);
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
               const SizedBox(height: 9),
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: _categoriesFuture,
@@ -491,60 +560,74 @@ class _SearchScreenState extends State<SearchScreen> {
                     color: Colors.blueGrey,
                   ),
                   const SizedBox(width: 6),
-                  Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
-                    future: _statesFuture,
-                    builder: (context, snapshot) {
-                      final options = snapshot.data ?? const <Map<String, dynamic>>[];
-                      return DropdownButton<String>(
-                        isExpanded: true,
-                        value: _state,
-                        underline: const SizedBox.shrink(),
-                        hint: Text(app.t('Estados', 'States')),
-                        items: [
-                          const DropdownMenuItem(value: '', child: Text('Brasil')),
-                          ...options.map((row) => DropdownMenuItem(
-                            value: textOf(row['code']),
-                            child: Text(textOf(row['name']),
-                              overflow: TextOverflow.ellipsis, maxLines: 1),
-                          )),
-                        ],
-                        onChanged: snapshot.hasData ? (value) {
-                          setState(() {
-                            _state = value ?? '';
-                            _city.clear();
-                            _latitude = null;
-                            _longitude = null;
-                          });
-                          load(reset: true);
-                        } : null,
-                      );
-                    },
-                  ),),
+                  Expanded(
+                    child: FutureBuilder<List<Map<String, dynamic>>>(
+                      future: _statesFuture,
+                      builder: (context, snapshot) {
+                        final options =
+                            snapshot.data ?? const <Map<String, dynamic>>[];
+                        return DropdownButton<String>(
+                          isExpanded: true,
+                          value: _state,
+                          underline: const SizedBox.shrink(),
+                          hint: Text(app.t('Estados', 'States')),
+                          items: [
+                            const DropdownMenuItem(
+                              value: '',
+                              child: Text('Brasil'),
+                            ),
+                            ...options.map(
+                              (row) => DropdownMenuItem(
+                                value: textOf(row['code']),
+                                child: Text(
+                                  textOf(row['name']),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: snapshot.hasData
+                              ? (value) {
+                                  setState(() {
+                                    _state = value ?? '';
+                                    _city.clear();
+                                    _latitude = null;
+                                    _longitude = null;
+                                  });
+                                  load(reset: true);
+                                }
+                              : null,
+                        );
+                      },
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  Expanded(child: 
-                  DropdownButton<String>(
-                    isExpanded: true,
-                    value: _sort,
-                    underline: const SizedBox.shrink(),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'newest',
-                        child: Text('Recentes'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'price_asc',
-                        child: Text('Menor preço'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'price_desc',
-                        child: Text('Maior preço'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      setState(() => _sort = value ?? 'newest');
-                      load(reset: true);
-                    },
-                  ),),
+                  Expanded(
+                    child: DropdownButton<String>(
+                      isExpanded: true,
+                      value: _sort,
+                      underline: const SizedBox.shrink(),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'newest',
+                          child: Text('Recentes'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'price_asc',
+                          child: Text('Menor preço'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'price_desc',
+                          child: Text('Maior preço'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setState(() => _sort = value ?? 'newest');
+                        load(reset: true);
+                      },
+                    ),
+                  ),
                 ],
               ),
               TextField(
@@ -559,43 +642,63 @@ class _SearchScreenState extends State<SearchScreen> {
                   _latitude = null;
                   _longitude = null;
                   _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 450),
-                    () => load(reset: true));
+                  _debounce = Timer(
+                    const Duration(milliseconds: 450),
+                    () => load(reset: true),
+                  );
                 },
               ),
               const SizedBox(height: 6),
-              Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton.icon(
                     onPressed: _locating ? null : useCurrentLocation,
                     icon: _locating
-                      ? const SizedBox(width: 17, height: 17,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.my_location),
+                        ? const SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.my_location),
                     label: Text(app.t('Perto de mim', 'Near me')),
                   ),
                   if (_latitude != null)
                     InputChip(
-                      label: Text(app.t('Localização ativa', 'Location active')),
+                      label: Text(
+                        app.t('Localização ativa', 'Location active'),
+                      ),
                       onDeleted: () {
-                        setState(() { _latitude = null; _longitude = null; });
+                        setState(() {
+                          _latitude = null;
+                          _longitude = null;
+                        });
                         load(reset: true);
                       },
                     ),
                 ],
               ),
-              if (_latitude != null) Column(children: [
-                Text(app.t('Raio: ${_radiusKm.round()} km',
-                  'Radius: ${_radiusKm.round()} km')),
-                Slider(
-                  value: _radiusKm,
-                  min: 5, max: 100, divisions: 19,
-                  label: '${_radiusKm.round()} km',
-                  onChanged: (value) => setState(() => _radiusKm = value),
-                  onChangeEnd: (_) => load(reset: true),
+              if (_latitude != null)
+                Column(
+                  children: [
+                    Text(
+                      app.t(
+                        'Raio: ${_radiusKm.round()} km',
+                        'Radius: ${_radiusKm.round()} km',
+                      ),
+                    ),
+                    Slider(
+                      value: _radiusKm,
+                      min: 5,
+                      max: 100,
+                      divisions: 19,
+                      label: '${_radiusKm.round()} km',
+                      onChanged: (value) => setState(() => _radiusKm = value),
+                      onChangeEnd: (_) => load(reset: true),
+                    ),
+                  ],
                 ),
-              ]),
-
             ],
           ),
         ),
@@ -607,7 +710,8 @@ class _SearchScreenState extends State<SearchScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 25),
               children: [
-                if (_items.isNotEmpty) ListingGrid(_items),
+                if (_items.isNotEmpty)
+                  ListingGrid(_items, publicTranslation: true),
                 if (_loading)
                   const Center(
                     child: Padding(

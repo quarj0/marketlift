@@ -1,6 +1,12 @@
 import 'package:image_picker/image_picker.dart';
+
 import '../core/marketlift_api.dart';
+import '../core/listing_media.dart';
+import '../core/listing_translation.dart';
+import '../core/native_upload.dart';
 import '../models/market_models.dart';
+
+const sellerListingPageSize = 24;
 
 const sellerFields =
     'id name verified sellerType memberSince rating reviews '
@@ -8,11 +14,292 @@ const sellerFields =
 const listingFields =
     'id slug title description price category categoryName '
     'condition location { countryCode state stateCode city district } images '
-    'seller { $sellerFields } createdAt status views negotiable featured attributes';
+    'seller { $sellerFields } createdAt status views negotiable featured attributes translationRevision';
 
 class MarketliftRepository {
   MarketliftRepository(this.api);
   final MarketliftApi api;
+  late final ListingTranslationClient translations = ListingTranslationClient(
+    api,
+  );
+  String countryCode = 'BR';
+  Map<String, dynamic> market = {'countryCode': 'BR', 'currency': 'BRL'};
+
+  List<Map<String, dynamic>> _categoryTree = [];
+  Map<String, dynamic> _listingMedia = {};
+
+  Future<Map<String, dynamic>> capabilities() async {
+    final response = await api.get('/api/v1/market/');
+    _listingMedia = objectOf(response['listingMedia']);
+    return response;
+  }
+
+  ListingPhotoLimits photoLimits(String category) =>
+      listingPhotoLimits(_categoryTree, category, _listingMedia);
+
+  Future<List<Map<String, dynamic>>> searchLocations(
+    String query, {
+    String? countryCode,
+  }) async {
+    final data = await api.get(
+      '/api/v1/locations/search/',
+      query: {
+        'q': query.trim(),
+        'countryCode': countryCode ?? this.countryCode,
+        'limit': 8,
+      },
+    );
+    return listOfObjects(data['results']);
+  }
+
+  static const reviewFields =
+      'id sellerId sellerName reviewerId reviewerName listingTitle rating comment date sellerReply';
+
+  Future<Map<String, dynamic>> publicSeller(String id) async {
+    final data = await api.graphql(
+      'query MobilePublicSeller(\$id: ID!, \$limit: Int!) { '
+      'seller(id: \$id) { $sellerFields bio isFollowed followerCount } '
+      'listings(filters: {sellerId: \$id, sort: "newest"}, limit: \$limit, offset: 0) { $listingFields } '
+      'sellerReviews(sellerId: \$id, limit: 100) { $reviewFields } }',
+      {'id': id, 'limit': sellerListingPageSize + 1},
+    );
+    return data;
+  }
+
+  // Use the same seller-scoped public listing query and stable newest order
+  // as the first page. One extra row indicates whether a new page exists.
+  Future<List<Map<String, dynamic>>> publicSellerListings(
+    String id, {
+    required int offset,
+  }) async {
+    if (offset < 0 || offset > 2147483600) {
+      throw ArgumentError.value(offset, 'offset');
+    }
+    final data = await api.graphql(
+      'query MobilePublicSellerListings(\$id: ID!, \$offset: Int!, \$limit: Int!) { '
+      'listings(filters: {sellerId: \$id, sort: "newest"}, limit: \$limit, offset: \$offset) { $listingFields } }',
+      {'id': id, 'offset': offset, 'limit': sellerListingPageSize + 1},
+    );
+    return listOfObjects(data['listings']);
+  }
+
+  Future<void> followSeller(String id, bool follow) async {
+    final op = follow ? 'followSeller' : 'unfollowSeller';
+    await api.graphql(
+      'mutation(\$id: ID!) { $op(sellerId: \$id) { isFollowed } }',
+      {'id': id},
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> reviews({bool seller = false}) async {
+    final field = seller ? 'mySellerReviews' : 'myReviews';
+    final data = await api.graphql('query { $field { $reviewFields } }');
+    return listOfObjects(data[field]);
+  }
+
+  Future<void> addReview(String sellerId, int rating, String comment) async {
+    await api.graphql(
+      r'mutation($input: CreateReviewInput!) { createReview(input: $input) { id } }',
+      {
+        'input': {'sellerId': sellerId, 'rating': rating, 'comment': comment},
+      },
+    );
+  }
+
+  Future<void> replyReview(String id, String reply) async {
+    await api.graphql(
+      r'mutation($id: ID!, $reply: String!) { replyToReview(reviewId: $id, reply: $reply) { id } }',
+      {'id': id, 'reply': reply},
+    );
+  }
+
+  Future<void> deleteReview(String id) async {
+    await api.graphql(r'mutation($id: ID!) { deleteMyReview(reviewId: $id) }', {
+      'id': id,
+    });
+  }
+
+  Future<Map<String, dynamic>> sellerProfile() async {
+    final data = await api.graphql(
+      'query { mySellerProfile { id name bio sellerType phone storeAddress opensAt closesAt location { state stateCode city district } } }',
+    );
+    return objectOf(data['mySellerProfile']);
+  }
+
+  Future<void> updateSellerProfile(Map<String, dynamic> input) async {
+    await api.graphql(
+      r'mutation($input: SellerProfileInput!) { updateMySellerProfile(input: $input) { id } }',
+      {'input': input},
+    );
+  }
+
+  Future<Map<String, dynamic>> sellerSettings() async {
+    final data = await api.graphql(
+      'query { mySellerSettings { newInquiry listingStatus performance autoRenew showPhone vacation } }',
+    );
+    return objectOf(data['mySellerSettings']);
+  }
+
+  Future<Map<String, dynamic>> updateSellerSettings(
+    Map<String, dynamic> input,
+  ) async {
+    final data = await api.graphql(
+      r'mutation($input: SellerSettingsInput!) { updateMySellerSettings(input: $input) { newInquiry listingStatus performance autoRenew showPhone vacation } }',
+      {'input': input},
+    );
+    return objectOf(data['updateMySellerSettings']);
+  }
+
+  static const savedSearchFields =
+      'id name criteria alertsEnabled active createdAt';
+  Future<List<Map<String, dynamic>>> savedSearches() async {
+    final data = await api.graphql(
+      'query { mySavedSearches { $savedSearchFields } }',
+    );
+    return listOfObjects(data['mySavedSearches']);
+  }
+
+  Future<void> saveSearch(String name, Map<String, dynamic> criteria) async {
+    await api.graphql(
+      r'mutation($input: SavedSearchInput!) { saveSearch(input: $input) { id } }',
+      {
+        'input': {'name': name, 'criteria': criteria, 'alertsEnabled': true},
+      },
+    );
+  }
+
+  Future<void> searchAlerts(String id, bool enabled) async {
+    await api.graphql(
+      r'mutation($id: ID!, $enabled: Boolean!) { updateSavedSearchAlerts(id: $id, enabled: $enabled) { id } }',
+      {'id': id, 'enabled': enabled},
+    );
+  }
+
+  Future<void> deleteSearch(String id) async {
+    await api.graphql(r'mutation($id: ID!) { deleteSavedSearch(id: $id) }', {
+      'id': id,
+    });
+  }
+
+  Future<Map<String, dynamic>> profile() async {
+    final data = await api.graphql(
+      'query { me { id name email phone bio avatarUrl location { countryCode state stateCode city district } } }',
+    );
+    return objectOf(data['me']);
+  }
+
+  Future<void> updateProfile(Map<String, dynamic> input) async {
+    await api.graphql(
+      r'mutation($input: AccountProfileInput!) { updateMyProfile(input: $input) { id } }',
+      {'input': input},
+    );
+  }
+
+  Future<void> changePassword(String current, String password) async {
+    await api.graphql(
+      r'mutation($current: String!, $password: String!) { changeMyPassword(currentPassword: $current, newPassword: $password) }',
+      {'current': current, 'password': password},
+    );
+  }
+
+  Future<void> requestDeletion(String confirmation, String password) async {
+    await api.graphql(
+      r'mutation($confirmation: String!, $password: String!) { requestMyAccountDeletion(confirmation: $confirmation, currentPassword: $password) }',
+      {'confirmation': confirmation, 'password': password},
+    );
+  }
+
+  Future<void> report(
+    String type,
+    String id,
+    String reason,
+    String statement,
+  ) async {
+    await api.graphql(
+      r'mutation($input: ReportInput!) { createReport(input: $input) { id status } }',
+      {
+        'input': {
+          'targetType': type,
+          'targetId': id,
+          'reason': reason,
+          'statement': statement,
+        },
+      },
+    );
+  }
+
+  Future<void> setBlocked(String conversationId, bool blocked) async {
+    final operation = blocked
+        ? 'blockConversationUser'
+        : 'unblockConversationUser';
+    await api.graphql(
+      'mutation(\$id: ID!) { $operation(conversationId: \$id) { id blocked } }',
+      {'id': conversationId},
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> supportTickets({int offset = 0}) async {
+    final data = await api.graphql(
+      r'query($offset:Int!){ mySupportTickets(limit:25,offset:$offset){ id reference subject category status createdAt updatedAt } }',
+      {'offset': offset},
+    );
+    return listOfObjects(data['mySupportTickets']);
+  }
+
+  Future<Map<String, dynamic>> supportTicket(
+    String id, {
+    int offset = 0,
+  }) async {
+    final data = await api.graphql(
+      r'query($id:ID!,$offset:Int!){supportTicket(id:$id,messageOffset:$offset){id reference subject status messagesHasMore messages { id senderName body createdAt }}}',
+      {'id': id, 'offset': offset},
+    );
+    return objectOf(data['supportTicket']);
+  }
+
+  Future<String> createTicket(
+    String subject,
+    String category,
+    String message,
+  ) async {
+    final data = await api.graphql(
+      r'mutation($input:CreateSupportTicketInput!){createSupportTicket(input:$input){id}}',
+      {
+        'input': {'subject': subject, 'category': category, 'message': message},
+      },
+    );
+    return textOf(objectOf(data['createSupportTicket'])['id']);
+  }
+
+  Future<void> replyTicket(String id, String message) async {
+    await api.graphql(
+      r'mutation($id:ID!,$message:String!){replySupportTicket(ticketId:$id,message:$message){id}}',
+      {'id': id, 'message': message},
+    );
+  }
+
+  Future<void> resetPassword(String token, String password) async {
+    await api.post('/api/v1/auth/password-reset/confirm/', {
+      'token': token,
+      'password': password,
+    });
+  }
+
+  Future<void> resendVerification(String id) async {
+    await api.post('/api/v1/auth/resend-verification/', {'userId': id});
+  }
+
+  Future<Map<String, dynamic>> googleNativeStatus() =>
+      api.get('/api/v1/auth/google/native/');
+
+  Future<Map<String, dynamic>> googleNativeSignIn(
+    String idToken, {
+    required bool terms,
+  }) => api.post('/api/v1/auth/google/native/', {
+    'idToken': idToken,
+    'terms': terms,
+    'countryCode': countryCode,
+  });
 
   Future<MarketUser?> session() async {
     final data = await api.get('/api/v1/auth/session/');
@@ -40,7 +327,7 @@ class MarketliftRepository {
       'phone': phone.trim(),
       'password': password,
       'terms': true,
-      'countryCode': 'BR',
+      'countryCode': countryCode,
     });
     return textOf(data['id']);
   }
@@ -82,7 +369,7 @@ class MarketliftRepository {
     final data = await api.get(
       '/api/v1/search/listings/',
       query: {
-        'countryCode': 'BR',
+        'countryCode': countryCode,
         'pageSize': 24,
         'sort': sort,
         if (q.trim().isNotEmpty) 'q': q.trim(),
@@ -101,7 +388,7 @@ class MarketliftRepository {
     return SearchPage(
       items: listOfObjects(
         data['results'] ?? data['items'],
-      ).map(MarketListing.fromJson).toList(),
+      ).map((row) => MarketListing.fromJson(row, publicSearch: true)).toList(),
       cursor: data['nextCursor'] == null ? null : textOf(data['nextCursor']),
     );
   }
@@ -117,7 +404,7 @@ class MarketliftRepository {
 
   Future<List<MarketListing>> recent() async {
     final data = await api.graphql(
-      'query MobileRecent { recentListings(limit: 16, countryCode: "BR") '
+      'query MobileRecent { recentListings(limit: 16, countryCode: "$countryCode") '
       '{ $listingFields } }',
     );
     return listOfObjects(
@@ -127,7 +414,7 @@ class MarketliftRepository {
 
   Future<List<MarketListing>> featured() async {
     final data = await api.graphql(
-      'query MobileFeatured { featuredListings(limit: 8, countryCode: "BR") '
+      'query MobileFeatured { featuredListings(limit: 8, countryCode: "$countryCode") '
       '{ $listingFields } }',
     );
     return listOfObjects(
@@ -206,8 +493,8 @@ class MarketliftRepository {
   }) async {
     final thread = await startConversation(listingId);
     final message = portuguese
-        ? 'Gostaria de fazer uma oferta de ${money(amount)}.'
-        : 'I would like to make an offer of ${money(amount)}.';
+        ? 'Gostaria de fazer uma oferta de ${money(amount, currency: textOf(market['currency'], 'BRL'))}.'
+        : 'I would like to make an offer of ${money(amount, currency: textOf(market['currency'], 'BRL'))}.';
     await sendMessage(thread.id, message);
     return thread;
   }
@@ -251,15 +538,79 @@ class MarketliftRepository {
     return objectOf(data['updateMyAccountSettings']);
   }
 
+  Future<Map<String, dynamic>> deliveryProgress(String orderId) async {
+    final response = await api.get(
+      '/api/v1/delivery/orders/${Uri.encodeComponent(orderId)}/progress/',
+    );
+    if (response['order_id'] != orderId) {
+      throw MarketliftFailure('Delivery progress is unavailable.');
+    }
+    return response;
+  }
+
   Future<List<Map<String, dynamic>>> orders({bool seller = false}) async {
     final field = seller ? 'mySellerOrders' : 'myOrders';
     final data = await api.graphql(
       'query MobileOrders { $field(offset: 0, limit: 50) { '
       'id reference status fulfillmentMethod totalCents currency '
-      'createdAt listingSnapshot shipment { status trackingCode carrier } '
+      'createdAt paidAt listingSnapshot payment { status checkoutData } shipment { status trackingCode carrier deliveryPin } '
       '} }',
     );
     return listOfObjects(data[field]);
+  }
+
+  Future<void> configureCommerce(Map<String, dynamic> input) async {
+    await api.graphql(
+      r'mutation($listingId: ID!, $checkoutEnabled: Boolean!, $stockQuantity: Int!, $shippingEnabled: Boolean!, $localDeliveryEnabled: Boolean!, $pickupEnabled: Boolean!, $packageWeightGrams: Int, $packageLengthCm: Int, $packageWidthCm: Int, $packageHeightCm: Int) { configureListingCommerce(listingId: $listingId, checkoutEnabled: $checkoutEnabled, stockQuantity: $stockQuantity, shippingEnabled: $shippingEnabled, localDeliveryEnabled: $localDeliveryEnabled, pickupEnabled: $pickupEnabled, packageWeightGrams: $packageWeightGrams, packageLengthCm: $packageLengthCm, packageWidthCm: $packageWidthCm, packageHeightCm: $packageHeightCm) }',
+      input,
+    );
+  }
+
+  Future<void> refreshOrderPayment(String id) async {
+    await api.graphql(
+      r'mutation($id: ID!) { refreshMyOrderPayment(orderId: $id) { id status } }',
+      {'id': id},
+    );
+  }
+
+  Future<void> openDispute(String id, String reason, String description) async {
+    await api.graphql(
+      r'mutation($id: ID!, $reason: String!, $description: String!) { openCommerceDispute(orderId: $id, reason: $reason, description: $description) { id status } }',
+      {'id': id, 'reason': reason, 'description': description},
+    );
+  }
+
+  Future<void> processOrder(String id) async {
+    await api.graphql(
+      r'mutation($id: ID!) { markCommerceOrderProcessing(orderId: $id) { id status } }',
+      {'id': id},
+    );
+  }
+
+  Future<void> shipOrder(String id, String carrier, String tracking) async {
+    await api.graphql(
+      r'mutation($id: ID!, $carrier: String!, $tracking: String!) { markCommerceOrderShipped(orderId: $id, carrier: $carrier, trackingCode: $tracking) { id status } }',
+      {'id': id, 'carrier': carrier, 'tracking': tracking},
+    );
+  }
+
+  Future<Map<String, dynamic>> sellerPayments() async {
+    return api.graphql(
+      'query { mySellerPaymentAccount { provider status setupState payoutDestinationMasked payoutsEnabled kycUrl } mySellerWallet { pendingCents availableCents payoutRequestedCents paidOutCents currency } mySellerPayoutSetupOptions { provider payoutMethods onboardingType requiresProviderVerification } }',
+    );
+  }
+
+  Future<Map<String, dynamic>> activatePayments() async {
+    final data = await api.graphql(
+      'mutation { activateSellerPayments(recipient: {}, payoutMethod: "bank_account") { provider status setupState payoutsEnabled kycUrl } }',
+    );
+    return objectOf(data['activateSellerPayments']);
+  }
+
+  Future<void> withdrawBalance() async {
+    await api.graphql(
+      'mutation { withdrawSellerBalance { transferId amountCents status } }',
+    );
   }
 
   Future<void> confirmReceived(String orderId) async {
@@ -278,6 +629,14 @@ class MarketliftRepository {
     final account = await session();
     if (account == null) throw MarketliftFailure('Sign in before selling.');
     return account;
+  }
+
+  Future<Map<String, dynamic>> ownedListing(String id) async {
+    final data = await api.graphql('query { myListings { $listingFields } }');
+    return listOfObjects(data['myListings']).firstWhere(
+      (item) => textOf(item['id']) == id,
+      orElse: () => throw MarketliftFailure('Listing unavailable.'),
+    );
   }
 
   Future<List<MarketListing>> myListings() async {
@@ -306,20 +665,22 @@ class MarketliftRepository {
 
   Future<List<Map<String, dynamic>>> categories() async {
     final data = await api.graphql(
-      'query MobileCategories { categories { id name active '
+      'query MobileCategories { categories { id name active minimumImages '
       'condition { enabled required options } '
-      'subcategories { id name active } } }',
+      'subcategories { id name active minimumImages '
+      'subcategories { id name active minimumImages '
+      'subcategories { id name active minimumImages } } } } }',
     );
-    return listOfObjects(data['categories']);
+    _categoryTree = listOfObjects(data['categories']);
+    return _categoryTree;
   }
-
 
   /// Individual category schemas include subcategory fields, pricing and
   /// dependent option metadata. The root categories query is only a summary.
   Future<Map<String, dynamic>> categoryDetails(String id) async {
     final data = await api.graphql(
       r'query MobileCategory($id: String!) { category(id: $id) { '
-      'id name active schemaVersion pricing { mode label placeholder } '
+      'id name active minimumImages schemaVersion pricing { mode label placeholder } '
       'condition { enabled required options } '
       'fields { id label type required allowCustomValue dependsOn '
       'lazyOptions placeholder helpText uiGroup unit min max step '
@@ -355,28 +716,47 @@ class MarketliftRepository {
     return listOfObjects(data['categoryFieldOptions']);
   }
 
-  Future<List<Map<String, dynamic>>> brazilStates() async {
+  Future<List<Map<String, dynamic>>> brazilStates({String? countryCode}) async {
     final data = await api.get(
       '/api/v1/locations/states/',
-      query: {'countryCode': 'BR'},
+      query: {'countryCode': countryCode ?? this.countryCode},
     );
     return listOfObjects(data['states']);
   }
 
-  Future<List<String>> brazilCities(String state, {String query = ''}) async {
+  Future<List<String>> brazilCities(
+    String state, {
+    String query = '',
+    String? countryCode,
+  }) async {
     if (state.isEmpty) return const [];
-    final data = await api.get('/api/v1/locations/cities/', query: {
-      'countryCode': 'BR',
-      'state': state,
-      'q': query.trim(),
-      'limit': 100,
-    });
+    final data = await api.get(
+      '/api/v1/locations/cities/',
+      query: {
+        'countryCode': countryCode ?? this.countryCode,
+        'state': state,
+        'q': query.trim(),
+        'limit': 100,
+      },
+    );
     return (data['cities'] as List<dynamic>? ?? const [])
-        .map((city) => city is String
-            ? city
-            : textOf(objectOf(city)['name']))
+        .map((city) => city is String ? city : textOf(objectOf(city)['name']))
         .where((name) => name.isNotEmpty)
         .toList();
+  }
+
+  Future<Map<String, dynamic>> verificationOverview() async {
+    final data = await api.graphql(
+      'query { sellerVerificationOverview { tier1 { id status decisionNote identityMasked } tier2 { id status verificationUrl decisionNote } detailsAvailable paymentsAvailable paymentIdentityVerified } }',
+    );
+    return objectOf(data['sellerVerificationOverview']);
+  }
+
+  Future<Map<String, dynamic>> startPaymentVerification() async {
+    final data = await api.graphql(
+      'mutation { startPaymentIdentityVerification(consent: true) { id status verificationUrl } }',
+    );
+    return objectOf(data['startPaymentIdentityVerification']);
   }
 
   Future<Map<String, dynamic>?> sellerVerification() async {
@@ -400,9 +780,11 @@ class MarketliftRepository {
       {
         'input': {
           'legalName': name.trim(),
-          'cpf': cpf.replaceAll(RegExp(r'\D'), ''),
+          'identityNumber': cpf.trim(),
+          'identityType': textOf(market['identityKey'], 'cpf'),
+          'consent': true,
           'birthDate': birthDate,
-          'countryCode': 'BR',
+          'countryCode': countryCode,
         },
       },
     );
@@ -413,14 +795,15 @@ class MarketliftRepository {
     final data = await api.graphql(
       r'query MobileListingCommerce($id: String!) { '
       r'listingCommerce(listingId: $id) { '
-      'checkoutEnabled fulfillmentMethods stockQuantity reasons } }',
+      'currency checkoutEnabled sellerCheckoutEnabled fulfillmentMethods stockQuantity reasons packageWeightGrams packageLengthCm packageWidthCm packageHeightCm } }',
       {'id': listingId},
     );
     return objectOf(data['listingCommerce']);
   }
 
   Future<Map<String, dynamic>> checkoutQuote(
-    String listingId, String fulfillmentMethod,
+    String listingId,
+    String fulfillmentMethod,
   ) async {
     final data = await api.graphql(
       r'query MobileCheckoutQuote($id: String!, $method: String!) { '
@@ -460,15 +843,23 @@ class MarketliftRepository {
   }
 
   Future<String> upload(XFile file, String purpose) async {
+    final maximum = nativeUploadMaxBytes(purpose);
+    final length = await file.length();
+    if (length <= 0 || length > maximum) {
+      throw MarketliftFailure(
+        'Choose a non-empty file up to ${maximum ~/ (1024 * 1024)} MB.',
+      );
+    }
     final bytes = await file.readAsBytes();
-    final name = file.name.toLowerCase();
-    final mime = name.endsWith('.png')
-        ? 'image/png'
-        : name.endsWith('.webp')
-        ? 'image/webp'
-        : name.endsWith('.mp4')
-        ? 'video/mp4'
-        : 'image/jpeg';
+    if (bytes.length != length || bytes.length > maximum) {
+      throw MarketliftFailure('The selected file changed. Choose it again.');
+    }
+    final mime = nativeUploadMime(bytes, purpose);
+    if (mime == null) {
+      throw MarketliftFailure(
+        'This file format is not supported. Choose a compatible image or file.',
+      );
+    }
     final prepared = await api.post('/api/v1/uploads/prepare/', {
       'purpose': purpose,
       'name': file.name,
@@ -512,50 +903,75 @@ class MarketliftRepository {
     required String city,
     required String state,
     required List<XFile> photos,
+    String? stateCode,
     bool negotiable = false,
     String condition = '',
     Map<String, dynamic> attributes = const {},
     String district = '',
     bool priceOptional = false,
+    String? listingId,
+    String? listingCountryCode,
+    int existingImageCount = 0,
+    Map<String, dynamic> verifiedLocation = const {},
   }) async {
-    final limit = category == 'vehicles'
-        ? 10
-        : category == 'properties'
-        ? 7
-        : 6;
+    final effectiveCountry = listingId == null
+        ? countryCode
+        : listingCountryCode;
+    if (effectiveCountry == null || effectiveCountry.isEmpty) {
+      throw MarketliftFailure(
+        'Reload this listing before editing its location.',
+      );
+    }
+    final limits = photoLimits(category);
     if (!priceOptional && price <= 0) {
       throw MarketliftFailure('This category requires a valid price.');
     }
-    if (photos.length < 3 || photos.length > limit) {
-      throw MarketliftFailure('Choose 3 to $limit photos.');
+    final count = photos.isEmpty && listingId != null
+        ? existingImageCount
+        : photos.length;
+    if (!limits.accepts(count)) {
+      throw MarketliftFailure(
+        'Choose ${limits.minimum} to ${limits.maximum} photos.',
+      );
     }
     final ids = <String>[];
     try {
       for (final file in photos) {
         ids.add(await upload(file, 'listing_image'));
       }
+      final operation = listingId == null
+          ? 'createAndPublishListing'
+          : 'updateListing';
       final data = await api.graphql(
-        'mutation MobilePublish(\$input: ListingInput!) { '
-        'createAndPublishListing(input: \$input) { $listingFields } }',
+        listingId == null
+            ? 'mutation MobilePublish(\$input: ListingInput!) { $operation(input: \$input) { $listingFields } }'
+            : 'mutation MobileEdit(\$id: ID!, \$input: ListingInput!) { $operation(listingId: \$id, input: \$input) { $listingFields } }',
         {
+          if (listingId != null) 'id': listingId,
           'input': {
             'categoryId': category,
+            if (verifiedLocation['locationToken'] != null)
+              'locationToken': verifiedLocation['locationToken'],
+            if (verifiedLocation['latitude'] != null)
+              'latitude': verifiedLocation['latitude'],
+            if (verifiedLocation['longitude'] != null)
+              'longitude': verifiedLocation['longitude'],
             'title': title.trim(),
             'description': description.trim(),
-            'countryCode': 'BR',
+            'countryCode': effectiveCountry,
             'state': state.trim(),
-            'stateCode': state.trim(),
+            'stateCode': (stateCode ?? state).trim(),
             'city': city.trim(),
             'price': priceOptional && price <= 0 ? null : price,
             'negotiable': negotiable,
             'condition': condition,
             'district': district.trim(),
-            'imageUploadIds': ids,
+            if (ids.isNotEmpty) 'imageUploadIds': ids,
             'attributes': attributes,
           },
         },
       );
-      return MarketListing.fromJson(objectOf(data['createAndPublishListing']));
+      return MarketListing.fromJson(objectOf(data[operation]));
     } catch (_) {
       for (final id in ids) {
         try {

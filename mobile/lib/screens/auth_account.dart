@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'account_management.dart';
+import 'google_sign_in_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/marketlift_state.dart';
@@ -30,7 +32,22 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => busy = true);
     try {
       await context.read<MarketliftState>().signIn(email.text, password.text);
-      if (mounted) context.pop();
+      if (mounted) {
+        final target = Uri.tryParse(
+          GoRouterState.of(context).uri.queryParameters['returnTo'] ?? '',
+        );
+        if (target != null &&
+            !target.hasScheme &&
+            !target.hasAuthority &&
+            target.path.startsWith('/') &&
+            !target.path.startsWith('//')) {
+          context.go(target.toString());
+        } else if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/account');
+        }
+      }
     } catch (error) {
       if (mounted) showError(context, error);
     } finally {
@@ -119,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 18),
                 FilledButton(
-                  onPressed: busy ? null : submit,
+                  onPressed: busy || app.authenticating ? null : submit,
                   child: busy
                       ? const CircularProgressIndicator.adaptive()
                       : Text(app.t('Entrar', 'Sign in')),
@@ -128,6 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () => context.push('/forgot-password'),
                   child: Text(app.t('Esqueci minha senha', 'Forgot password?')),
                 ),
+                GoogleSignInButton(disabled: busy),
                 const Divider(height: 24),
                 TextButton(
                   onPressed: () => context.push('/register'),
@@ -248,6 +266,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ],
                 ),
               ),
+              ListTile(
+                title: Text(app.t('País do cadastro', 'Registration country')),
+                subtitle: Text(
+                  textOf(app.market['countryName'], app.countryCode),
+                ),
+                onTap: () => context.push('/markets'),
+              ),
+              Wrap(
+                children: [
+                  TextButton(
+                    onPressed: () => openPolicy(context, 'terms'),
+                    child: Text(app.t('Termos de Uso', 'Terms of use')),
+                  ),
+                  TextButton(
+                    onPressed: () => openPolicy(context, 'privacy'),
+                    child: Text(app.t('Privacidade', 'Privacy policy')),
+                  ),
+                ],
+              ),
               const SizedBox(height: 10),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -263,9 +300,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 10),
               FilledButton(
-                onPressed: busy ? null : submit,
+                onPressed: busy || app.authenticating ? null : submit,
                 child: Text(app.t('Criar conta', 'Create account')),
               ),
+              GoogleSignInButton(disabled: busy),
             ],
           ),
         ),
@@ -338,6 +376,30 @@ class _VerifyScreenState extends State<VerifyScreen> {
                 onPressed: busy ? null : submit,
                 child: const Text('Verify and continue'),
               ),
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        setState(() => busy = true);
+                        try {
+                          await context
+                              .read<MarketliftState>()
+                              .repository
+                              .resendVerification(widget.id);
+                          if (context.mounted)
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Código reenviado / Code resent'),
+                              ),
+                            );
+                        } catch (e) {
+                          if (context.mounted) showError(context, e);
+                        } finally {
+                          if (mounted) setState(() => busy = false);
+                        }
+                      },
+                child: const Text('Reenviar código / Resend code'),
+              ),
             ],
           ),
         ),
@@ -377,6 +439,10 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
           TextField(
             controller: identifier,
             decoration: const InputDecoration(labelText: 'Email or phone'),
+          ),
+          TextButton(
+            onPressed: () => context.push('/reset-password'),
+            child: const Text('Já tenho o link / I have a recovery link'),
           ),
           const SizedBox(height: 14),
           FilledButton(
@@ -428,6 +494,10 @@ class AccountScreen extends StatelessWidget {
                 child: Text(app.t('Entrar', 'Sign in')),
               ),
               TextButton(
+                onPressed: () => context.push('/help'),
+                child: Text(app.t('Ajuda e privacidade', 'Help and privacy')),
+              ),
+              TextButton(
                 onPressed: () => context.push('/register'),
                 child: Text(app.t('Criar uma conta', 'Create account')),
               ),
@@ -454,6 +524,48 @@ class AccountScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
+        _accountItem(
+          context,
+          Icons.star_outline,
+          app.t('Minhas avaliações', 'My reviews'),
+          '/reviews',
+        ),
+        _accountItem(
+          context,
+          Icons.person_outline,
+          app.t('Editar perfil', 'Edit profile'),
+          '/profile',
+        ),
+        _accountItem(
+          context,
+          Icons.lock_outline,
+          app.t('Senha e segurança', 'Password and security'),
+          '/security',
+        ),
+        _accountItem(
+          context,
+          Icons.support_agent,
+          app.t('Suporte', 'Support'),
+          '/support',
+        ),
+        _accountItem(
+          context,
+          Icons.info_outline,
+          app.t('Ajuda e informações', 'Help and information'),
+          '/help',
+        ),
+        _accountItem(
+          context,
+          Icons.delete_outline,
+          app.t('Excluir conta e dados', 'Delete account and data'),
+          '/delete-account',
+        ),
+        _accountItem(
+          context,
+          Icons.bookmark_outline,
+          app.t('Buscas salvas', 'Saved searches'),
+          '/saved-searches',
+        ),
         _accountItem(
           context,
           Icons.favorite_outline,
@@ -561,7 +673,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
-    if (_loadedForAccount != app.account?.id) {
+    if (future == null || _loadedForAccount != app.account?.id) {
       _loadedForAccount = app.account?.id;
       values = {};
       future = app.signedIn
@@ -573,6 +685,12 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          ListTile(
+            title: Text(app.t('País', 'Country')),
+            subtitle: Text(textOf(app.market['countryName'], app.countryCode)),
+            trailing: const Icon(Icons.public),
+            onTap: () => context.push('/markets'),
+          ),
           const SectionHeading('Language / Idioma'),
           SegmentedButton<String>(
             selected: {app.language},
@@ -650,9 +768,8 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                     ),
                     subtitle: Text(
                       app.t(
-                        'Notificações em segundo plano precisam ser ativadas no '
-                            'sistema de entrega móvel.',
-                        'Background alerts require native push delivery activation.',
+                        'As notificações aparecem enquanto você usa o aplicativo.',
+                        'Notifications appear while you use the app.',
                       ),
                     ),
                   ),
@@ -679,7 +796,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
-    if (_loadedForAccount != app.account?.id) {
+    if (future == null || _loadedForAccount != app.account?.id) {
       _loadedForAccount = app.account?.id;
       future = app.signedIn
           ? app.repository.notifications()
@@ -736,6 +853,20 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                 setState(
                                   () => future = app.repository.notifications(),
                                 );
+                                final uri = Uri.tryParse(notification.href);
+                                if (uri != null &&
+                                    (uri.host.isEmpty ||
+                                        uri.host == 'marketlift.com.br') &&
+                                    (uri.scheme.isEmpty ||
+                                        uri.scheme == 'https') &&
+                                    uri.path.startsWith('/')) {
+                                  context.push(
+                                    Uri(
+                                      path: uri.path,
+                                      query: uri.hasQuery ? uri.query : null,
+                                    ).toString(),
+                                  );
+                                }
                               }
                             } catch (error) {
                               if (context.mounted) showError(context, error);

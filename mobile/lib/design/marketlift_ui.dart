@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/marketlift_state.dart';
+import '../core/listing_translation.dart';
+import 'listing_translation_view.dart';
 import '../models/market_models.dart';
 
 const navy = Color(0xFF10203D);
@@ -158,98 +160,133 @@ class ListingPhoto extends StatelessWidget {
 }
 
 class ListingTile extends StatelessWidget {
-  const ListingTile(this.item, {super.key});
+  const ListingTile(this.item, {super.key, this.publicTranslation = false});
   final MarketListing item;
+  final bool publicTranslation;
   @override
   Widget build(BuildContext context) {
     final state = context.watch<MarketliftState>();
     final saved = state.savedIds.contains(item.id);
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push('/listing/${Uri.encodeComponent(item.slug)}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ListingPhoto(item.image, radius: 0),
-                  if (item.featured)
-                    const Positioned(
-                      left: 7,
-                      top: 7,
-                      child: Badge(
-                        label: Text('Featured'),
-                        child: SizedBox.shrink(),
+    return ListingTranslationView(
+      item: item,
+      mode: TranslationMode.summary,
+      publicSurface: publicTranslation,
+      builder: (context, translation) => Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () =>
+              context.push('/listing/${Uri.encodeComponent(item.slug)}'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ListingPhoto(item.image, radius: 0),
+                    if (item.featured)
+                      const Positioned(
+                        left: 7,
+                        top: 7,
+                        child: Badge(
+                          label: Text('Featured'),
+                          child: SizedBox.shrink(),
+                        ),
+                      ),
+                    Positioned(
+                      top: 1,
+                      right: 1,
+                      child: IconButton.filledTonal(
+                        tooltip: saved
+                            ? state.t('Remover dos salvos', 'Remove from saved')
+                            : state.t('Salvar anúncio', 'Save listing'),
+                        icon: Icon(
+                          saved
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border,
+                        ),
+                        color: saved ? Colors.redAccent : null,
+                        onPressed: () async {
+                          if (!state.signedIn) {
+                            context.push('/sign-in');
+                            return;
+                          }
+                          try {
+                            await state.toggleSave(item);
+                          } catch (error) {
+                            if (context.mounted) showError(context, error);
+                          }
+                        },
                       ),
                     ),
-                  Positioned(
-                    top: 1,
-                    right: 1,
-                    child: IconButton.filledTonal(
-                      tooltip: saved
-                          ? state.t('Remover dos salvos', 'Remove from saved')
-                          : state.t('Salvar anúncio', 'Save listing'),
-                      icon: Icon(
-                        saved ? Icons.favorite_rounded : Icons.favorite_border,
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.formattedPrice,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
                       ),
-                      color: saved ? Colors.redAccent : null,
-                      onPressed: () async {
-                        if (!state.signedIn) {
-                          context.push('/sign-in');
-                          return;
-                        }
-                        try {
-                          await state.toggleSave(item);
-                        } catch (error) {
-                          if (context.mounted) showError(context, error);
-                        }
-                      },
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      translation.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (translation.available)
+                      Tooltip(
+                        message: translation.original
+                            ? state.t('Ver tradução', 'Show translation')
+                            : state.t('Ver original', 'Show original'),
+                        child: InkWell(
+                          onTap: translation.toggle,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Text(
+                              translation.original
+                                  ? state.t('Ver tradução', 'Show translation')
+                                  : state.t(
+                                      'Traduzido · original',
+                                      'Translated · original',
+                                    ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    Text(
+                      item.location,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.blueGrey,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.formattedPrice,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    item.location,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Colors.blueGrey,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -257,9 +294,15 @@ class ListingTile extends StatelessWidget {
 }
 
 class ListingGrid extends StatelessWidget {
-  const ListingGrid(this.items, {super.key, this.scrollable = false});
+  const ListingGrid(
+    this.items, {
+    super.key,
+    this.scrollable = false,
+    this.publicTranslation = false,
+  });
   final List<MarketListing> items;
   final bool scrollable;
+  final bool publicTranslation;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, size) {
@@ -278,7 +321,8 @@ class ListingGrid extends StatelessWidget {
           crossAxisSpacing: 10,
           childAspectRatio: size.maxWidth < 420 ? 0.68 : 0.78,
         ),
-        itemBuilder: (_, index) => ListingTile(items[index]),
+        itemBuilder: (_, index) =>
+            ListingTile(items[index], publicTranslation: publicTranslation),
       );
     },
   );

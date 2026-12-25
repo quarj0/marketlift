@@ -13,26 +13,70 @@ class MarketliftFailure implements Exception {
 
 /// Stores the native Django session in the device Keychain/Keystore.
 class MarketliftApi {
-  MarketliftApi({String? baseUrl})
-      : baseUrl = (baseUrl ??
-                const String.fromEnvironment(
-                  'MARKETLIFT_API_URL',
-                  defaultValue: 'https://api.marketlift.com.br',
-                ))
-            .replaceAll(RegExp(r'/$'), ''),
-        _dio = Dio(BaseOptions(
-          connectTimeout: const Duration(seconds: 12),
-          receiveTimeout: const Duration(seconds: 20),
-          contentType: Headers.jsonContentType,
-          headers: {'Accept': 'application/json'},
-        ));
+  MarketliftApi({String? baseUrl, Dio? client, Dio? publicClient})
+    : baseUrl =
+          (baseUrl ??
+                  const String.fromEnvironment(
+                    'MARKETLIFT_API_URL',
+                    defaultValue: 'https://api.marketlift.com.br',
+                  ))
+              .replaceAll(RegExp(r'/$'), ''),
+      _publicDio =
+          publicClient ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 8),
+              receiveTimeout: const Duration(seconds: 8),
+              followRedirects: false,
+              contentType: Headers.jsonContentType,
+              headers: {'Accept': 'application/json'},
+            ),
+          ),
+      _dio =
+          client ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 12),
+              receiveTimeout: const Duration(seconds: 20),
+              contentType: Headers.jsonContentType,
+              headers: {'Accept': 'application/json'},
+            ),
+          );
 
   final String baseUrl;
   final Dio _dio;
+  final Dio _publicDio;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Map<String, String> _cookies = {};
   String? _csrfToken;
   Future<void>? _csrfLoading;
+  int _sessionGeneration = 0;
+  Future<void> _cookieWrites = Future.value();
+
+  // An old request must never restore cookies or retry under a new session.
+  void beginSessionTransition() {
+    _sessionGeneration++;
+    _csrfToken = null;
+    _csrfLoading = null;
+  }
+
+  void _assertSession(int generation) {
+    if (generation != _sessionGeneration) {
+      throw MarketliftFailure('The session changed. Please try again.');
+    }
+  }
+
+  Future<void> _persistCookies(String? encoded) {
+    final next = _cookieWrites.then((_) {
+      if (encoded == null) {
+        return _storage.delete(key: 'marketlift.native.cookies');
+      }
+      return _storage.write(key: 'marketlift.native.cookies', value: encoded);
+    });
+    // Preserve ordering even when an earlier secure storage operation failed.
+    _cookieWrites = next.catchError((Object _) {});
+    return next;
+  }
 
   String get cookieHeader =>
       _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; ');
@@ -58,10 +102,16 @@ class MarketliftApi {
     if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
   };
 
+  Future<String?> preference(String name) =>
+      _storage.read(key: 'marketlift.preference.$name');
+  Future<void> savePreference(String name, String value) =>
+      _storage.write(key: 'marketlift.preference.$name', value: value);
+
   Future<void> initialize() async {
+    final generation = _sessionGeneration;
     try {
       final value = await _storage.read(key: 'marketlift.native.cookies');
-      if (value == null) return;
+      if (value == null || generation != _sessionGeneration) return;
       final decoded = jsonDecode(value);
       if (decoded is Map) {
         for (final item in decoded.entries) {
@@ -69,7 +119,7 @@ class MarketliftApi {
         }
       }
     } catch (_) {
-      _cookies.clear();
+      if (generation == _sessionGeneration) _cookies.clear();
     }
   }
 
@@ -81,10 +131,10 @@ class MarketliftApi {
       name == 'marketlift_sessionid' ||
       name == 'csrftoken';
 
-  Future<void> _capture(Response<dynamic> response) async {
+  Future<void> _capture(Response<dynamic> response, int generation) async {
+    _assertSession(generation);
     var changed = false;
-    for (final cookie in response.headers['set-cookie'] ??
-        const <String>[]) {
+    for (final cookie in response.headers['set-cookie'] ?? const <String>[]) {
       final first = cookie.split(';').first;
       final equals = first.indexOf('=');
       if (equals < 1) continue;
@@ -99,10 +149,8 @@ class MarketliftApi {
       changed = true;
     }
     if (changed) {
-      await _storage.write(
-        key: 'marketlift.native.cookies',
-        value: jsonEncode(_cookies),
-      );
+      await _persistCookies(jsonEncode(_cookies));
+      _assertSession(generation);
     }
   }
 
@@ -113,6 +161,7 @@ class MarketliftApi {
     Map<String, String>? headers,
     Map<String, dynamic>? query,
   }) async {
+    final generation = _sessionGeneration;
     final effectiveHeaders = <String, String>{
       if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
       ...?headers,
@@ -124,16 +173,19 @@ class MarketliftApi {
         queryParameters: query,
         options: Options(method: method, headers: effectiveHeaders),
       );
-      await _capture(response);
+      await _capture(response, generation);
       return response;
     } on DioException catch (error) {
-      if (error.response != null) await _capture(error.response!);
+      _assertSession(generation);
+      if (error.response != null) await _capture(error.response!, generation);
       final data = error.response?.data;
       final detail = data is Map
           ? data['detail'] ?? data['message'] ?? data['errors']
           : null;
       throw MarketliftFailure(
-        detail is String ? detail : 'Unable to complete this request. Try again.',
+        detail is String
+            ? detail
+            : 'Unable to complete this request. Try again.',
         statusCode: error.response?.statusCode,
       );
     }
@@ -142,8 +194,10 @@ class MarketliftApi {
   Future<void> _ensureCsrf() async {
     if (_csrfToken != null) return;
     if (_csrfLoading != null) return _csrfLoading;
+    final generation = _sessionGeneration;
     final future = () async {
       final response = await _raw('GET', '/api/v1/auth/csrf/');
+      _assertSession(generation);
       final data = response.data;
       _csrfToken = data is Map ? (data['csrfToken'] ?? '').toString() : '';
       if (_csrfToken == null || _csrfToken!.isEmpty) {
@@ -154,7 +208,9 @@ class MarketliftApi {
     try {
       await future;
     } finally {
-      _csrfLoading = null;
+      if (generation == _sessionGeneration && identical(_csrfLoading, future)) {
+        _csrfLoading = null;
+      }
     }
   }
 
@@ -165,23 +221,35 @@ class MarketliftApi {
     Map<String, dynamic>? query,
     bool csrf = true,
   }) async {
+    final generation = _sessionGeneration;
     final writes = method != 'GET' && method != 'HEAD';
     if (csrf && writes) await _ensureCsrf();
+    _assertSession(generation);
     final headers = <String, String>{
       if (writes && csrf && _csrfToken != null) 'X-CSRFToken': _csrfToken!,
+      if (writes && csrf) 'Referer': '$websocketOrigin/',
     };
     try {
       final response = await _raw(
-        method, path, body: body, query: query, headers: headers,
+        method,
+        path,
+        body: body,
+        query: query,
+        headers: headers,
       );
       return response.data;
     } on MarketliftFailure catch (error) {
+      _assertSession(generation);
       if (!writes || !csrf || error.statusCode != 403) rethrow;
       _csrfToken = null;
       await _ensureCsrf();
+      _assertSession(generation);
       final response = await _raw(
-        method, path, body: body, query: query,
-        headers: {'X-CSRFToken': _csrfToken!},
+        method,
+        path,
+        body: body,
+        query: query,
+        headers: {'X-CSRFToken': _csrfToken!, 'Referer': '$websocketOrigin/'},
       );
       return response.data;
     }
@@ -209,10 +277,27 @@ class MarketliftApi {
     if (errors is List && errors.isNotEmpty) {
       final first = errors.first;
       throw MarketliftFailure(
-        first is Map ? (first['message'] ?? 'Query failed.').toString() : 'Query failed.',
+        first is Map
+            ? (first['message'] ?? 'Query failed.').toString()
+            : 'Query failed.',
       );
     }
     return _object(raw['data']);
+  }
+
+  /// Public translation lookup deliberately uses an independent transport:
+  /// no Django session, CSRF cookie, account identity or source text is sent.
+  Future<Map<String, dynamic>> listingTranslations(
+    List<String> ids,
+    String locale,
+    String mode,
+  ) async {
+    final response = await _publicDio.post<dynamic>(
+      '$baseUrl/api/v1/listing-translations/',
+      data: {'listingIds': ids, 'targetLocale': locale, 'mode': mode},
+      options: Options(followRedirects: false),
+    );
+    return _object(response.data);
   }
 
   Future<void> uploadBytes(
@@ -223,16 +308,46 @@ class MarketliftApi {
     Map<String, String> fields = const {},
     required String contentType,
   }) async {
+    final generation = _sessionGeneration;
     final origin = Uri.parse(baseUrl);
-    final target = Uri.parse(url).hasScheme ? Uri.parse(url) : origin.resolve(url);
-    final sameHost = target.host == origin.host &&
+    final parsed = Uri.tryParse(url.trim());
+    if (parsed == null ||
+        url.trim().isEmpty ||
+        bytes.isEmpty ||
+        !['PUT', 'POST'].contains(method.toUpperCase())) {
+      throw MarketliftFailure('Invalid upload target.');
+    }
+    final target = parsed.hasScheme ? parsed : origin.resolveUri(parsed);
+    final sameHost =
+        target.host == origin.host &&
         target.scheme == origin.scheme &&
         target.port == origin.port;
+    if (target.host.isEmpty ||
+        target.userInfo.isNotEmpty ||
+        target.hasFragment ||
+        (target.scheme != 'https' && !(sameHost && origin.scheme == 'http'))) {
+      throw MarketliftFailure('Invalid secure upload target.');
+    }
+    // Only the presigned storage headers are forwarded. Session credentials
+    // are explicitly attached only on the exact API origin.
     final sentHeaders = <String, String>{...headers};
+    sentHeaders.removeWhere(
+      (key, _) => [
+        'cookie',
+        'authorization',
+        'proxy-authorization',
+        'x-csrftoken',
+        'referer',
+        'content-length',
+        'transfer-encoding',
+      ].contains(key.toLowerCase()),
+    );
     if (sameHost) {
       await _ensureCsrf();
+      _assertSession(generation);
       sentHeaders['Cookie'] = cookieHeader;
       sentHeaders['X-CSRFToken'] = _csrfToken!;
+      sentHeaders['Referer'] = '$websocketOrigin/';
     }
 
     Object data;
@@ -241,30 +356,39 @@ class MarketliftApi {
         ...fields,
         'file': MultipartFile.fromBytes(bytes, filename: 'upload'),
       });
-      sentHeaders.remove('Content-Type');
+      sentHeaders.removeWhere((key, _) => key.toLowerCase() == 'content-type');
     } else {
       data = Stream<List<int>>.value(bytes);
-      sentHeaders.putIfAbsent('Content-Type', () => contentType);
+      if (!sentHeaders.keys.any((key) => key.toLowerCase() == 'content-type')) {
+        sentHeaders['Content-Type'] = contentType;
+      }
+      // R2/S3 raw PUT signatures expect a known length, not chunked upload.
+      sentHeaders['Content-Length'] = bytes.length.toString();
     }
     try {
       await _dio.requestUri<dynamic>(
         target,
         data: data,
         options: Options(
-          method: method,
+          method: method.toUpperCase(),
           headers: sentHeaders,
+          followRedirects: false,
+          sendTimeout: const Duration(minutes: 2),
+          receiveTimeout: const Duration(seconds: 60),
           contentType: fields.isNotEmpty ? 'multipart/form-data' : contentType,
         ),
       );
+      _assertSession(generation);
     } on DioException {
+      _assertSession(generation);
       throw MarketliftFailure('Could not upload this file. Please try again.');
     }
   }
 
   Future<void> clearSession() async {
-    _csrfToken = null;
+    beginSessionTransition();
     _cookies.clear();
-    await _storage.delete(key: 'marketlift.native.cookies');
+    await _persistCookies(null);
   }
 
   Map<String, dynamic> _object(Object? value) => value is Map

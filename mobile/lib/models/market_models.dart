@@ -14,8 +14,21 @@ double numberOf(Object? raw) =>
 
 bool boolOf(Object? raw) => raw == true;
 
-final NumberFormat _brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
-String money(Object? value) => _brl.format(numberOf(value));
+String currencyFor(String country) =>
+    const {
+      'BR': 'BRL',
+      'GH': 'GHS',
+      'NG': 'NGN',
+      'KE': 'KES',
+      'ZA': 'ZAR',
+      'CI': 'XOF',
+    }[country] ??
+    'BRL';
+String money(Object? value, {String currency = 'BRL'}) => NumberFormat.currency(
+  locale: currency == 'BRL' ? 'pt_BR' : 'en',
+  name: currency,
+  symbol: currency == 'BRL' ? 'R\$' : currency,
+).format(numberOf(value));
 
 class MarketUser {
   const MarketUser({
@@ -57,6 +70,7 @@ class MarketListing {
     required this.category,
     required this.sellerId,
     this.description = '',
+    this.countryCode = 'BR',
     this.sellerName = 'Seller',
     this.condition = '',
     this.createdAt = '',
@@ -65,6 +79,8 @@ class MarketListing {
     this.negotiable = false,
     this.featured = false,
     this.attributes = const {},
+    this.translationRevision = '',
+    this.translationPublic = false,
   });
   final String id;
   final String slug;
@@ -76,6 +92,7 @@ class MarketListing {
   final String sellerId;
   final String sellerName;
   final String description;
+  final String countryCode;
   final String condition;
   final String createdAt;
   final String status;
@@ -83,10 +100,15 @@ class MarketListing {
   final bool negotiable;
   final bool featured;
   final Map<String, dynamic> attributes;
+  final String translationRevision;
+  final bool translationPublic;
   String get image => images.isEmpty ? '' : images.first;
-  String get formattedPrice => money(price);
+  String get formattedPrice => money(price, currency: currencyFor(countryCode));
 
-  factory MarketListing.fromJson(Map<String, dynamic> raw) {
+  factory MarketListing.fromJson(
+    Map<String, dynamic> raw, {
+    bool publicSearch = false,
+  }) {
     final area = objectOf(raw['location']);
     final seller = objectOf(raw['seller']);
     final pictures = raw['images'] is List
@@ -105,6 +127,7 @@ class MarketListing {
       slug: textOf(raw['slug']),
       title: textOf(raw['title']),
       description: textOf(raw['description']),
+      countryCode: textOf(area['countryCode'], 'BR'),
       price: numberOf(raw['price']),
       images: pictures,
       location: parts.join(' · '),
@@ -118,6 +141,8 @@ class MarketListing {
       negotiable: boolOf(raw['negotiable']),
       featured: boolOf(raw['featured']),
       attributes: objectOf(raw['attributes']),
+      translationRevision: textOf(raw['translationRevision']),
+      translationPublic: raw['status'] == 'published' || publicSearch,
     );
   }
 }
@@ -131,6 +156,8 @@ class MarketConversation {
     this.lastMessage = '',
     this.unread = 0,
     this.listingPrice = 0,
+    this.blocked = false,
+    this.participantId = '',
   });
   final String id;
   final String participant;
@@ -139,12 +166,16 @@ class MarketConversation {
   final String lastMessage;
   final int unread;
   final double listingPrice;
+  final bool blocked;
+  final String participantId;
 
   factory MarketConversation.fromJson(Map<String, dynamic> raw) {
     final p = objectOf(raw['participant']);
     final l = objectOf(raw['listing']);
     return MarketConversation(
       id: textOf(raw['id']),
+      blocked: boolOf(raw['blocked']),
+      participantId: textOf(p['id']),
       participant: textOf(p['name'], 'Seller'),
       listingTitle: textOf(l['title']),
       listingImage: textOf(l['primaryImage']),
