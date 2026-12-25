@@ -5,6 +5,7 @@ import { userFacingError } from '@/lib/api-error-messages';
 import type { LucideIcon } from "lucide-react";
 import { CheckCircle2, ShieldCheck, Store, TrendingUp } from "lucide-react";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { AccountSidebar } from "@/components/account/account-sidebar";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
 import { useLocale } from "@/providers/locale-provider";
 import { useMarket } from "@/providers/market-provider";
+import { paymentService } from "@/services/payment.service";
 
 type SellingBenefit = {
   icon: LucideIcon;
@@ -48,9 +50,16 @@ function safeSellingReturnTo(value: string | null) {
 export default function StartSellingPage() {
   const router = useRouter();
   const params = useSearchParams();
-  const { canSell, activateSelling } = useAuth();
+  const { canSell, activateSelling, user } = useAuth();
   const { t, locale } = useLocale();
-  const { formatMoney } = useMarket();
+  const { formatMoney, market } = useMarket();
+  const sellerCountry = user?.countryCode || market.code;
+  const plans = useQuery({
+    queryKey: ["seller-plans", sellerCountry],
+    queryFn: () => paymentService.getPlans(sellerCountry),
+    enabled: !canSell,
+  });
+  const limit = plans.data?.find((plan) => plan.id === "free")?.listingLimit;
   const [activating, setActivating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -179,7 +188,9 @@ export default function StartSellingPage() {
                     {formatMoney(0)}
                   </p>
                   <p className="mt-1 text-sm text-slate-600">
-                    {t("selling.start.freeBody")}
+                    {typeof limit === "number" && Number.isSafeInteger(limit) && limit > 0
+                      ? t("selling.start.freeBody", { count: limit })
+                      : t("selling.start.freeFallback")}
                   </p>
                   <p className="mt-4 text-xs leading-5 text-slate-600">
                     {t("selling.start.freeNote")}

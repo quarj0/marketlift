@@ -25,7 +25,7 @@ jobs:
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.login == 'quarj0' &&
-       ((github.event.pull_request.head.ref == 'fix/mobile-posting-resilience-20261223' || github.event.pull_request.head.ref == 'fix/listing-success-reentry' || github.event.pull_request.head.ref == 'fix/compact-language-switch' || github.event.pull_request.head.ref == 'fix/global-error-correlation' || github.event.pull_request.head.ref == 'feat/public-listing-translations' || github.event.pull_request.head.ref == 'fix/listing-browser-translation' || github.event.pull_request.head.ref == 'fix/category-photo-coverage' || github.event.pull_request.head.ref == 'dev') ||
+       ((github.event.pull_request.head.ref == 'fix/mobile-posting-resilience-20261223' || github.event.pull_request.head.ref == 'fix/listing-success-reentry' || github.event.pull_request.head.ref == 'fix/compact-language-switch' || github.event.pull_request.head.ref == 'fix/global-error-correlation' || github.event.pull_request.head.ref == 'feat/public-listing-translations' || github.event.pull_request.head.ref == 'fix/listing-browser-translation' || github.event.pull_request.head.ref == 'fix/category-photo-coverage' || github.event.pull_request.head.ref == 'fix/seller-listing-allowance-display' || github.event.pull_request.head.ref == 'dev') ||
         github.event.pull_request.head.ref == 'release/storefront-revert-recovery-20261109' ||
         github.event.pull_request.head.ref == 'fix/dependabot-glob-security' ||
         github.event.pull_request.head.ref == 'fix/persist-message-user-block-20261110' ||
@@ -227,3 +227,35 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Verify mobile and desktop category photos and posting selector
         run: pnpm exec playwright test tests/category-photos.spec.ts
+
+
+  seller-listing-allowance-browser:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'quarj0' &&
+      github.event.pull_request.head.ref == 'fix/seller-listing-allowance-display'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      CI: "true"
+      E2E_VINEXT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.7
+          run_install: false
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify authoritative plan limits and paginated storefronts
+        run: pnpm exec playwright test tests/seller-plan-limits.spec.ts tests/subscriptions.spec.ts --browser=${{ matrix.browser }}

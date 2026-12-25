@@ -11,7 +11,10 @@ import {
   type ApiReview,
   type ApiSeller,
 } from '@/lib/api-mappers';
-import type { MarketplaceReport, Review } from '@/types';
+import type { Listing, MarketplaceReport, Review } from '@/types';
+
+export const SELLER_LISTING_PAGE_SIZE = 24;
+export type SellerListingPage = { items: Listing[]; nextOffset: number | null };
 
 const REVIEW_FIELDS = `
   id sellerId sellerName sellerAvatar reviewerId reviewerName
@@ -136,6 +139,31 @@ export const socialService = {
     return this.setFollowSeller(id, !current);
   },
 
+  // Existing public GraphQL listing filter, not an authenticated owner query.
+  // Newest ordering has a stable ID tie-break, and does not restrict a seller
+  // to the application's currently-selected country. A one-item lookahead
+  // determines whether another page exists without an invented total.
+  async getSellerListingPage(sellerId: string, offset = 0): Promise<SellerListingPage> {
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 2_147_483_600) {
+      throw new Error('Invalid seller listings offset.');
+    }
+    const data = await graphqlRequest<{ listings: ApiListing[] }>(
+      `query SellerProfileListings($sellerId: ID!, $offset: Int!, $limit: Int!) {
+        listings(filters: { sellerId: $sellerId, sort: "newest" }, offset: $offset, limit: $limit) {
+          ${LISTING_FIELDS}
+        }
+      }`,
+      { sellerId, offset, limit: SELLER_LISTING_PAGE_SIZE + 1 },
+    );
+    const rows = data.listings || [];
+    return {
+      items: rows.slice(0, SELLER_LISTING_PAGE_SIZE).map(mapListing),
+      nextOffset: rows.length > SELLER_LISTING_PAGE_SIZE
+        ? offset + SELLER_LISTING_PAGE_SIZE
+        : null,
+    };
+  },
+
   async getSellerProfile(id: string) {
     const sellerData = await graphqlRequest<{ seller: ApiSeller | null }>(
       `query SellerProfileSeller($id: ID!) {
@@ -147,14 +175,7 @@ export const socialService = {
     if (!sellerData.seller) return null;
 
     const [listingsResult, reviewsResult, bioResult] = await Promise.allSettled([
-      graphqlRequest<{ listings: ApiListing[] }>(
-        `query SellerProfileListings($sellerId: ID!) {
-          listings(filters: { sellerId: $sellerId }, limit: 100) {
-            ${LISTING_FIELDS}
-          }
-        }`,
-        { sellerId: id },
-      ),
+      this.getSellerListingPage(id),
       graphqlRequest<{ sellerReviews: ApiReview[] }>(
         `query SellerProfileReviews($id: ID!) {
           sellerReviews(sellerId: $id, limit: 100) { ${REVIEW_FIELDS} }
@@ -169,10 +190,7 @@ export const socialService = {
       ),
     ]);
 
-    const listings =
-      listingsResult.status === 'fulfilled'
-        ? (listingsResult.value.listings || []).map(mapListing)
-        : [];
+    const listingPage = listingsResult.status === 'fulfilled' ? listingsResult.value : null;
     const reviews =
       reviewsResult.status === 'fulfilled'
         ? (reviewsResult.value.sellerReviews || []).map(mapReview)
@@ -187,7 +205,7 @@ export const socialService = {
 
     return {
       seller: mapSeller({ ...sellerData.seller, bio: bioResult.status === 'fulfilled' ? bioResult.value.seller?.bio : undefined }),
-      listings,
+      listingPage,
       reviews,
     };
   },

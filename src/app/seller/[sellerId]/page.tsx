@@ -4,7 +4,7 @@ import { CheckCircle2, Clock3, MapPin, Star, Store } from "lucide-react";
 
 import { LocalizedDate, T } from "@/components/i18n/t";
 import { MarketplaceShell } from "@/components/layout/marketplace-shell";
-import { ListingCard } from "@/components/listings/listing-card";
+import { SellerListings } from "@/components/seller/seller-listings";
 import { SellerAvatar } from "@/components/seller/seller-avatar";
 import { SellerProfileActions } from "@/components/seller/seller-profile-actions";
 import { SellerReviewForm } from "@/components/seller/seller-review-form";
@@ -46,7 +46,7 @@ async function SellerProfileContent({ params }: SellerProfilePageProps) {
     notFound();
   }
 
-  const { seller, listings, reviews } = data;
+  const { seller, listingPage, reviews } = data;
   const sellerLocation = [seller.location.city, seller.location.stateCode]
     .filter(Boolean)
     .join(", ");
@@ -133,32 +133,12 @@ async function SellerProfileContent({ params }: SellerProfilePageProps) {
             )}
           </div>
 
-          <SellerProfileActions sellerId={seller.id} initialFollowing={Boolean(seller.isFollowed)} listingId={listings[0]?.id} />
+          <SellerProfileActions sellerId={seller.id} initialFollowing={Boolean(seller.isFollowed)} listingId={listingPage?.items[0]?.id} />
         </div>
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
-        <section aria-labelledby="seller-listings-heading">
-          <h2 id="seller-listings-heading" className="text-lg font-bold">
-            <T id="seller.activeListings" values={{ count: listings.length }} />
-          </h2>
-
-          {listings.length ? (
-            <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-3">
-              {listings.map((listing) => (
-                <ListingCard publicTranslation
-                  key={listing.id}
-                  listing={listing}
-                  seller={seller}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-4 rounded-2xl border border-dashed bg-white p-10 text-center text-sm text-slate-500">
-              <T id="seller.noListings" />
-            </div>
-          )}
-        </section>
+        <SellerListings key={seller.id} seller={seller} initialPage={listingPage} />
 
         <aside aria-labelledby="seller-reviews-heading">
           <div className="rounded-2xl border bg-white p-4 shadow-sm">

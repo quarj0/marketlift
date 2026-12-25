@@ -14,6 +14,13 @@ import { useMarket } from '@/providers/market-provider';
 import { useAuth } from '@/providers/auth-provider';
 import type { BillingCycle } from '@/types';
 
+// Listing capacity is already displayed from the numeric API field. Old
+// and new catalog feature labels may diverge, so omit only duplicate numeric
+// listing-count copy, not the seller's other configured plan benefits.
+function isListingCountFeature(feature: string) {
+  return /^\d+(?:[.,]\d+)*\+?\s+(?:active listings?|anúncios? ativos?)$/iu.test(feature.trim());
+}
+
 export function PlanClient() {
   const { t, tr, locale } = useLocale();
   const pt = locale === 'pt-BR';
@@ -83,9 +90,9 @@ export function PlanClient() {
           {plan.recommended && <span className="absolute right-4 top-4 rounded-full bg-brand-700 px-3 py-1 text-xs font-black text-white">{t('payments.plan.popular')}</span>}
           <p className="text-sm font-bold text-slate-500">{planName}</p>
           <div className="mt-3"><span className="text-2xl font-black">{formatMoney(price, currency)}</span>{price > 0 && <span className="text-sm text-slate-500">{cycle === 'monthly' ? t('payments.plan.perMonth') : t('payments.plan.perYear')}</span>}</div>
-          <p className="mt-3 text-sm font-semibold text-slate-700">{t('payments.plan.activeLimit', { count: plan.listingLimit, plus: plan.id === 'business' ? '+' : '' })}</p>
+          <p className="mt-3 text-sm font-semibold text-slate-700">{Number.isSafeInteger(plan.listingLimit) && plan.listingLimit > 0 ? t('payments.plan.activeLimit', { count: plan.listingLimit }) : t('payments.plan.limitUnavailable')}</p>
           <div className="my-3 border-t" />
-          <ul className="space-y-2 text-sm">{plan.features.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden="true" /><span>{tr(feature)}</span></li>)}</ul>
+          <ul className="space-y-2 text-sm">{plan.features.filter((feature) => !isListingCountFeature(feature)).map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden="true" /><span>{tr(feature)}</span></li>)}</ul>
           <div className="mt-auto space-y-3 pt-4">
             {active && <p className="text-sm font-bold text-brand-700">{t('payments.plan.current')}</p>}
             {plan.id === 'free' ? <Button className="w-full" variant="outline" disabled={active || subscription?.cancelAtPeriodEnd} onClick={() => setConfirmCancel(true)}>{subscription?.cancelAtPeriodEnd ? (pt ? 'Mudança agendada' : 'Switch scheduled') : t('payments.plan.downgrade')}</Button> : subscription?.autoRenew ? <Button className="w-full" disabled={portal.isPending} onClick={() => portal.mutate(active && subscription.cycle === cycle ? {} : { planId: plan.id, billingCycle: cycle })}>{active && subscription.cycle === cycle ? (pt ? 'Gerenciar assinatura' : 'Manage subscription') : (pt ? 'Alterar plano no Stripe' : 'Change plan in Stripe')}</Button> : !sellerMarket.paymentsEnabled ? <Button className="w-full" disabled>{pt ? 'Indisponível no momento' : 'Currently unavailable'}</Button> : <Button className="w-full" asChild><Link href={`/selling/checkout?plan=${encodeURIComponent(plan.id)}&cycle=${cycle}`}><Sparkles className="size-4" />{active ? (pt ? 'Ativar renovação automática' : 'Enable automatic renewal') : t('payments.plan.choose', { name: planName })}</Link></Button>}
