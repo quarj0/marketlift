@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/marketlift_state.dart';
 import '../core/listing_translation.dart';
 import '../design/listing_translation_view.dart';
@@ -133,6 +134,18 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                     ],
                   ),
                 ),
+                if (item.videoUrl.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: OutlinedButton.icon(
+                      onPressed: () => launchUrl(
+                        Uri.parse(item.videoUrl),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: Text(app.t('Assistir vídeo', 'Watch video')),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
                   child: Column(

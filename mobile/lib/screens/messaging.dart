@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:web_socket_channel/io.dart';
 
@@ -121,6 +122,8 @@ class _ConversationScreenState extends State<ConversationScreen>
   final messages = <MarketMessage>[];
   bool loading = true;
   bool sending = false;
+  bool loadingOlder = false;
+  bool hasOlder = false;
   bool connected = false;
   bool blocked = false;
   bool moderating = false;
@@ -148,9 +151,9 @@ class _ConversationScreenState extends State<ConversationScreen>
         thread = Future.value(conversation);
         blocked = conversation.blocked;
         participantId = conversation.participantId;
-        messages
-          ..clear()
-          ..addAll(history);
+        messages.clear();
+        absorb(history);
+        hasOlder = history.length >= 50;
         loading = false;
         error = null;
       });
@@ -171,11 +174,7 @@ class _ConversationScreenState extends State<ConversationScreen>
       final repo = context.read<MarketliftState>().repository;
       final incoming = await repo.messages(widget.id);
       if (!mounted) return;
-      setState(() {
-        messages
-          ..clear()
-          ..addAll(incoming);
-      });
+      setState(() => absorb(incoming));
       await repo.markRead(widget.id);
       scrollToBottom();
     } catch (_) {
@@ -253,15 +252,57 @@ class _ConversationScreenState extends State<ConversationScreen>
     });
   }
 
-  Future<void> send() async {
+  void absorb(List<MarketMessage> incoming) {
+    final byId = {for (final item in messages) item.id: item};
+    for (final item in incoming) {
+      byId[item.id] = item;
+    }
+    final next = byId.values.toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    messages
+      ..clear()
+      ..addAll(next);
+  }
+
+  Future<void> loadOlder() async {
+    if (loadingOlder || messages.isEmpty) return;
+    final oldest = messages.reduce(
+      (a, b) => a.createdAt.isBefore(b.createdAt) ? a : b,
+    );
+    setState(() => loadingOlder = true);
+    try {
+      final page = await context.read<MarketliftState>().repository.messages(
+        widget.id,
+        before: oldest.createdAtRaw,
+        beforeId: oldest.id,
+      );
+      if (!mounted) return;
+      final fresh = page.where((item) => !messages.any((e) => e.id == item.id));
+      setState(() {
+        absorb(page);
+        if (page.length < 50 || fresh.isEmpty) hasOlder = false;
+      });
+    } catch (failure) {
+      if (mounted) showError(context, failure);
+    } finally {
+      if (mounted) setState(() => loadingOlder = false);
+    }
+  }
+
+  Future<void> send({XFile? image}) async {
     final body = input.text.trim();
-    if (body.isEmpty || sending || blocked) return;
+    if ((body.isEmpty && image == null) || sending || blocked) return;
     setState(() => sending = true);
     try {
-      final message = await context
-          .read<MarketliftState>()
-          .repository
-          .sendMessage(widget.id, body);
+      final repository = context.read<MarketliftState>().repository;
+      final uploadId = image == null
+          ? null
+          : await repository.upload(image, 'message_image');
+      final message = await repository.sendMessage(
+        widget.id,
+        body,
+        uploadId: uploadId,
+      );
       if (!mounted) return;
       input.clear();
       setState(() {
@@ -411,9 +452,22 @@ class _ConversationScreenState extends State<ConversationScreen>
                         horizontal: 12,
                         vertical: 18,
                       ),
-                      itemCount: messages.length,
+                      itemCount: messages.length + (hasOlder ? 1 : 0),
                       itemBuilder: (context, index) {
-                        final item = messages[index];
+                        if (hasOlder && index == 0) {
+                          return TextButton(
+                            onPressed: loadingOlder ? null : loadOlder,
+                            child: Text(
+                              loadingOlder
+                                  ? app.t('Carregando...', 'Loading...')
+                                  : app.t(
+                                      'Mensagens anteriores',
+                                      'Earlier messages',
+                                    ),
+                            ),
+                          );
+                        }
+                        final item = messages[index - (hasOlder ? 1 : 0)];
                         final mine = item.senderId == app.account?.id;
                         return Align(
                           alignment: mine
@@ -497,6 +551,19 @@ class _ConversationScreenState extends State<ConversationScreen>
               ),
               child: Row(
                 children: [
+                  IconButton(
+                    tooltip: app.t('Enviar foto', 'Send photo'),
+                    onPressed: sending || blocked
+                        ? null
+                        : () async {
+                            final file = await ImagePicker().pickImage(
+                              source: ImageSource.gallery,
+                              imageQuality: 85,
+                            );
+                            if (file != null) await send(image: file);
+                          },
+                    icon: const Icon(Icons.photo_outlined),
+                  ),
                   Expanded(
                     child: TextField(
                       enabled: !blocked,

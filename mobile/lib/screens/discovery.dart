@@ -325,6 +325,8 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<List<Map<String, dynamic>>>? _statesFuture;
   final _query = TextEditingController();
   final _city = TextEditingController();
+  final _minPrice = TextEditingController();
+  final _maxPrice = TextEditingController();
   final _scroll = ScrollController();
   Timer? _debounce;
   final _items = <MarketListing>[];
@@ -332,6 +334,8 @@ class _SearchScreenState extends State<SearchScreen> {
   String _category = '';
   String _state = '';
   String _sort = 'newest';
+  String _sellerType = '';
+  bool _verifiedOnly = false;
   double? _latitude;
   double? _longitude;
   double _radiusKm = 25;
@@ -349,6 +353,10 @@ class _SearchScreenState extends State<SearchScreen> {
     _city.text = widget.criteria['city'] ?? '';
     _state = widget.criteria['state'] ?? '';
     _sort = widget.criteria['sort'] ?? 'newest';
+    _sellerType = widget.criteria['sellerType'] ?? '';
+    _verifiedOnly = widget.criteria['verifiedOnly'] == 'true';
+    _minPrice.text = widget.criteria['minPrice'] ?? '';
+    _maxPrice.text = widget.criteria['maxPrice'] ?? '';
     _latitude = double.tryParse(widget.criteria['latitude'] ?? '');
     _longitude = double.tryParse(widget.criteria['longitude'] ?? '');
     _radiusKm = (double.tryParse(widget.criteria['radiusKm'] ?? '') ?? 25)
@@ -382,6 +390,10 @@ class _SearchScreenState extends State<SearchScreen> {
     _city.text = widget.criteria['city'] ?? '';
     _state = widget.criteria['state'] ?? '';
     _sort = widget.criteria['sort'] ?? 'newest';
+    _sellerType = widget.criteria['sellerType'] ?? '';
+    _verifiedOnly = widget.criteria['verifiedOnly'] == 'true';
+    _minPrice.text = widget.criteria['minPrice'] ?? '';
+    _maxPrice.text = widget.criteria['maxPrice'] ?? '';
     _latitude = double.tryParse(widget.criteria['latitude'] ?? '');
     _longitude = double.tryParse(widget.criteria['longitude'] ?? '');
     _radiusKm = (double.tryParse(widget.criteria['radiusKm'] ?? '') ?? 25)
@@ -455,6 +467,10 @@ class _SearchScreenState extends State<SearchScreen> {
         longitude: _longitude,
         radiusKm: _radiusKm,
         sort: _sort,
+        minPrice: double.tryParse(_minPrice.text.replaceAll(',', '.')),
+        maxPrice: double.tryParse(_maxPrice.text.replaceAll(',', '.')),
+        sellerType: _sellerType,
+        verifiedOnly: _verifiedOnly,
         cursor: requestedCursor,
       );
       // Slow, old responses cannot replace newer filter/search results.
@@ -483,6 +499,8 @@ class _SearchScreenState extends State<SearchScreen> {
     _debounce?.cancel();
     _query.dispose();
     _city.dispose();
+    _minPrice.dispose();
+    _maxPrice.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -550,6 +568,12 @@ class _SearchScreenState extends State<SearchScreen> {
                               'state': _state,
                               'city': _city.text.trim(),
                               'sort': _sort,
+                              'sellerType': _sellerType,
+                              if (_verifiedOnly) 'verifiedOnly': 'true',
+                              if (_minPrice.text.trim().isNotEmpty)
+                                'minPrice': _minPrice.text.trim(),
+                              if (_maxPrice.text.trim().isNotEmpty)
+                                'maxPrice': _maxPrice.text.trim(),
                               'countryCode': app.countryCode,
                               if (_latitude != null) 'latitude': _latitude,
                               if (_longitude != null) 'longitude': _longitude,
@@ -695,6 +719,64 @@ class _SearchScreenState extends State<SearchScreen> {
                     const Duration(milliseconds: 450),
                     () => load(reset: true),
                   );
+                },
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _minPrice,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: app.t('Preço mín.', 'Min price'),
+                      ),
+                      onSubmitted: (_) => load(reset: true),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _maxPrice,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: app.t('Preço máx.', 'Max price'),
+                      ),
+                      onSubmitted: (_) => load(reset: true),
+                    ),
+                  ),
+                ],
+              ),
+              DropdownButton<String>(
+                isExpanded: true,
+                value: _sellerType,
+                underline: const SizedBox.shrink(),
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text(app.t('Todos os vendedores', 'All sellers')),
+                  ),
+                  DropdownMenuItem(
+                    value: 'individual',
+                    child: Text(app.t('Particular', 'Individual')),
+                  ),
+                  DropdownMenuItem(
+                    value: 'business',
+                    child: Text(app.t('Loja', 'Business')),
+                  ),
+                ],
+                onChanged: (value) {
+                  setState(() => _sellerType = value ?? '');
+                  load(reset: true);
+                },
+              ),
+              FilterChip(
+                label: Text(
+                  app.t('Somente verificados', 'Verified sellers only'),
+                ),
+                selected: _verifiedOnly,
+                onSelected: (value) {
+                  setState(() => _verifiedOnly = value);
+                  load(reset: true);
                 },
               ),
               const SizedBox(height: 6),

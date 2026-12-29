@@ -145,6 +145,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () => context.push('/forgot-password'),
                   child: Text(app.t('Esqueci minha senha', 'Forgot password?')),
                 ),
+                TextButton(
+                  onPressed: () => context.push('/recover-account'),
+                  child: Text(
+                    app.t(
+                      'Recuperar uma conta encerrada',
+                      'Recover a closed account',
+                    ),
+                  ),
+                ),
                 GoogleSignInButton(disabled: busy),
                 const Divider(height: 24),
                 TextButton(
@@ -583,6 +592,12 @@ class AccountScreen extends StatelessWidget {
           Icons.receipt_long_outlined,
           app.t('Meus pedidos', 'My orders'),
           '/orders',
+        ),
+        _accountItem(
+          context,
+          Icons.local_shipping_outlined,
+          app.t('Minhas entregas', 'My deliveries'),
+          '/delivery',
         ),
         _accountItem(
           context,

@@ -78,6 +78,7 @@ class MarketListing {
     this.views = 0,
     this.negotiable = false,
     this.featured = false,
+    this.videoUrl = '',
     this.attributes = const {},
     this.translationRevision = '',
     this.translationPublic = false,
@@ -99,6 +100,7 @@ class MarketListing {
   final int views;
   final bool negotiable;
   final bool featured;
+  final String videoUrl;
   final Map<String, dynamic> attributes;
   final String translationRevision;
   final bool translationPublic;
@@ -140,6 +142,7 @@ class MarketListing {
       views: (raw['views'] is num) ? (raw['views'] as num).toInt() : 0,
       negotiable: boolOf(raw['negotiable']),
       featured: boolOf(raw['featured']),
+      videoUrl: textOf(raw['videoUrl']),
       attributes: objectOf(raw['attributes']),
       translationRevision: textOf(raw['translationRevision']),
       translationPublic: raw['status'] == 'published' || publicSearch,
@@ -192,12 +195,14 @@ class MarketMessage {
     required this.senderId,
     required this.text,
     required this.createdAt,
+    this.createdAtRaw = '',
     this.attachmentUrl,
   });
   final String id;
   final String senderId;
   final String text;
   final DateTime createdAt;
+  final String createdAtRaw;
   final String? attachmentUrl;
 
   factory MarketMessage.fromJson(Map<String, dynamic> raw) {
@@ -209,6 +214,7 @@ class MarketMessage {
       createdAt:
           DateTime.tryParse(textOf(raw['createdAt']))?.toLocal() ??
           DateTime.now(),
+      createdAtRaw: textOf(raw['createdAt']),
       attachmentUrl: attachment['url'] == null
           ? null
           : textOf(attachment['url']),

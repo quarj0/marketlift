@@ -9,7 +9,7 @@ import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
 
 Future<void> openPolicy(BuildContext context, String path) async {
-  const allowed = {'privacy', 'terms', 'safety', 'help', 'help/report'};
+  const allowed = {'privacy', 'terms', 'safety', 'help', 'help/report', 'cookies'};
   if (!allowed.contains(path)) return;
   try {
     if (!await launchUrl(
@@ -45,16 +45,87 @@ class LegalScreen extends StatelessWidget {
               'Solicitar exclusão de dados sem entrar',
               'Request data deletion without signing in',
             ),
+            'cookies': app.t('Política de cookies', 'Cookie policy'),
           }.entries)
             ListTile(
               title: Text(entry.value),
               trailing: const Icon(Icons.open_in_new),
               onTap: () => openPolicy(context, entry.key),
             ),
+          ListTile(
+            title: Text(app.t('Sobre o Marketlift', 'About Marketlift')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/about'),
+          ),
           const AboutListTile(
             applicationName: 'Marketlift',
             applicationLegalese: 'Marketlift Company LTDA',
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    final sections = [
+      (
+        app.t('Um marketplace feito para o Brasil', 'A marketplace made for Brazil'),
+        app.t(
+          'O Marketlift ajuda compradores a encontrar veículos, imóveis, celulares, eletrônicos, moda e itens do dia a dia anunciados por vendedores em todo o Brasil. As ferramentas de busca e localização facilitam a descoberta de anúncios relevantes por perto.',
+          'Marketlift helps buyers find vehicles, property, phones, electronics, fashion and everyday items listed by sellers across Brazil. Search and location tools make nearby listings easier to discover.',
+        ),
+      ),
+      (
+        app.t('Como o Marketlift funciona', 'How Marketlift works'),
+        app.t(
+          'Os vendedores publicam anúncios e os compradores interessados podem entrar em contato pelo marketplace. Alguns anúncios elegíveis podem oferecer checkout online e recursos de entrega do Marketlift, enquanto outras transações são combinadas diretamente entre comprador e vendedor.',
+          'Sellers publish listings and interested buyers can contact them through the marketplace. Some eligible listings can offer online checkout and Marketlift delivery, while other transactions are arranged directly between buyer and seller.',
+        ),
+      ),
+      (
+        app.t('O que o nome Marketlift representa', 'What the Marketlift name stands for'),
+        app.t(
+          'O Marketlift Brasil é um marketplace local disponível em marketlift.com.br, operado pela Marketlift Company LTDA.',
+          'Marketlift Brazil is a local marketplace at marketlift.com.br, operated by Marketlift Company LTDA.',
+        ),
+      ),
+      (
+        app.t('Informações da empresa', 'Company information'),
+        'Marketlift Company LTDA · CNPJ 69.204.820/0001-00 · Rua Ledoina Denis Ramires, 61, Casa 5, Vila Franca, São Paulo - SP, CEP 05776-440, Brasil.',
+      ),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: Text(app.t('Sobre o Marketlift', 'About Marketlift'))),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(
+            app.t('Sobre o Marketlift Brasil', 'About Marketlift Brazil'),
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            app.t(
+              'O Marketlift é um marketplace online brasileiro onde pessoas e empresas publicam e descobrem anúncios classificados locais.',
+              'Marketlift is a Brazilian online marketplace where people and businesses publish and discover local classified listings.',
+            ),
+            style: const TextStyle(fontSize: 16, height: 1.45),
+          ),
+          for (final section in sections) ...[
+            const SizedBox(height: 18),
+            Text(
+              section.$1,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(section.$2, style: const TextStyle(height: 1.45)),
+          ],
         ],
       ),
     );

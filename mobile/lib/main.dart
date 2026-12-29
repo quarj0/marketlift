@@ -24,6 +24,8 @@ import 'screens/seller_payments.dart';
 import 'screens/payment_verification.dart';
 import 'screens/markets.dart';
 import 'screens/seller_profile.dart';
+import 'screens/recover_account.dart';
+import 'screens/delivery_jobs.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -136,6 +138,7 @@ class _MarketliftAppState extends State<MarketliftApp> {
         '/sell/online',
         '/sell/create',
         '/sell/edit',
+        '/delivery',
       ];
       if (!app.signedIn &&
           private.any(
@@ -194,6 +197,12 @@ class _MarketliftAppState extends State<MarketliftApp> {
         builder: (_, _) => const DeleteAccountScreen(),
       ),
       GoRoute(path: '/help', builder: (_, _) => const LegalScreen()),
+      GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
+      GoRoute(
+        path: '/recover-account',
+        builder: (_, _) => const RecoverAccountScreen(),
+      ),
+      GoRoute(path: '/delivery', builder: (_, _) => const DeliveryJobsScreen()),
       GoRoute(path: '/support', builder: (_, _) => const SupportScreen()),
       GoRoute(path: '/support/new', builder: (_, _) => const NewTicketScreen()),
       GoRoute(

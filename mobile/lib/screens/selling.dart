@@ -19,6 +19,7 @@ class SellerDashboardScreen extends StatefulWidget {
 
 class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   Future<List<MarketListing>>? future;
+  Future<Map<String, dynamic>>? planFuture;
   String? _loadedForAccount;
   bool activating = false;
 
@@ -28,6 +29,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     if (_loadedForAccount != app.account?.id) {
       _loadedForAccount = app.account?.id;
       future = null;
+      planFuture = null;
     }
     if (!app.signedIn) {
       return Center(
@@ -109,11 +111,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       );
     }
     future ??= app.repository.myListings();
+    planFuture ??= app.repository.sellingSummary();
     return RefreshIndicator(
       onRefresh: () async {
         final next = app.repository.myListings();
+        final plan = app.repository.sellingSummary();
         setState(() {
           future = next;
+          planFuture = plan;
         });
         await next;
       },
@@ -149,6 +154,28 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           TextButton(
             onPressed: () => context.push('/seller-payments'),
             child: Text(app.t('Recebimentos e saldo', 'Payouts and balance')),
+          ),
+          FutureBuilder<Map<String, dynamic>>(
+            future: planFuture,
+            builder: (context, snapshot) {
+              final plan = objectOf(snapshot.data?['plan']);
+              if (plan.isEmpty) return const SizedBox.shrink();
+              final used = plan['used'] ?? 0;
+              final limit = plan['limit'] ?? 0;
+              return Card(
+                child: ListTile(
+                  title: Text(
+                    '${textOf(plan['name'], 'Free')} · $used / $limit',
+                  ),
+                  subtitle: Text(
+                    app.t(
+                      'Este é o plano atual da conta. Comprar um plano dentro do app Android exige produtos do Google Play, que ainda não estão configurados.',
+                      'This is the account’s current plan. Buying a plan inside the Android app requires Google Play products, which are not configured yet.',
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
           SectionHeading(app.t('Meus anúncios', 'My listings')),
           FilledButton.icon(
@@ -266,6 +293,61 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                           onPressed: () => change(item, 'sold'),
                                           child: Text(app.t('Vendido', 'Sold')),
                                         ),
+                                      TextButton(
+                                        onPressed: () async {
+                                          final confirmed = await showDialog<bool>(
+                                            context: context,
+                                            builder: (dialog) => AlertDialog(
+                                              title: Text(
+                                                app.t(
+                                                  'Excluir anúncio',
+                                                  'Delete listing',
+                                                ),
+                                              ),
+                                              content: Text(
+                                                app.t(
+                                                  'Este anúncio sai da sua lista.',
+                                                  'This listing leaves your list.',
+                                                ),
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(dialog, false),
+                                                  child: Text(
+                                                    app.t('Cancelar', 'Cancel'),
+                                                  ),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(dialog, true),
+                                                  child: Text(
+                                                    app.t('Excluir', 'Delete'),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          if (confirmed == true && mounted) {
+                                            try {
+                                              await app.repository.deleteListing(
+                                                item.id,
+                                              );
+                                              if (mounted) {
+                                                setState(() {
+                                                  future = app.repository
+                                                      .myListings();
+                                                });
+                                              }
+                                            } catch (error) {
+                                              if (mounted) {
+                                                showError(context, error);
+                                              }
+                                            }
+                                          }
+                                        },
+                                        child: Text(app.t('Excluir', 'Delete')),
+                                      ),
                                     ],
                                   ),
                                 ],
@@ -328,6 +410,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       listingCountryCode ?? context.read<MarketliftState>().countryCode;
   String? loadError;
   List<XFile> photos = [];
+  XFile? video;
+  String existingVideo = '';
+  bool removeVideo = false;
   List<Map<String, dynamic>> categories = [];
   String? category;
   String condition = '';
@@ -381,6 +466,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         existingImages = (raw['images'] as List<dynamic>? ?? [])
             .map((e) => '$e')
             .toList();
+        existingVideo = textOf(raw['videoUrl']);
+        removeVideo = false;
         categoryDetailsFuture = repo.categoryDetails(category!);
         categoryDetails = await categoryDetailsFuture!;
         if (!mounted) return;
@@ -536,6 +623,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         district: district.text,
         attributes: attributes,
         photos: photos,
+        video: video,
+        removeVideo: removeVideo && video == null,
         negotiable: negotiable,
         condition: condition,
       );
@@ -989,6 +1078,42 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                     ),
                   ),
                 ],
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: publishing
+                      ? null
+                      : () async {
+                          final selected = await ImagePicker().pickVideo(
+                            source: ImageSource.gallery,
+                          );
+                          if (selected != null && mounted) {
+                            setState(() {
+                              video = selected;
+                              removeVideo = false;
+                            });
+                          }
+                        },
+                  icon: const Icon(Icons.videocam_outlined),
+                  label: Text(app.t('Adicionar vídeo', 'Add video')),
+                ),
+                if (video != null) Text(video!.name),
+                if (video == null && existingVideo.isNotEmpty && !removeVideo)
+                  Text(
+                    app.t(
+                      'Este anúncio já tem um vídeo.',
+                      'This listing already has a video.',
+                    ),
+                  ),
+                if (video != null || (existingVideo.isNotEmpty && !removeVideo))
+                  TextButton(
+                    onPressed: publishing
+                        ? null
+                        : () => setState(() {
+                            video = null;
+                            removeVideo = true;
+                          }),
+                    child: Text(app.t('Remover vídeo', 'Remove video')),
+                  ),
                 const SizedBox(height: 23),
                 FilledButton.icon(
                   onPressed: publishing || loading || loadError != null

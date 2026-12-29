@@ -13,7 +13,7 @@ const sellerFields =
     'responseRate activeListings location { state stateCode city district }';
 const listingFields =
     'id slug title description price category categoryName '
-    'condition location { countryCode state stateCode city district } images '
+    'condition location { countryCode state stateCode city district } images videoUrl '
     'seller { $sellerFields } createdAt status views negotiable featured attributes translationRevision';
 
 class MarketliftRepository {
@@ -346,6 +346,19 @@ class MarketliftRepository {
     });
   }
 
+  Future<void> requestAccountRecovery(String email) async {
+    await api.post('/api/v1/auth/account-recovery/request/', {
+      'email': email.trim(),
+    });
+  }
+
+  Future<void> confirmAccountRecovery(String email, String code) async {
+    await api.post('/api/v1/auth/account-recovery/confirm/', {
+      'email': email.trim(),
+      'code': code.trim(),
+    });
+  }
+
   Future<void> signOut() async {
     try {
       await api.post('/api/v1/auth/logout/', {});
@@ -363,7 +376,11 @@ class MarketliftRepository {
     double? longitude,
     double radiusKm = 25,
     String sort = 'newest',
+    double? minPrice,
     double? maxPrice,
+    String condition = '',
+    String sellerType = '',
+    bool verifiedOnly = false,
     String? cursor,
   }) async {
     final data = await api.get(
@@ -382,6 +399,10 @@ class MarketliftRepository {
           'radiusKm': radiusKm,
         },
         'maxPrice': ?maxPrice,
+        'minPrice': ?minPrice,
+        if (condition.isNotEmpty) 'condition': condition,
+        if (sellerType.isNotEmpty) 'sellerType': sellerType,
+        if (verifiedOnly) 'verifiedOnly': 'true',
         'cursor': ?cursor,
       },
     );
@@ -469,15 +490,33 @@ class MarketliftRepository {
         await api.get('/api/v1/messaging/conversations/$id/'),
       );
 
-  Future<List<MarketMessage>> messages(String id) async {
-    final data = await api.get('/api/v1/messaging/conversations/$id/messages/');
+  Future<List<MarketMessage>> messages(
+    String id, {
+    String? before,
+    String? beforeId,
+  }) async {
+    final data = await api.get(
+      '/api/v1/messaging/conversations/$id/messages/',
+      query: {
+        'limit': 50,
+        if (before != null && before.isNotEmpty) 'before': before,
+        if (beforeId != null && beforeId.isNotEmpty) 'beforeId': beforeId,
+      },
+    );
     return listOfObjects(data['results']).map(MarketMessage.fromJson).toList();
   }
 
-  Future<MarketMessage> sendMessage(String id, String message) async {
+  Future<MarketMessage> sendMessage(
+    String id,
+    String message, {
+    String? uploadId,
+  }) async {
     final data = await api.post(
       '/api/v1/messaging/conversations/$id/messages/',
-      {'text': message.trim()},
+      {
+        'text': message.trim(),
+        if (uploadId != null) 'uploadId': uploadId,
+      },
     );
     return MarketMessage.fromJson(data);
   }
@@ -660,6 +699,53 @@ class MarketliftRepository {
       'mutation MobileStatus(\$id: ID!) { '
       '$mutation(listingId: \$id) { id status } }',
       {'id': id},
+    );
+  }
+
+  Future<void> deleteListing(String id) async {
+    await api.graphql(
+      r'mutation MobileDeleteListing($id: ID!) { deleteMyListing(listingId: $id) }',
+      {'id': id},
+    );
+  }
+
+  Future<Map<String, dynamic>> sellingSummary() async {
+    final data = await api.graphql(
+      'query MobileSellingSummary { mySellingDashboard { '
+      'active drafts underReview views messages '
+      'plan { name code used limit } } }',
+    );
+    return objectOf(data['mySellingDashboard']);
+  }
+
+  Future<Map<String, dynamic>?> deliveryRider() async {
+    final data = await api.graphql(
+      'query MobileRider { myDeliveryRider { id userId name active } }',
+    );
+    if (data['myDeliveryRider'] == null) return null;
+    return objectOf(data['myDeliveryRider']);
+  }
+
+  Future<List<Map<String, dynamic>>> deliveryOrders() async {
+    final data = await api.graphql(
+      'query MobileDeliveries { myDeliveryOrders(offset: 0, limit: 50) { '
+      'id reference status shippingAddress listingSnapshot } }',
+    );
+    return listOfObjects(data['myDeliveryOrders']);
+  }
+
+  Future<void> startDelivery(String orderId) async {
+    await api.graphql(
+      r'mutation MobileStartDelivery($id: ID!) { startCommerceDelivery(orderId: $id) { id status } }',
+      {'id': orderId},
+    );
+  }
+
+  Future<void> confirmDeliveryPin(String orderId, String pin) async {
+    await api.graphql(
+      r'mutation MobileConfirmDelivery($id: ID!, $pin: String!) { '
+      r'confirmCommerceRiderDeliveryPin(orderId: $id, deliveryPin: $pin) { id status } }',
+      {'id': orderId, 'pin': pin},
     );
   }
 
@@ -913,6 +999,8 @@ class MarketliftRepository {
     String? listingCountryCode,
     int existingImageCount = 0,
     Map<String, dynamic> verifiedLocation = const {},
+    XFile? video,
+    bool removeVideo = false,
   }) async {
     final effectiveCountry = listingId == null
         ? countryCode
@@ -935,10 +1023,12 @@ class MarketliftRepository {
       );
     }
     final ids = <String>[];
+    String? videoId;
     try {
       for (final file in photos) {
         ids.add(await upload(file, 'listing_image'));
       }
+      if (video != null) videoId = await upload(video, 'listing_video');
       final operation = listingId == null
           ? 'createAndPublishListing'
           : 'updateListing';
@@ -967,13 +1057,15 @@ class MarketliftRepository {
             'condition': condition,
             'district': district.trim(),
             if (ids.isNotEmpty) 'imageUploadIds': ids,
+            if (videoId != null) 'videoUploadId': videoId,
+            if (removeVideo && videoId == null) 'removeVideo': true,
             'attributes': attributes,
           },
         },
       );
       return MarketListing.fromJson(objectOf(data[operation]));
     } catch (_) {
-      for (final id in ids) {
+      for (final id in [...ids, ?videoId]) {
         try {
           await api.request('DELETE', '/api/v1/uploads/$id/');
         } catch (_) {
