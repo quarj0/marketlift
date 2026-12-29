@@ -126,6 +126,38 @@ PY
 rm -f test/widget_test.dart
 flutter pub get
 dart run flutter_launcher_icons
+python3 - <<'PY'
+from pathlib import Path
+res = Path('android/app/src/main/res')
+colors = res / 'values/colors.xml'
+text = colors.read_text() if colors.exists() else ''
+if 'splash_background' not in text:
+    colors.write_text('''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#02122F</color>
+    <color name="splash_background">#02122F</color>
+</resources>
+''')
+else:
+    colors.write_text(text.replace('#10203D', '#02122F'))
+launch = '''<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item android:width="120dp" android:height="120dp" android:gravity="center">
+        <bitmap android:gravity="fill" android:src="@drawable/splash_logo" />
+    </item>
+</layer-list>
+'''
+for path in ('drawable/launch_background.xml', 'drawable-v21/launch_background.xml'):
+    target = res / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(launch)
+logo = Path('assets/brand/mark.png')
+if logo.exists():
+    dest = res / 'drawable-nodpi/splash_logo.png'
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(logo.read_bytes())
+PY
 printf 'Configured Android permissions:\n'
 grep -o 'android.permission.[A-Z_]*' android/app/src/main/AndroidManifest.xml | sort -u
 echo "Native Android/iOS platforms configured with permissions and brand icons."

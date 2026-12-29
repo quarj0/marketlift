@@ -76,97 +76,146 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [
-          Semantics(
-            label: app.t('Pesquisar anúncios', 'Search listings'),
-            button: true,
-            child: InkWell(
-              onTap: () => context.go('/search'),
-              borderRadius: BorderRadius.circular(13),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: const Color(0xFFD8E2EF)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.search, color: electric),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        app.t(
-                          'O que você está procurando?',
-                          'What are you looking for?',
-                        ),
-                        style: const TextStyle(color: Colors.blueGrey),
-                      ),
-                    ),
-                    const Icon(Icons.tune, color: Colors.blueGrey),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
           Container(
-            padding: const EdgeInsets.all(18),
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: navy,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(24),
             ),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        app.t(
-                          'Compre e venda com confiança',
-                          'Buy and sell with confidence',
-                        ),
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.asset(
+                        'assets/brand/mark.png',
+                        width: 36,
+                        height: 36,
+                        filterQuality: FilterQuality.high,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        app.t('Perto de você', 'Near you'),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 21,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 7),
-                      Text(
-                        app.t(
-                          'Encontre ótimos negócios em todo o Brasil.',
-                          'Discover great deals near you.',
-                        ),
-                        style: const TextStyle(
-                          color: Color(0xFFD4DFF2),
                           fontSize: 12,
-                          height: 1.4,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                        onPressed: () => context.go('/sell'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: accent,
-                          foregroundColor: navy,
-                        ),
-                        icon: const Icon(Icons.add),
-                        label: Text(
-                          app.t('Publicar anúncio', 'Post a listing'),
-                        ),
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  app.t(
+                    'Compra e venda local, de forma mais simples',
+                    'Local buying and selling, made simpler',
+                  ),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 5),
-                const Icon(
-                  Icons.shopping_bag_outlined,
-                  color: Color(0xFFFFBF6A),
-                  size: 72,
+                const SizedBox(height: 8),
+                Text(
+                  app.t(
+                    'Encontre ótimas ofertas de pessoas e empresas perto de você.',
+                    'Find great offers from people and businesses near you.',
+                  ),
+                  style: const TextStyle(
+                    color: Color(0xFFE2E8F0),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Semantics(
+                  label: app.t('Pesquisar anúncios', 'Search listings'),
+                  button: true,
+                  child: InkWell(
+                    onTap: () => context.go('/search'),
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.search, color: electric),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              app.t(
+                                'O que você está procurando?',
+                                'What are you looking for?',
+                              ),
+                              style: const TextStyle(color: muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final chip in [
+                      ('iPhone 15', '/search?q=iPhone+15'),
+                      ('Honda Civic', '/search?q=Honda+Civic'),
+                      (
+                        app.t('Imóveis', 'Property'),
+                        '/search?category=property',
+                      ),
+                      ('Samsung S24', '/search?q=Samsung+S24'),
+                    ])
+                      Material(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        shape: const StadiumBorder(
+                          side: BorderSide(color: Color(0x33FFFFFF)),
+                        ),
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: () => context.go(chip.$2),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            child: Text(
+                              chip.$1,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

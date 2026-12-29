@@ -7,58 +7,88 @@ import '../core/listing_translation.dart';
 import 'listing_translation_view.dart';
 import '../models/market_models.dart';
 
-const navy = Color(0xFF10203D);
-const electric = Color(0xFF1265EF);
-const accent = Color(0xFFFF9200);
-const ink = Color(0xFF17253B);
-const background = Color(0xFFF5F7FA);
+// Website brand tokens from src/app/globals.css (marketlift.com.br).
+const ink950 = Color(0xFF02122F);
+const ink900 = Color(0xFF071B3B);
+const brand = Color(0xFF0B63F6);
+const brandSoft = Color(0xFF579AFF);
+const lift = Color(0xFFFF8800);
+const paper = Color(0xFFF8FAFC);
+const line = Color(0xFFDBE3EE);
+const muted = Color(0xFF64748B);
+const mutedDark = Color(0xFFA8B7CB);
+
+// Existing call sites keep these names.
+const navy = ink950;
+const electric = brand;
+const accent = lift;
+const ink = ink900;
+const background = paper;
 
 ThemeData marketliftTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = ColorScheme.fromSeed(
-    seedColor: electric,
+    seedColor: brand,
     brightness: brightness,
-    primary: dark ? const Color(0xFF9AB9FF) : electric,
-    secondary: accent,
+    primary: dark ? brandSoft : brand,
+    onPrimary: dark ? ink950 : Colors.white,
+    secondary: lift,
+    surface: dark ? ink900 : Colors.white,
   );
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: dark ? const Color(0xFF0C1423) : background,
+    scaffoldBackgroundColor: dark ? ink950 : paper,
     textTheme: ThemeData(brightness: brightness).textTheme.apply(
-      bodyColor: dark ? Colors.white : ink,
-      displayColor: dark ? Colors.white : ink,
+      bodyColor: dark ? const Color(0xFFF8FAFC) : ink900,
+      displayColor: dark ? const Color(0xFFF8FAFC) : ink900,
     ),
-    appBarTheme: AppBarTheme(
-      backgroundColor: dark ? const Color(0xFF0C1423) : navy,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: ink950,
       foregroundColor: Colors.white,
       scrolledUnderElevation: 0,
+      elevation: 0,
     ),
     cardTheme: CardThemeData(
+      color: dark ? ink900 : Colors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: dark ? Colors.white24 : const Color(0xFFE1E7F0),
-        ),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: dark ? const Color(0xFF203B61) : line),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 48),
+        backgroundColor: brand,
+        foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       isDense: true,
+      fillColor: dark ? const Color(0xFF10284E) : Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: dark ? const Color(0xFF203B61) : line),
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      height: 70,
-      labelTextStyle: WidgetStateProperty.all(
-        const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+      height: 68,
+      backgroundColor: dark ? ink900 : Colors.white,
+      indicatorColor: dark ? const Color(0xFF0B2D61) : const Color(0xFFDBEAFF),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 11,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w800
+              : FontWeight.w600,
+          color: states.contains(WidgetState.selected)
+              ? (dark ? brandSoft : brand)
+              : (dark ? mutedDark : muted),
+        ),
       ),
     ),
   );
@@ -71,36 +101,11 @@ class Brand extends StatelessWidget {
     label: 'Marketlift',
     image: true,
     child: ExcludeSemantics(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1F3664),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(Icons.trending_up_rounded, color: accent),
-          ),
-          const SizedBox(width: 7),
-          const Text(
-            'market',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const Text(
-            'lift',
-            style: TextStyle(
-              color: accent,
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
+      child: Image.asset(
+        'assets/brand/wordmark.png',
+        height: 26,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
       ),
     ),
   );
@@ -139,11 +144,7 @@ class ListingPhoto extends StatelessWidget {
         ? const ColoredBox(
             color: Color(0xFFE8EDF5),
             child: Center(
-              child: Icon(
-                Icons.image_outlined,
-                color: Colors.blueGrey,
-                size: 32,
-              ),
+              child: Icon(Icons.image_outlined, color: muted, size: 32),
             ),
           )
         : CachedNetworkImage(
@@ -186,12 +187,26 @@ class ListingTile extends StatelessWidget {
                   children: [
                     ListingPhoto(item.image, radius: 0),
                     if (item.featured)
-                      const Positioned(
-                        left: 7,
-                        top: 7,
-                        child: Badge(
-                          label: Text('Featured'),
-                          child: SizedBox.shrink(),
+                      Positioned(
+                        left: 8,
+                        top: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            state.t('Destaque', 'Featured'),
+                            style: const TextStyle(
+                              color: Color(0xFF78350F),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                       ),
                     Positioned(
@@ -277,9 +292,11 @@ class ListingTile extends StatelessWidget {
                       item.location,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Colors.blueGrey,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? mutedDark
+                            : muted,
                       ),
                     ),
                   ],
@@ -379,7 +396,7 @@ Widget emptyState(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 52, color: Colors.blueGrey),
+        Icon(icon, size: 52, color: muted),
         const SizedBox(height: 12),
         Text(
           title,

@@ -27,11 +27,15 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/wordmark.png
+    - assets/brand/mark.png
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: ../public/icons/icon-512.png
-  adaptive_icon_background: "#10203D"
-  adaptive_icon_foreground: ../public/icons/icon-512.png
+  image_path: assets/brand/app_icon.png
+  adaptive_icon_background: "#02122F"
+  adaptive_icon_foreground: assets/brand/adaptive_foreground.png
+  adaptive_icon_foreground_inset: 0
   remove_alpha_ios: true
