@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
@@ -90,7 +91,18 @@ class _DeliveryJobsScreenState extends State<DeliveryJobsScreen> {
                       ],
                     );
                   }
-                  final orders = snapshot.data?.orders ?? const [];
+                  final orders = [...?snapshot.data?.orders]
+                    ..sort((a, b) {
+                      int rank(String status) => switch (status) {
+                        'out_for_delivery' => 0,
+                        'shipped' => 1,
+                        'processing' => 2,
+                        _ => 3,
+                      };
+                      return rank(
+                        textOf(a['status']),
+                      ).compareTo(rank(textOf(b['status'])));
+                    });
                   if (orders.isEmpty) {
                     return ListView(
                       padding: const EdgeInsets.all(24),
@@ -120,8 +132,8 @@ class _DeliveryJobsScreenState extends State<DeliveryJobsScreen> {
                     children: [
                       Text(
                         app.t(
-                          'Somente entregas atribuídas à sua conta aparecem aqui.',
-                          'Only deliveries assigned to your rider account appear here.',
+                          'Uma entrega por vez, na mesma cidade. Abra o mapa, retire o item e confirme com o PIN do comprador. Este app não faz corridas de passageiros.',
+                          'One same-city delivery at a time. Open the map, collect the item, and confirm with the buyer PIN. This app does not carry passengers.',
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -216,6 +228,27 @@ class _DeliveryJobCardState extends State<_DeliveryJobCard> {
               const SizedBox(height: 8),
               Text(app.t('Destino', 'Destination')),
               Text(destination),
+              TextButton.icon(
+                onPressed: () async {
+                  final url = Uri.https('www.google.com', '/maps/search/', {
+                    'api': '1',
+                    'query': destination,
+                  });
+                  if (!await launchUrl(
+                    url,
+                    mode: LaunchMode.externalApplication,
+                  )) {
+                    if (context.mounted) {
+                      showError(
+                        context,
+                        app.t('Mapa indisponível.', 'Map is unavailable.'),
+                      );
+                    }
+                  }
+                },
+                icon: const Icon(Icons.map_outlined),
+                label: Text(app.t('Abrir no mapa', 'Open in Maps')),
+              ),
             ],
             if (canStart) ...[
               const SizedBox(height: 8),

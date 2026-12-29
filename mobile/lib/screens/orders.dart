@@ -244,6 +244,35 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                           ),
                                         ),
                                       if (widget.seller &&
+                                          order['fulfillmentMethod'] ==
+                                              'local_delivery' &&
+                                          [
+                                            'processing',
+                                            'awaiting_seller',
+                                          ].contains(status))
+                                        TextButton(
+                                          onPressed: () async {
+                                            try {
+                                              await state.repository.shipOrder(
+                                                textOf(order['id']),
+                                                'Entrega local',
+                                                'local-delivery',
+                                              );
+                                              if (mounted) refresh();
+                                            } catch (e) {
+                                              if (context.mounted) {
+                                                showError(context, e);
+                                              }
+                                            }
+                                          },
+                                          child: Text(
+                                            state.t(
+                                              'Pronto para o entregador',
+                                              'Ready for courier',
+                                            ),
+                                          ),
+                                        ),
+                                      if (widget.seller &&
                                           [
                                             'paid',
                                             'processing',

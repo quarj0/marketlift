@@ -239,11 +239,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               'pickup' => state.t('Retirada', 'Pickup'),
                               'shipping' => state.t('Envio', 'Shipping'),
                               'local_delivery' => state.t(
-                                'Entrega local',
-                                'Local delivery',
+                                'Entrega na mesma cidade',
+                                'Same-city delivery',
                               ),
                               _ => method,
                             }),
+                            subtitle: method == 'local_delivery'
+                                ? Text(
+                                    state.t(
+                                      'Você paga o pedido. O vendedor prepara o item e um entregador leva até o seu endereço. Acompanhe o status neste app.',
+                                      'You pay for the order. The seller prepares the item and a courier brings it to your address. Track the status in this app.',
+                                    ),
+                                  )
+                                : null,
                             value: method,
                             groupValue: _fulfillment,
                             onChanged: _busy

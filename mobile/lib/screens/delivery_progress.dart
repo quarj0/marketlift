@@ -75,6 +75,14 @@ class _DeliveryProgressPanelState extends State<DeliveryProgressPanel> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) refresh();
+    });
+  }
+
+  @override
   void dispose() {
     expiry?.cancel();
     super.dispose();
