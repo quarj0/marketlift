@@ -63,9 +63,7 @@ class _RecoverAccountScreenState extends State<RecoverAccountScreen> {
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
     return Scaffold(
-      appBar: AppBar(
-        title: Text(app.t('Recuperar conta', 'Recover account')),
-      ),
+      appBar: AppBar(title: Text(app.t('Recuperar conta', 'Recover account'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

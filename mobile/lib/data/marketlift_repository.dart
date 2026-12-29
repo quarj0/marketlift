@@ -513,10 +513,7 @@ class MarketliftRepository {
   }) async {
     final data = await api.post(
       '/api/v1/messaging/conversations/$id/messages/',
-      {
-        'text': message.trim(),
-        if (uploadId != null) 'uploadId': uploadId,
-      },
+      {'text': message.trim(), if (uploadId != null) 'uploadId': uploadId},
     );
     return MarketMessage.fromJson(data);
   }

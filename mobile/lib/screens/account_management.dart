@@ -9,7 +9,14 @@ import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
 
 Future<void> openPolicy(BuildContext context, String path) async {
-  const allowed = {'privacy', 'terms', 'safety', 'help', 'help/report', 'cookies'};
+  const allowed = {
+    'privacy',
+    'terms',
+    'safety',
+    'help',
+    'help/report',
+    'cookies',
+  };
   if (!allowed.contains(path)) return;
   try {
     if (!await launchUrl(
@@ -75,7 +82,10 @@ class AboutScreen extends StatelessWidget {
     final app = context.watch<MarketliftState>();
     final sections = [
       (
-        app.t('Um marketplace feito para o Brasil', 'A marketplace made for Brazil'),
+        app.t(
+          'Um marketplace feito para o Brasil',
+          'A marketplace made for Brazil',
+        ),
         app.t(
           'O Marketlift ajuda compradores a encontrar veículos, imóveis, celulares, eletrônicos, moda e itens do dia a dia anunciados por vendedores em todo o Brasil. As ferramentas de busca e localização facilitam a descoberta de anúncios relevantes por perto.',
           'Marketlift helps buyers find vehicles, property, phones, electronics, fashion and everyday items listed by sellers across Brazil. Search and location tools make nearby listings easier to discover.',
@@ -89,7 +99,10 @@ class AboutScreen extends StatelessWidget {
         ),
       ),
       (
-        app.t('O que o nome Marketlift representa', 'What the Marketlift name stands for'),
+        app.t(
+          'O que o nome Marketlift representa',
+          'What the Marketlift name stands for',
+        ),
         app.t(
           'O Marketlift Brasil é um marketplace local disponível em marketlift.com.br, operado pela Marketlift Company LTDA.',
           'Marketlift Brazil is a local marketplace at marketlift.com.br, operated by Marketlift Company LTDA.',
@@ -101,7 +114,9 @@ class AboutScreen extends StatelessWidget {
       ),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(app.t('Sobre o Marketlift', 'About Marketlift'))),
+      appBar: AppBar(
+        title: Text(app.t('Sobre o Marketlift', 'About Marketlift')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

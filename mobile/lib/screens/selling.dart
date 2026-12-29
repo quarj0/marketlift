@@ -313,14 +313,20 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                               actions: [
                                                 TextButton(
                                                   onPressed: () =>
-                                                      Navigator.pop(dialog, false),
+                                                      Navigator.pop(
+                                                        dialog,
+                                                        false,
+                                                      ),
                                                   child: Text(
                                                     app.t('Cancelar', 'Cancel'),
                                                   ),
                                                 ),
                                                 TextButton(
                                                   onPressed: () =>
-                                                      Navigator.pop(dialog, true),
+                                                      Navigator.pop(
+                                                        dialog,
+                                                        true,
+                                                      ),
                                                   child: Text(
                                                     app.t('Excluir', 'Delete'),
                                                   ),
@@ -330,9 +336,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                           );
                                           if (confirmed == true && mounted) {
                                             try {
-                                              await app.repository.deleteListing(
-                                                item.id,
-                                              );
+                                              await app.repository
+                                                  .deleteListing(item.id);
                                               if (mounted) {
                                                 setState(() {
                                                   future = app.repository

@@ -178,14 +178,18 @@ class _DeliveryJobCardState extends State<_DeliveryJobCard> {
     final status = textOf(order['status']);
     final snapshot = objectOf(order['listingSnapshot']);
     final address = objectOf(order['shippingAddress']);
-    final destination = [
-      address['street'],
-      address['number'],
-      address['district'],
-      address['city'],
-      address['state'],
-      address['postalCode'] ?? address['cep'],
-    ].map((part) => part == null ? '' : '$part').where((part) => part.trim().isNotEmpty).join(', ');
+    final destination =
+        [
+              address['street'],
+              address['number'],
+              address['district'],
+              address['city'],
+              address['state'],
+              address['postalCode'] ?? address['cep'],
+            ]
+            .map((part) => part == null ? '' : '$part')
+            .where((part) => part.trim().isNotEmpty)
+            .join(', ');
     final canStart = status == 'processing' || status == 'shipped';
     final canConfirm = status == 'out_for_delivery';
     return Card(
@@ -259,10 +263,7 @@ class _DeliveryJobCardState extends State<_DeliveryJobCard> {
                         () => context
                             .read<MarketliftState>()
                             .repository
-                            .confirmDeliveryPin(
-                              textOf(order['id']),
-                              pin.text,
-                            ),
+                            .confirmDeliveryPin(textOf(order['id']), pin.text),
                       ),
                 child: Text(
                   app.t(
