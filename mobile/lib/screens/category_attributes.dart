@@ -11,10 +11,12 @@ class DynamicCategoryFields extends StatefulWidget {
     required this.fields,
     required this.repository,
     required this.onChanged,
+    this.initial = const {},
     super.key,
   });
 
   final String categoryId;
+  final Map<String, dynamic> initial;
   final List<Map<String, dynamic>> fields;
   final MarketliftRepository repository;
   final ValueChanged<Map<String, dynamic>> onChanged;
@@ -24,7 +26,7 @@ class DynamicCategoryFields extends StatefulWidget {
 }
 
 class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
-  final Map<String, dynamic> _values = {};
+  late final Map<String, dynamic> _values = Map.of(widget.initial);
   final Map<String, TextEditingController> _customControllers = {};
   final Map<String, Future<List<Map<String, dynamic>>>> _loadingOptions = {};
 
@@ -49,10 +51,12 @@ class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
           if (textOf(field['dependsOn']) == parent) {
             final childId = textOf(field['id']);
             _values.remove(childId);
+            _customControllers[childId]?.clear();
             clearDependents(childId);
           }
         }
       }
+
       clearDependents(id);
       if (widget.fields.any((field) => textOf(field['dependsOn']) == id)) {
         _loadingOptions.clear();
@@ -90,8 +94,10 @@ class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 18),
-        Text('Detalhes da categoria / Category details',
-          style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          'Detalhes da categoria / Category details',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 10),
         for (final field in visible) ...[
           _field(context, field),
@@ -110,9 +116,9 @@ class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
     final help = textOf(field['helpText']);
     if (kind == 'boolean') {
       return FormField<bool>(
-        initialValue: false,
-        validator: (value) => required && value == null
-            ? 'Required field' : null,
+        initialValue: _values[id] as bool? ?? false,
+        validator: (value) =>
+            required && value == null ? 'Required field' : null,
         builder: (state) => SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(label + suffix),
@@ -137,66 +143,95 @@ class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
         future: future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$label: could not load options',
-                style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              TextButton(onPressed: () {
-                _loadingOptions.clear();
-                setState(() {});
-              }, child: const Text('Retry')),
-            ]);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$label: could not load options',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                TextButton(
+                  onPressed: () {
+                    _loadingOptions.clear();
+                    setState(() {});
+                  },
+                  child: const Text('Retry'),
+                ),
+              ],
+            );
           }
           if (!snapshot.hasData) return const LinearProgressIndicator();
           final choices = snapshot.data!;
           if (custom) {
-            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              TextFormField(
-                key: ValueKey('attribute-$id-${widget.categoryId}'),
-                controller: _customControllers.putIfAbsent(
-                  id, () => TextEditingController()),
-                decoration: InputDecoration(
-                  labelText: label + suffix,
-                  helperText: help.isEmpty ? null : help,
-                  hintText: textOf(field['placeholder']),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  key: ValueKey('attribute-$id-${widget.categoryId}'),
+                  controller: _customControllers.putIfAbsent(
+                    id,
+                    () => TextEditingController(text: textOf(_values[id])),
+                  ),
+                  decoration: InputDecoration(
+                    labelText: label + suffix,
+                    helperText: help.isEmpty ? null : help,
+                    hintText: textOf(field['placeholder']),
+                  ),
+                  onChanged: (value) => _set(id, value),
+                  validator: (value) => required && (value ?? '').trim().isEmpty
+                      ? 'Required field'
+                      : null,
                 ),
-                onChanged: (value) => _set(id, value),
-                validator: (value) => required && (value ?? '').trim().isEmpty
-                    ? 'Required field' : null,
-              ),
-              if (choices.isNotEmpty) Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Wrap(spacing: 5, runSpacing: 5,
-                  children: choices.take(8).map((option) =>
-                    ActionChip(
-                      label: Text(textOf(option['label'])),
-                      onPressed: () {
-                        final value = textOf(option['value']);
-                        _customControllers[id]?.text = value;
-                        _set(id, value);
-                      },
+                if (choices.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Wrap(
+                      spacing: 5,
+                      runSpacing: 5,
+                      children: choices
+                          .take(8)
+                          .map(
+                            (option) => ActionChip(
+                              label: Text(textOf(option['label'])),
+                              onPressed: () {
+                                final value = textOf(option['value']);
+                                _customControllers[id]?.text = value;
+                                _set(id, value);
+                              },
+                            ),
+                          )
+                          .toList(),
                     ),
-                  ).toList(),
-                ),
-              ),
-            ]);
+                  ),
+              ],
+            );
           }
           final selected = textOf(_values[id]);
           return DropdownButtonFormField<String>(
-            key: ValueKey('attribute-$id-${widget.categoryId}-${textOf(_values[parent])}'),
-            initialValue: choices.any((option) =>
-              textOf(option['value']) == selected) ? selected : null,
+            key: ValueKey(
+              'attribute-$id-${widget.categoryId}-${textOf(_values[parent])}',
+            ),
+            initialValue:
+                choices.any((option) => textOf(option['value']) == selected)
+                ? selected
+                : null,
             isExpanded: true,
             decoration: InputDecoration(
               labelText: label + suffix,
               helperText: help.isEmpty ? null : help,
             ),
-            items: choices.map((option) => DropdownMenuItem(
-              value: textOf(option['value']),
-              child: Text(textOf(option['label'])),
-            )).toList(),
+            items: choices
+                .map(
+                  (option) => DropdownMenuItem(
+                    value: textOf(option['value']),
+                    child: Text(textOf(option['label'])),
+                  ),
+                )
+                .toList(),
             onChanged: choices.isEmpty ? null : (value) => _set(id, value),
             validator: (_) => required && textOf(_values[id]).isEmpty
-                ? 'Required field' : null,
+                ? 'Required field'
+                : null,
           );
         },
       );
@@ -204,6 +239,7 @@ class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
 
     return TextFormField(
       key: ValueKey('attribute-$id-${widget.categoryId}'),
+      initialValue: textOf(_values[id]),
       keyboardType: kind == 'number'
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.text,
@@ -212,7 +248,9 @@ class _DynamicCategoryFieldsState extends State<DynamicCategoryFields> {
         labelText: label + suffix,
         hintText: textOf(field['placeholder']),
         helperText: help.isEmpty ? null : help,
-        suffixText: textOf(field['unit']).isEmpty ? null : textOf(field['unit']),
+        suffixText: textOf(field['unit']).isEmpty
+            ? null
+            : textOf(field['unit']),
       ),
       onChanged: (raw) {
         if (kind != 'number') {
