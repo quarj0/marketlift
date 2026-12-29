@@ -160,6 +160,7 @@ class MarketliftApi {
     Object? body,
     Map<String, String>? headers,
     Map<String, dynamic>? query,
+    ResponseType? responseType,
   }) async {
     final generation = _sessionGeneration;
     final effectiveHeaders = <String, String>{
@@ -171,7 +172,14 @@ class MarketliftApi {
         '$baseUrl$path',
         data: body,
         queryParameters: query,
-        options: Options(method: method, headers: effectiveHeaders),
+        options: Options(
+          method: method,
+          headers: effectiveHeaders,
+          responseType: responseType,
+          receiveTimeout: responseType == ResponseType.bytes
+              ? const Duration(seconds: 60)
+              : null,
+        ),
       );
       await _capture(response, generation);
       return response;
@@ -259,6 +267,19 @@ class MarketliftApi {
     String path, {
     Map<String, dynamic>? query,
   }) async => _object(await request('GET', path, query: query));
+
+  Future<List<int>> getBytes(String path) async {
+    final response = await _raw(
+      'GET',
+      path,
+      headers: const {'Accept': 'application/x-ndjson'},
+      responseType: ResponseType.bytes,
+    );
+    final data = response.data;
+    if (data is List<int>) return data;
+    if (data is String) return utf8.encode(data);
+    return const [];
+  }
 
   Future<Map<String, dynamic>> post(
     String path,

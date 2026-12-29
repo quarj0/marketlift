@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
@@ -121,6 +123,7 @@ class _TicketScreenState extends State<TicketScreen> {
   Future<Map<String, dynamic>>? future;
   final messages = <Map<String, dynamic>>[];
   int offset = 0;
+  XFile? attachment;
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
@@ -153,6 +156,16 @@ class _TicketScreenState extends State<TicketScreen> {
                     subtitle: Text(
                       '${textOf(message['senderName'])} · ${textOf(message['createdAt'])}',
                     ),
+                    trailing: textOf(message['attachmentUrl']).isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: app.t('Abrir anexo', 'Open attachment'),
+                            icon: const Icon(Icons.attach_file),
+                            onPressed: () => launchUrl(
+                              Uri.parse(textOf(message['attachmentUrl'])),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                          ),
                   ),
                 ),
               if (ticket['messagesHasMore'] == true)
@@ -166,6 +179,31 @@ class _TicketScreenState extends State<TicketScreen> {
                   }),
                   child: Text(app.t('Carregar mais', 'Load more')),
                 ),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final file = await ImagePicker().pickImage(
+                    source: ImageSource.gallery,
+                    imageQuality: 85,
+                  );
+                  if (file != null && mounted) {
+                    setState(() => attachment = file);
+                  }
+                },
+                icon: const Icon(Icons.attach_file),
+                label: Text(
+                  attachment == null
+                      ? app.t('Anexar imagem', 'Attach image')
+                      : attachment!.name,
+                ),
+              ),
+              if (attachment != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() => attachment = null),
+                    child: Text(app.t('Remover anexo', 'Remove attachment')),
+                  ),
+                ),
               FilledButton(
                 onPressed: () async {
                   await Navigator.of(context).push(
@@ -176,10 +214,18 @@ class _TicketScreenState extends State<TicketScreen> {
                         labels: const {'message': 'Mensagem / Message'},
                         validators: {'message': requiredText},
                         submit: (v) async {
+                          final uploadId = attachment == null
+                              ? null
+                              : await app.repository.upload(
+                                  attachment!,
+                                  'support_attachment',
+                                );
                           await app.repository.replyTicket(
                             widget.id,
                             v['message']!.trim(),
+                            uploadId: uploadId,
                           );
+                          attachment = null;
                           if (c.mounted) Navigator.pop(c);
                         },
                       ),

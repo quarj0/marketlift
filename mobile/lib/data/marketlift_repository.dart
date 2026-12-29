@@ -209,6 +209,20 @@ class MarketliftRepository {
     );
   }
 
+  Future<void> deactivateAccount() async {
+    await api.graphql('mutation MobileDeactivate { deactivateMyAccount }');
+  }
+
+  Future<void> closeAccount(String confirmation, String password) async {
+    await api.graphql(
+      r'mutation($confirmation: String!, $password: String!) { closeMyAccount(confirmation: $confirmation, currentPassword: $password) }',
+      {'confirmation': confirmation, 'password': password},
+    );
+  }
+
+  Future<List<int>> downloadActivity() =>
+      api.getBytes('/api/v1/auth/activity-export/');
+
   Future<void> report(
     String type,
     String id,
@@ -251,7 +265,7 @@ class MarketliftRepository {
     int offset = 0,
   }) async {
     final data = await api.graphql(
-      r'query($id:ID!,$offset:Int!){supportTicket(id:$id,messageOffset:$offset){id reference subject status messagesHasMore messages { id senderName body createdAt }}}',
+      r'query($id:ID!,$offset:Int!){supportTicket(id:$id,messageOffset:$offset){id reference subject status messagesHasMore messages { id senderName body createdAt attachmentUrl }}}',
       {'id': id, 'offset': offset},
     );
     return objectOf(data['supportTicket']);
@@ -271,10 +285,14 @@ class MarketliftRepository {
     return textOf(objectOf(data['createSupportTicket'])['id']);
   }
 
-  Future<void> replyTicket(String id, String message) async {
+  Future<void> replyTicket(
+    String id,
+    String message, {
+    String? uploadId,
+  }) async {
     await api.graphql(
-      r'mutation($id:ID!,$message:String!){replySupportTicket(ticketId:$id,message:$message){id}}',
-      {'id': id, 'message': message},
+      r'mutation($id:ID!,$message:String!,$upload:ID){replySupportTicket(ticketId:$id,message:$message,uploadId:$upload){id}}',
+      {'id': id, 'message': message, 'upload': uploadId},
     );
   }
 
@@ -471,11 +489,23 @@ class MarketliftRepository {
     );
   }
 
-  Future<List<MarketConversation>> conversations() async {
-    final data = await api.get('/api/v1/messaging/conversations/');
+  Future<List<MarketConversation>> conversations({
+    bool includeArchived = false,
+  }) async {
+    final data = await api.get(
+      '/api/v1/messaging/conversations/',
+      query: {'limit': 50, if (includeArchived) 'includeArchived': 'true'},
+    );
     return listOfObjects(
       data['results'],
     ).map(MarketConversation.fromJson).toList();
+  }
+
+  Future<void> archiveConversation(String id, bool archived) async {
+    await api.graphql(
+      r'mutation($id: ID!, $archived: Boolean!) { archiveConversation(conversationId: $id, archived: $archived) { id } }',
+      {'id': id, 'archived': archived},
+    );
   }
 
   Future<MarketConversation> startConversation(String listingId) async {

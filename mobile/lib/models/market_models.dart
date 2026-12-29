@@ -160,6 +160,7 @@ class MarketConversation {
     this.unread = 0,
     this.listingPrice = 0,
     this.blocked = false,
+    this.archived = false,
     this.participantId = '',
   });
   final String id;
@@ -170,6 +171,7 @@ class MarketConversation {
   final int unread;
   final double listingPrice;
   final bool blocked;
+  final bool archived;
   final String participantId;
 
   factory MarketConversation.fromJson(Map<String, dynamic> raw) {
@@ -178,6 +180,7 @@ class MarketConversation {
     return MarketConversation(
       id: textOf(raw['id']),
       blocked: boolOf(raw['blocked']),
+      archived: boolOf(raw['archived']),
       participantId: textOf(p['id']),
       participant: textOf(p['name'], 'Seller'),
       listingTitle: textOf(l['title']),

@@ -20,6 +20,7 @@ dependencies:
   geolocator: ^14.0.2
   web_socket_channel: ^3.0.3
   url_launcher: ^6.3.2
+  share_plus: ^10.1.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

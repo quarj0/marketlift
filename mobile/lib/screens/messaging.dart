@@ -20,6 +20,11 @@ class InboxScreen extends StatefulWidget {
 class _InboxScreenState extends State<InboxScreen> {
   Future<List<MarketConversation>>? future;
   String? _loadedForAccount;
+  bool showArchived = false;
+
+  void reload(MarketliftState app) {
+    future = app.repository.conversations(includeArchived: showArchived);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +32,7 @@ class _InboxScreenState extends State<InboxScreen> {
     if (_loadedForAccount != app.account?.id) {
       _loadedForAccount = app.account?.id;
       future = app.signedIn
-          ? app.repository.conversations()
+          ? app.repository.conversations(includeArchived: showArchived)
           : Future.value(<MarketConversation>[]);
     }
     if (!app.signedIn) {
@@ -40,65 +45,127 @@ class _InboxScreenState extends State<InboxScreen> {
         ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: () async {
-        setState(() => future = app.repository.conversations());
-        await future;
-      },
-      child: AsyncPanel<List<MarketConversation>>(
-        future: future!,
-        builder: (context, conversations) => conversations.isEmpty
-            ? emptyState(
-                context,
-                Icons.chat_bubble_outline,
-                app.t('Nenhuma conversa ainda', 'No conversations yet'),
-                app.t(
-                  'Converse com vendedores dos anúncios que gostar.',
-                  'Message sellers from listings you like.',
-                ),
-              )
-            : ListView.separated(
-                itemCount: conversations.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, index) {
-                  final item = conversations[index];
-                  return ListTile(
-                    minTileHeight: 82,
-                    leading: CircleAvatar(
-                      child: item.listingImage.isEmpty
-                          ? const Icon(Icons.person_outline)
-                          : ClipOval(
-                              child: ListingPhoto(item.listingImage, radius: 0),
-                            ),
-                    ),
-                    title: Text(
-                      item.participant,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.listingTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (item.lastMessage.isNotEmpty)
+    return Column(
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: FilterChip(
+              label: Text(app.t('Arquivadas', 'Archived')),
+              selected: showArchived,
+              onSelected: (value) {
+                setState(() {
+                  showArchived = value;
+                  reload(app);
+                });
+              },
+            ),
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () async {
+              setState(() => reload(app));
+              await future;
+            },
+            child: AsyncPanel<List<MarketConversation>>(
+              future: future!,
+              builder: (context, conversations) {
+                final visible = showArchived
+                    ? conversations.where((item) => item.archived).toList()
+                    : conversations;
+                if (visible.isEmpty) {
+                  return emptyState(
+                    context,
+                    Icons.chat_bubble_outline,
+                    showArchived
+                        ? app.t(
+                            'Nenhuma conversa arquivada',
+                            'No archived chats',
+                          )
+                        : app.t(
+                            'Nenhuma conversa ainda',
+                            'No conversations yet',
+                          ),
+                    showArchived
+                        ? app.t(
+                            'Conversas arquivadas aparecem aqui.',
+                            'Archived conversations appear here.',
+                          )
+                        : app.t(
+                            'Converse com vendedores dos anúncios que gostar.',
+                            'Message sellers from listings you like.',
+                          ),
+                  );
+                }
+                return ListView.separated(
+                  itemCount: visible.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final item = visible[index];
+                    return ListTile(
+                      minTileHeight: 82,
+                      leading: CircleAvatar(
+                        child: item.listingImage.isEmpty
+                            ? const Icon(Icons.person_outline)
+                            : ClipOval(
+                                child: ListingPhoto(
+                                  item.listingImage,
+                                  radius: 0,
+                                ),
+                              ),
+                      ),
+                      title: Text(
+                        item.participant,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            item.lastMessage,
+                            item.listingTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                      ],
-                    ),
-                    trailing: item.unread > 0
-                        ? Badge(label: Text(item.unread.toString()))
-                        : const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/conversation/${item.id}'),
-                  );
-                },
-              ),
-      ),
+                          if (item.lastMessage.isNotEmpty)
+                            Text(
+                              item.lastMessage,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                      trailing: item.unread > 0
+                          ? Badge(label: Text(item.unread.toString()))
+                          : IconButton(
+                              tooltip: showArchived
+                                  ? app.t('Desarquivar', 'Unarchive')
+                                  : app.t('Arquivar', 'Archive'),
+                              icon: Icon(
+                                showArchived
+                                    ? Icons.unarchive_outlined
+                                    : Icons.archive_outlined,
+                              ),
+                              onPressed: () async {
+                                await app.repository.archiveConversation(
+                                  item.id,
+                                  !showArchived,
+                                );
+                                if (context.mounted) {
+                                  setState(() => reload(app));
+                                }
+                              },
+                            ),
+                      onTap: () => context.push('/conversation/${item.id}'),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -126,6 +193,7 @@ class _ConversationScreenState extends State<ConversationScreen>
   bool hasOlder = false;
   bool connected = false;
   bool blocked = false;
+  bool archived = false;
   bool moderating = false;
   String participantId = '';
   String? error;
@@ -150,6 +218,7 @@ class _ConversationScreenState extends State<ConversationScreen>
       setState(() {
         thread = Future.value(conversation);
         blocked = conversation.blocked;
+        archived = conversation.archived;
         participantId = conversation.participantId;
         messages.clear();
         absorb(history);
@@ -343,6 +412,30 @@ class _ConversationScreenState extends State<ConversationScreen>
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: archived
+                ? app.t('Desarquivar conversa', 'Unarchive conversation')
+                : app.t('Arquivar conversa', 'Archive conversation'),
+            icon: Icon(
+              archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+            ),
+            onPressed: moderating
+                ? null
+                : () async {
+                    setState(() => moderating = true);
+                    try {
+                      await app.repository.archiveConversation(
+                        widget.id,
+                        !archived,
+                      );
+                      if (mounted) setState(() => archived = !archived);
+                    } catch (error) {
+                      if (mounted) showError(context, error);
+                    } finally {
+                      if (mounted) setState(() => moderating = false);
+                    }
+                  },
+          ),
           IconButton(
             tooltip: app.t('Denunciar conversa', 'Report conversation'),
             icon: const Icon(Icons.flag_outlined),

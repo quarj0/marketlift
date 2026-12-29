@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart' hide XFile;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/marketlift_api.dart';
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
@@ -409,7 +413,7 @@ class SecurityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
     return ActionForm(
-      title: app.t('Alterar senha', 'Change password'),
+      title: app.t('Senha e segurança', 'Password and security'),
       fields: const ['current', 'password'],
       secrets: const {'current', 'password'},
       labels: const {
@@ -417,10 +421,10 @@ class SecurityScreen extends StatelessWidget {
         'password': 'Nova senha / New password',
       },
       validators: {'current': requiredText, 'password': validPassword},
+      button: app.t('Atualizar senha', 'Update password'),
       submit: (v) async {
         await app.repository.changePassword(v['current']!, v['password']!);
         if (context.mounted) {
-          context.pop();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(app.t('Senha atualizada', 'Password updated')),
@@ -428,6 +432,150 @@ class SecurityScreen extends StatelessWidget {
           );
         }
       },
+      footer: const _AccountDataActions(),
+    );
+  }
+}
+
+class _AccountDataActions extends StatelessWidget {
+  const _AccountDataActions();
+
+  Future<void> _download(BuildContext context) async {
+    final app = context.read<MarketliftState>();
+    try {
+      final bytes = await app.repository.downloadActivity();
+      if (bytes.isEmpty) {
+        throw MarketliftFailure(
+          app.t('O arquivo veio vazio.', 'The download was empty.'),
+        );
+      }
+      final file = File(
+        '${Directory.systemTemp.path}/marketlift-account-activity.ndjson',
+      );
+      await file.writeAsBytes(bytes, flush: true);
+      await Share.shareXFiles([
+        XFile(file.path, mimeType: 'application/x-ndjson'),
+      ]);
+    } catch (error) {
+      if (context.mounted) showError(context, error);
+    }
+  }
+
+  Future<void> _deactivate(BuildContext context) async {
+    final app = context.read<MarketliftState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(app.t('Desativar conta', 'Deactivate account')),
+        content: Text(
+          app.t(
+            'Você será desconectado, seu acesso será desativado e seus anúncios deixarão de aparecer. Mensagens e registros de suporte serão mantidos. Isso não exclui seus dados. Para reativação, entre em contato com o suporte.',
+            'You will be signed out, account access disabled and your listings hidden. Messages and support records remain. This does not erase your data. Contact support for reactivation.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(app.t('Cancelar', 'Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(app.t('Desativar', 'Deactivate')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await app.repository.deactivateAccount();
+      try {
+        await app.signOut();
+      } catch (_) {}
+      if (context.mounted) context.go('/');
+    } catch (error) {
+      if (context.mounted) showError(context, error);
+    }
+  }
+
+  void _close(BuildContext context) {
+    final app = context.read<MarketliftState>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (formContext) => ActionForm(
+          title: app.t(
+            'Excluir conta (recuperável)',
+            'Delete account (recoverable)',
+          ),
+          description: app.t(
+            'Isso encerra o acesso e oculta seus anúncios. Seus dados, mensagens e histórico permanecem para recuperação. Digite DELETE e sua senha. Você pode reabrir a mesma conta com um código enviado ao e-mail verificado.',
+            'This closes access and hides your listings. Your details, messages and history stay available for recovery. Type DELETE and your password. You can reopen the same account with a code sent to your verified email.',
+          ),
+          fields: const ['confirmation', 'password'],
+          secrets: const {'password'},
+          labels: const {
+            'confirmation': 'DELETE',
+            'password': 'Senha atual / Current password',
+          },
+          validators: {
+            'confirmation': (value) =>
+                value == 'DELETE' ? null : 'Digite DELETE / Type DELETE',
+          },
+          button: app.t('Encerrar minha conta', 'Close my account'),
+          submit: (values) async {
+            await app.repository.closeAccount(
+              values['confirmation']!,
+              values['password']!,
+            );
+            try {
+              await app.signOut();
+            } catch (_) {}
+            if (formContext.mounted) formContext.go('/');
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 28),
+        Text(
+          app.t('Seus dados e sua conta', 'Your data and account'),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          app.t(
+            'Baixe seu perfil, preferências e atividade.',
+            'Download your profile, preferences and activity.',
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => _download(context),
+          icon: const Icon(Icons.download_outlined),
+          label: Text(app.t('Baixar minha atividade', 'Download my activity')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () => _deactivate(context),
+          child: Text(app.t('Desativar minha conta', 'Deactivate my account')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () => _close(context),
+          child: Text(
+            app.t(
+              'Encerrar conta de forma recuperável',
+              'Close account and keep recovery',
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
