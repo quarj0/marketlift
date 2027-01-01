@@ -1,0 +1,606 @@
+{
+  "admin-office": {
+    "src": "/images/categories/admin-office.webp",
+    "background": "bg-blue-50"
+  },
+  "agriculture": {
+    "src": "/images/categories/agriculture.webp",
+    "background": "bg-slate-50"
+  },
+  "animal-feed": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/animal-feed.webp",
+    "background": "bg-green-50"
+  },
+  "animals-pets": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/animals-pets.webp",
+    "background": "bg-teal-50"
+  },
+  "apartments-for-rent": {
+    "src": "/images/categories/apartments-for-rent.webp",
+    "background": "bg-emerald-50"
+  },
+  "apartments-for-sale": {
+    "src": "/images/categories/apartments-for-sale.webp",
+    "background": "bg-emerald-50"
+  },
+  "audio": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/audio.webp",
+    "background": "bg-purple-50"
+  },
+  "automotive-services": {
+    "src": "/images/categories/automotive-services.webp",
+    "background": "bg-sky-50"
+  },
+  "babies-kids": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/babies-kids.webp",
+    "background": "bg-sky-50"
+  },
+  "baby-clothing": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/baby-clothing.webp",
+    "background": "bg-sky-50"
+  },
+  "baby-gear": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/baby-gear.webp",
+    "background": "bg-sky-50"
+  },
+  "bags-accessories": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/bags-accessories.webp",
+    "background": "bg-pink-50"
+  },
+  "beauty-personal-care": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/beauty-personal-care.webp",
+    "background": "bg-rose-50"
+  },
+  "beauty-services": {
+    "src": "/images/categories/beauty-services.webp",
+    "background": "bg-sky-50"
+  },
+  "beauty-tools": {
+    "src": "/images/categories/beauty-tools.webp",
+    "background": "bg-rose-50"
+  },
+  "birds": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/birds.webp",
+    "background": "bg-teal-50"
+  },
+  "books-media": {
+    "src": "/images/categories/books-media.webp",
+    "background": "bg-violet-50"
+  },
+  "building-materials": {
+    "src": "/images/categories/building-materials.webp",
+    "background": "bg-yellow-50"
+  },
+  "buses-vans": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/buses-vans.webp",
+    "background": "bg-orange-50"
+  },
+  "business": {
+    "src": "/images/categories/business.webp",
+    "background": "bg-sky-50"
+  },
+  "business-industry": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/business-industry.webp",
+    "background": "bg-slate-100"
+  },
+  "business-services": {
+    "src": "/images/categories/business-services.webp",
+    "background": "bg-sky-50"
+  },
+  "cameras": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/cameras.webp",
+    "background": "bg-fuchsia-50"
+  },
+  "cars": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/cars.webp",
+    "background": "bg-orange-50"
+  },
+  "cats": {
+    "src": "/images/categories/cats.webp",
+    "background": "bg-teal-50"
+  },
+  "childrens-clothing": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/childrens-clothing.webp",
+    "background": "bg-pink-50"
+  },
+  "commercial-equipments-tools": {
+    "src": "/images/categories/commercial-equipments-tools.webp",
+    "background": "bg-slate-100"
+  },
+  "commercial-property": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/commercial-property.webp",
+    "background": "bg-emerald-50"
+  },
+  "computer-cables-adapters": {
+    "src": "/images/categories/computer-cables-adapters.webp",
+    "background": "bg-slate-50"
+  },
+  "computer-components": {
+    "src": "/images/categories/computer-components.webp",
+    "background": "bg-slate-50"
+  },
+  "computer-keyboards": {
+    "src": "/images/categories/computer-keyboards.webp",
+    "background": "bg-slate-50"
+  },
+  "computer-mice": {
+    "src": "/images/categories/computer-mice.webp",
+    "background": "bg-slate-50"
+  },
+  "computer-monitors": {
+    "src": "/images/categories/computer-monitors.webp",
+    "background": "bg-slate-50"
+  },
+  "computer-storage": {
+    "src": "/images/categories/computer-storage.webp",
+    "background": "bg-slate-50"
+  },
+  "computer-webcams": {
+    "src": "/images/categories/computer-webcams.webp",
+    "background": "bg-slate-50"
+  },
+  "computers": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/computers.webp",
+    "background": "bg-blue-50"
+  },
+  "construction-services": {
+    "src": "/images/categories/construction-services.webp",
+    "background": "bg-yellow-50"
+  },
+  "construction-tools": {
+    "src": "/images/categories/construction-tools.webp",
+    "background": "bg-yellow-50"
+  },
+  "crops-produce": {
+    "src": "/images/categories/crops-produce.webp",
+    "background": "bg-green-50"
+  },
+  "desktop-computers": {
+    "src": "/images/categories/desktop-computers.webp",
+    "background": "bg-slate-50"
+  },
+  "dogs": {
+    "src": "/images/categories/dogs.webp",
+    "background": "bg-teal-50"
+  },
+  "doors-windows": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/doors-windows.webp",
+    "background": "bg-yellow-50"
+  },
+  "education": {
+    "src": "/images/categories/education.webp",
+    "background": "bg-blue-50"
+  },
+  "electrical-plumbing": {
+    "src": "/images/categories/electrical-plumbing.webp",
+    "background": "bg-yellow-50"
+  },
+  "electronics": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/electronics.webp",
+    "background": "bg-blue-50"
+  },
+  "engineering": {
+    "src": "/images/categories/engineering.webp",
+    "background": "bg-blue-50"
+  },
+  "event-services": {
+    "src": "/images/categories/event-services.webp",
+    "background": "bg-sky-50"
+  },
+  "external-drives": {
+    "src": "/images/categories/external-drives.webp",
+    "background": "bg-slate-50"
+  },
+  "farm-machinery": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/farm-machinery.webp",
+    "background": "bg-green-50"
+  },
+  "fashion": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/fashion.webp",
+    "background": "bg-pink-50"
+  },
+  "feeding": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/feeding.webp",
+    "background": "bg-sky-50"
+  },
+  "finance-accounting": {
+    "src": "/images/categories/finance-accounting.webp",
+    "background": "bg-blue-50"
+  },
+  "flash-drives": {
+    "src": "/images/categories/flash-drives.webp",
+    "background": "bg-slate-50"
+  },
+  "food-agriculture-farming": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/food-agriculture-farming.webp",
+    "background": "bg-green-50"
+  },
+  "food-beverages": {
+    "src": "/images/categories/food-beverages.webp",
+    "background": "bg-green-50"
+  },
+  "fragrances": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/fragrances.webp",
+    "background": "bg-rose-50"
+  },
+  "furniture": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/furniture.webp",
+    "background": "bg-amber-50"
+  },
+  "gaming": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/gaming.webp",
+    "background": "bg-violet-50"
+  },
+  "garden-outdoor": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/garden-outdoor.webp",
+    "background": "bg-green-50"
+  },
+  "generators": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/generators.webp",
+    "background": "bg-slate-100"
+  },
+  "haircare": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/haircare.webp",
+    "background": "bg-rose-50"
+  },
+  "hand-tools": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/hand-tools.webp",
+    "background": "bg-slate-100"
+  },
+  "hard-disk-drives": {
+    "src": "/images/categories/hard-disk-drives.webp",
+    "background": "bg-slate-50"
+  },
+  "healthcare": {
+    "src": "/images/categories/healthcare.webp",
+    "background": "bg-blue-50"
+  },
+  "hobbies-collectibles": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/hobbies-collectibles.webp",
+    "background": "bg-violet-50"
+  },
+  "home": {
+    "src": "/images/categories/home.webp",
+    "background": "bg-amber-50"
+  },
+  "home-appliances": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/home-appliances.webp",
+    "background": "bg-amber-50"
+  },
+  "home-decor": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/home-decor.webp",
+    "background": "bg-amber-50"
+  },
+  "home-furniture-appliances": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/home-furniture-appliances.webp",
+    "background": "bg-amber-50"
+  },
+  "home-services": {
+    "src": "/images/categories/home-services.webp",
+    "background": "bg-sky-50"
+  },
+  "hospitality": {
+    "src": "/images/categories/hospitality.webp",
+    "background": "bg-blue-50"
+  },
+  "houses-for-rent": {
+    "src": "/images/categories/houses-for-rent.webp",
+    "background": "bg-emerald-50"
+  },
+  "houses-for-sale": {
+    "src": "/images/categories/houses-for-sale.webp",
+    "background": "bg-emerald-50"
+  },
+  "industrial-machinery": {
+    "src": "/images/categories/industrial-machinery.webp",
+    "background": "bg-slate-100"
+  },
+  "it-services": {
+    "src": "/images/categories/it-services.webp",
+    "background": "bg-sky-50"
+  },
+  "jobs": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/jobs.webp",
+    "background": "bg-blue-50"
+  },
+  "kitchen-appliances": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/kitchen-appliances.webp",
+    "background": "bg-amber-50"
+  },
+  "land": {
+    "src": "/images/categories/land.webp",
+    "background": "bg-slate-50"
+  },
+  "land-plots": {
+    "src": "/images/categories/land-plots.webp",
+    "background": "bg-lime-50"
+  },
+  "laptops": {
+    "src": "/images/categories/laptops.webp",
+    "background": "bg-slate-50"
+  },
+  "leisure-activities": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/leisure-activities.webp",
+    "background": "bg-violet-50"
+  },
+  "lessons-training": {
+    "src": "/images/categories/lessons-training.webp",
+    "background": "bg-sky-50"
+  },
+  "lighting": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/lighting.webp",
+    "background": "bg-amber-50"
+  },
+  "livestock": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/livestock.webp",
+    "background": "bg-teal-50"
+  },
+  "livestock-poultry": {
+    "src": "/images/categories/livestock-poultry.webp",
+    "background": "bg-green-50"
+  },
+  "logistics-delivery": {
+    "src": "/images/categories/logistics-delivery.webp",
+    "background": "bg-sky-50"
+  },
+  "makeup": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/makeup.webp",
+    "background": "bg-rose-50"
+  },
+  "maternity": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/maternity.webp",
+    "background": "bg-sky-50"
+  },
+  "measuring-tools": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/measuring-tools.webp",
+    "background": "bg-slate-100"
+  },
+  "medical-equipment": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/medical-equipment.webp",
+    "background": "bg-slate-100"
+  },
+  "memory-cards": {
+    "src": "/images/categories/memory-cards.webp",
+    "background": "bg-slate-50"
+  },
+  "mens-fashion": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/mens-fashion.webp",
+    "background": "bg-pink-50"
+  },
+  "motorcycles": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/motorcycles.webp",
+    "background": "bg-orange-50"
+  },
+  "musical-instruments": {
+    "src": "/images/categories/musical-instruments.webp",
+    "background": "bg-violet-50"
+  },
+  "networking": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/networking.webp",
+    "background": "bg-sky-50"
+  },
+  "nursery": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/nursery.webp",
+    "background": "bg-sky-50"
+  },
+  "office-equipment": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/office-equipment.webp",
+    "background": "bg-slate-100"
+  },
+  "other": {
+    "src": "/images/categories/other.webp",
+    "background": "bg-slate-50"
+  },
+  "other-babies-kids": {
+    "src": "/images/categories/other-babies-kids.webp",
+    "background": "bg-sky-50"
+  },
+  "other-beauty-personal-care": {
+    "src": "/images/categories/other-beauty-personal-care.webp",
+    "background": "bg-rose-50"
+  },
+  "other-business-industry": {
+    "src": "/images/categories/other-business-industry.webp",
+    "background": "bg-slate-100"
+  },
+  "other-commercial-equipment": {
+    "src": "/images/categories/other-commercial-equipment.webp",
+    "background": "bg-slate-100"
+  },
+  "other-computer-accessories": {
+    "src": "/images/categories/other-computer-accessories.webp",
+    "background": "bg-slate-50"
+  },
+  "other-electronics": {
+    "src": "/images/categories/other-electronics.webp",
+    "background": "bg-blue-50"
+  },
+  "other-fashion": {
+    "src": "/images/categories/other-fashion.webp",
+    "background": "bg-pink-50"
+  },
+  "other-food-agriculture-farming": {
+    "src": "/images/categories/other-food-agriculture-farming.webp",
+    "background": "bg-green-50"
+  },
+  "other-home-furniture-appliances": {
+    "src": "/images/categories/other-home-furniture-appliances.webp",
+    "background": "bg-amber-50"
+  },
+  "other-jobs": {
+    "src": "/images/categories/other-jobs.webp",
+    "background": "bg-blue-50"
+  },
+  "other-leisure-activities": {
+    "src": "/images/categories/other-leisure-activities.webp",
+    "background": "bg-violet-50"
+  },
+  "other-pets": {
+    "src": "/images/categories/other-pets.webp",
+    "background": "bg-teal-50"
+  },
+  "other-phones-tablets": {
+    "src": "/images/categories/other-phones-tablets.webp",
+    "background": "bg-cyan-50"
+  },
+  "other-property": {
+    "src": "/images/categories/other-property.webp",
+    "background": "bg-emerald-50"
+  },
+  "other-repair-construction": {
+    "src": "/images/categories/other-repair-construction.webp",
+    "background": "bg-yellow-50"
+  },
+  "other-services": {
+    "src": "/images/categories/other-services.webp",
+    "background": "bg-sky-50"
+  },
+  "outdoor-camping": {
+    "src": "/images/categories/outdoor-camping.webp",
+    "background": "bg-violet-50"
+  },
+  "personal-care": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/personal-care.webp",
+    "background": "bg-rose-50"
+  },
+  "pet-supplies": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/pet-supplies.webp",
+    "background": "bg-teal-50"
+  },
+  "phone-accessories": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/phone-accessories.webp",
+    "background": "bg-cyan-50"
+  },
+  "phones": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/phones.webp",
+    "background": "bg-cyan-50"
+  },
+  "phones-tablets": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/phones-tablets.webp",
+    "background": "bg-cyan-50"
+  },
+  "power-tools": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/power-tools.webp",
+    "background": "bg-slate-100"
+  },
+  "printers-scanners": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/printers-scanners.webp",
+    "background": "bg-slate-100"
+  },
+  "printing-equipment": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/printing-equipment.webp",
+    "background": "bg-slate-100"
+  },
+  "properties": {
+    "src": "/images/categories/properties.webp",
+    "background": "bg-slate-50"
+  },
+  "property": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/property.webp",
+    "background": "bg-emerald-50"
+  },
+  "repair-construction": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/repair-construction.webp",
+    "background": "bg-yellow-50"
+  },
+  "restaurant-equipment": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/restaurant-equipment.webp",
+    "background": "bg-slate-100"
+  },
+  "roofing": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/roofing.webp",
+    "background": "bg-yellow-50"
+  },
+  "rooms-shared": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/rooms-shared.webp",
+    "background": "bg-emerald-50"
+  },
+  "safety-equipment": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/safety-equipment.webp",
+    "background": "bg-slate-100"
+  },
+  "sales-marketing": {
+    "src": "/images/categories/sales-marketing.webp",
+    "background": "bg-blue-50"
+  },
+  "seeds-fertilizer": {
+    "src": "/images/categories/seeds-fertilizer.webp",
+    "background": "bg-green-50"
+  },
+  "services": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/services.webp",
+    "background": "bg-sky-50"
+  },
+  "shoes": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/shoes.webp",
+    "background": "bg-pink-50"
+  },
+  "short-lets": {
+    "src": "/images/categories/short-lets.webp",
+    "background": "bg-emerald-50"
+  },
+  "skincare": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/skincare.webp",
+    "background": "bg-rose-50"
+  },
+  "smart-watches": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/smart-watches.webp",
+    "background": "bg-cyan-50"
+  },
+  "software-it": {
+    "src": "/images/categories/software-it.webp",
+    "background": "bg-blue-50"
+  },
+  "solid-state-drives": {
+    "src": "/images/categories/solid-state-drives.webp",
+    "background": "bg-slate-50"
+  },
+  "sports-fitness": {
+    "src": "/images/categories/sports-fitness.webp",
+    "background": "bg-violet-50"
+  },
+  "tablets": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/tablets.webp",
+    "background": "bg-cyan-50"
+  },
+  "tickets-events": {
+    "src": "/images/categories/tickets-events.webp",
+    "background": "bg-violet-50"
+  },
+  "toys-games": {
+    "src": "/images/categories/toys-games.webp",
+    "background": "bg-sky-50"
+  },
+  "trades-labor": {
+    "src": "/images/categories/trades-labor.webp",
+    "background": "bg-blue-50"
+  },
+  "trucks-commercial-vehicles": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/trucks-commercial-vehicles.webp",
+    "background": "bg-orange-50"
+  },
+  "tvs-video": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/tvs-video.webp",
+    "background": "bg-indigo-50"
+  },
+  "vehicle-accessories": {
+    "src": "/images/categories/vehicle-accessories.webp",
+    "background": "bg-orange-50"
+  },
+  "vehicle-parts": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/vehicle-parts.webp",
+    "background": "bg-orange-50"
+  },
+  "vehicles": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/vehicles.webp",
+    "background": "bg-orange-50"
+  },
+  "watches-jewelry": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/watches-jewelry.webp",
+    "background": "bg-pink-50"
+  },
+  "womens-fashion": {
+    "src": "https://assets.marketlift.com.br/categories/photographic/v1/womens-fashion.webp",
+    "background": "bg-pink-50"
+  }
+}

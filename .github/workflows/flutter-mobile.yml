@@ -1,0 +1,40 @@
+name: Flutter mobile
+on:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/flutter-mobile.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/flutter-mobile.yml'
+permissions:
+  contents: read
+concurrency:
+  group: flutter-mobile-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: bash scripts/configure_native.sh
+      - run: dart format lib test
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build apk --debug --dart-define=MARKETLIFT_API_URL=https://api.marketlift.com.br
+      - name: Upload Android debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marketlift-android-debug
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error

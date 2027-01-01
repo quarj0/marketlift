@@ -1,0 +1,16 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    invalid_use_of_visible_for_testing_member: error
+    missing_required_param: error
+    missing_return: error
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+linter:
+  rules:
+    avoid_print: true
+    use_build_context_synchronously: true
+    always_declare_return_types: true

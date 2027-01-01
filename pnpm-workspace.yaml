@@ -1,0 +1,14 @@
+packages:
+  - vendor/braces
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+  workerd: true
+overrides:
+  '@sentry/bundler-plugins>glob': 14.0.4
+  ip-address: '10.7.4'
+  fflate: '0.7.5'
+  vite: '8.3.3'
+  '@types/react': 19.2.18
+  '@types/react-dom': 19.2.4
+  braces: link:./vendor/braces
