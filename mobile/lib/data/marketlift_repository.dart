@@ -10,6 +10,14 @@ const listingFields =
     'condition location { countryCode state stateCode city district } images '
     'seller { $sellerFields } createdAt status views negotiable featured attributes';
 
+const googleRedirectUri = 'marketlift://auth/google';
+
+class GoogleSignInResult {
+  const GoogleSignInResult({this.user, this.pendingVerificationId});
+  final MarketUser? user;
+  final String? pendingVerificationId;
+}
+
 class MarketliftRepository {
   MarketliftRepository(this.api);
   final MarketliftApi api;
@@ -57,6 +65,62 @@ class MarketliftRepository {
     await api.post('/api/v1/auth/password-reset/request/', {
       'identifier': identifier.trim(),
     });
+  }
+
+  Future<void> confirmReset(String token, String password) async {
+    await api.post('/api/v1/auth/password-reset/confirm/', {
+      'token': token.trim(),
+      'password': password,
+    });
+  }
+
+  Future<bool> googleEnabled() async {
+    try {
+      final data = await api.get('/api/v1/auth/google/');
+      return data['enabled'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Returns the Google authorization URL. The backend must redirect the
+  /// browser to [googleRedirectUri] with a one-time `code` (or `google_error`).
+  Future<Uri> startGoogle(String codeChallenge) async {
+    final data = await api.post('/api/v1/auth/google/start/', {
+      'countryCode': 'BR',
+      'returnTo': '/account',
+      'terms': true,
+      'client': 'mobile',
+      'redirectUri': googleRedirectUri,
+      'codeChallenge': codeChallenge,
+      'codeChallengeMethod': 'S256',
+    });
+    final url = Uri.tryParse(textOf(data['authorizationUrl']));
+    if (url == null ||
+        url.scheme != 'https' ||
+        url.host != 'accounts.google.com' ||
+        url.path != '/o/oauth2/v2/auth' ||
+        url.userInfo.isNotEmpty ||
+        (url.hasPort && url.port != 443)) {
+      throw MarketliftFailure('Google sign-in is temporarily unavailable.');
+    }
+    return url;
+  }
+
+  Future<GoogleSignInResult> exchangeGoogle(
+    String code,
+    String codeVerifier,
+  ) async {
+    final data = await api.post('/api/v1/auth/google/mobile/exchange/', {
+      'code': code,
+      'codeVerifier': codeVerifier,
+    });
+    if (data['user'] != null) {
+      return GoogleSignInResult(
+        user: MarketUser.fromJson(objectOf(data['user'])),
+      );
+    }
+    return GoogleSignInResult(pendingVerificationId: textOf(data['id']));
   }
 
   Future<void> signOut() async {

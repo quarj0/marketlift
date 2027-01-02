@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:flutter/material.dart';
 
@@ -33,7 +37,31 @@ class MarketliftState extends ChangeNotifier {
 
   String t(String pt, String en) => portuguese ? pt : en;
 
+  static const _onboardingKey = 'marketlift_onboarding_seen';
+  static const _languageKey = 'marketlift_language';
+  final FlutterSecureStorage _prefs = const FlutterSecureStorage();
+  bool onboardingSeen = false;
+
+  Future<void> completeOnboarding() async {
+    onboardingSeen = true;
+    notifyListeners();
+    try {
+      await _prefs.write(key: _onboardingKey, value: '1');
+    } catch (_) {
+      // The flag is a convenience; failing to persist must not block the app.
+    }
+  }
+
   Future<void> initialize() async {
+    try {
+      onboardingSeen = await _prefs.read(key: _onboardingKey) == '1';
+      final savedLanguage = await _prefs.read(key: _languageKey);
+      if (savedLanguage == 'pt' || savedLanguage == 'en') {
+        language = savedLanguage!;
+      }
+    } catch (_) {
+      // Fall back to first-run defaults when secure storage is unavailable.
+    }
     try {
       await api.initialize();
       account = await repository.session();
@@ -114,8 +142,9 @@ class MarketliftState extends ChangeNotifier {
 
   void setLanguage(String value) {
     if (value != 'pt' && value != 'en') return;
-    language = value;
-    notifyListeners();
+  language = value;
+  notifyListeners();
+  _prefs.write(key: _languageKey, value: value).catchError((_) {});
   }
 
   Future<void> refreshSaved() async {
@@ -140,6 +169,129 @@ class MarketliftState extends ChangeNotifier {
     } catch (_) {
       // Authentication succeeded even if saved listings fail to refresh.
     }
+  }
+
+  bool googleEnabled = false;
+  bool googleBusy = false;
+  String? _googleVerifier;
+
+  Future<void> loadGoogleStatus() async {
+    final enabled = await repository.googleEnabled();
+    if (enabled == googleEnabled) return;
+    googleEnabled = enabled;
+    notifyListeners();
+  }
+
+  String _googleError(String code) {
+    switch (code) {
+      case 'cancelled':
+        return t(
+          'O acesso com o Google foi cancelado. Você pode tentar novamente.',
+          'Google sign-in was cancelled. You can try again.',
+        );
+      case 'expired':
+        return t(
+          'Seu acesso com o Google expirou. Tente novamente.',
+          'Your Google sign-in expired. Please try again.',
+        );
+      case 'existing_account':
+        return t(
+          'Já existe uma conta com este e-mail. Entre com sua senha ou recupere-a e verifique seu e-mail antes de tentar o Google novamente.',
+          'An account already uses this email. Sign in with your password or reset it, and verify your email before trying Google again.',
+        );
+      case 'account_unavailable':
+        return t(
+          'Esta conta está indisponível. Entre em contato com o suporte.',
+          'This account is unavailable. Contact support for help.',
+        );
+      case 'registration_closed':
+        return t(
+          'Novos cadastros estão temporariamente indisponíveis.',
+          'New registrations are temporarily unavailable.',
+        );
+      case 'terms_required':
+        return t(
+          'Aceite os termos e a política de privacidade para continuar.',
+          'Accept the terms and privacy policy to continue.',
+        );
+      case 'unavailable':
+        return t(
+          'O acesso com o Google está temporariamente indisponível. Use seu e-mail.',
+          'Google sign-in is temporarily unavailable. Use email instead.',
+        );
+      default:
+        return t(
+          'Não foi possível entrar com o Google. Tente novamente ou use seu e-mail.',
+          'Google sign-in failed. Please try again or use your email.',
+        );
+    }
+  }
+
+  /// Opens Google in the system browser. The result arrives through the
+  /// `marketlift://auth/google` deep link and is handled by [completeGoogle].
+  Future<void> startGoogle() async {
+    if (googleBusy) return;
+    googleBusy = true;
+    notifyListeners();
+    try {
+      final random = Random.secure();
+      final verifier = base64UrlEncode(
+        List<int>.generate(48, (_) => random.nextInt(256)),
+      ).replaceAll('=', '');
+      final challenge = base64UrlEncode(
+        sha256.convert(ascii.encode(verifier)).bytes,
+      ).replaceAll('=', '');
+      final url = await repository.startGoogle(challenge);
+      _googleVerifier = verifier;
+      final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+      if (!opened) {
+        throw MarketliftFailure(_googleError('unavailable'));
+      }
+    } catch (_) {
+      _googleVerifier = null;
+      googleBusy = false;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  /// Returns the id of an account that still needs email verification, or
+  /// null when the user is signed in (or the link was not ours to handle).
+  Future<String?> completeGoogle(Uri link) async {
+    final verifier = _googleVerifier;
+    if (verifier == null) return null;
+    _googleVerifier = null;
+    try {
+      final error = link.queryParameters['google_error'];
+      if (error != null && error.isNotEmpty) {
+        throw MarketliftFailure(_googleError(error));
+      }
+      final code = link.queryParameters['code'];
+      if (code == null || code.isEmpty) {
+        throw MarketliftFailure(_googleError('failed'));
+      }
+      final result = await repository.exchangeGoogle(code, verifier);
+      final user = result.user;
+      if (user != null) {
+        await verified(user);
+        return null;
+      }
+      final pending = result.pendingVerificationId;
+      if (pending == null || pending.isEmpty) {
+        throw MarketliftFailure(_googleError('failed'));
+      }
+      return pending;
+    } finally {
+      googleBusy = false;
+      notifyListeners();
+    }
+  }
+
+  void cancelGoogle() {
+    if (!googleBusy) return;
+    _googleVerifier = null;
+    googleBusy = false;
+    notifyListeners();
   }
 
   Future<void> verified(MarketUser value) async {

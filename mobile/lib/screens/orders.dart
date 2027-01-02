@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
@@ -21,6 +20,24 @@ class _OrdersScreenState extends State<OrdersScreen> {
     await future;
   }
 
+  Future<void> confirmReceived(Map<String, dynamic> order) async {
+    final state = context.read<MarketliftState>();
+    final yes = await confirmDialog(
+      context,
+      title: 'Confirm received?',
+      message:
+          'Confirm only after physically receiving and inspecting the item.',
+      confirm: 'Confirm received',
+    );
+    if (!yes || !mounted) return;
+    try {
+      await state.repository.confirmReceived(textOf(order['id']));
+      if (mounted) refresh();
+    } catch (error) {
+      if (mounted) showError(context, error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<MarketliftState>();
@@ -39,10 +56,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
         ),
       ),
       body: !state.signedIn
-          ? Center(
-              child: FilledButton(
-                onPressed: () => context.push('/sign-in'),
-                child: Text(state.t('Entrar', 'Sign in')),
+          ? SignInPrompt(
+              icon: Icons.receipt_long_outlined,
+              title: state.t('Seus pedidos', 'Your orders'),
+              description: state.t(
+                'Entre para acompanhar pedidos.',
+                'Sign in to track your orders.',
               ),
             )
           : RefreshIndicator(
@@ -50,19 +69,23 @@ class _OrdersScreenState extends State<OrdersScreen> {
               child: AsyncPanel<List<Map<String, dynamic>>>(
                 future: future!,
                 builder: (context, orders) => orders.isEmpty
-                    ? emptyState(
-                        context,
-                        Icons.receipt_long_outlined,
-                        state.t('Nenhum pedido', 'No orders'),
-                        state.t(
-                          'Seus pedidos aparecerão aqui.',
-                          'Your orders will appear here.',
-                        ),
+                    ? ListView(
+                        children: [
+                          emptyState(
+                            context,
+                            Icons.receipt_long_outlined,
+                            state.t('Nenhum pedido', 'No orders'),
+                            state.t(
+                              'Seus pedidos aparecerão aqui.',
+                              'Your orders will appear here.',
+                            ),
+                          ),
+                        ],
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                         itemCount: orders.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final order = orders[index];
                           final snapshot = objectOf(order['listingSnapshot']);
@@ -70,121 +93,91 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           final price = numberOf(order['totalCents']) / 100;
                           final status = textOf(order['status'], 'pending');
                           // Local-delivery confirmation requires the rider PIN.
-                          // Completed/delivered orders cannot be confirmed twice.
                           final canConfirmReceipt =
                               !widget.seller &&
                               textOf(order['fulfillmentMethod']) !=
                                   'local_delivery' &&
                               ['shipped', 'out_for_delivery'].contains(status);
-                          return Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(13),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          textOf(
-                                            snapshot['title'],
-                                            'Marketplace order',
-                                          ),
-                                          maxLines: 2,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                          return Panel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        textOf(
+                                          snapshot['title'],
+                                          'Marketplace order',
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 15.5,
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      Chip(
-                                        label: Text(
-                                          status.replaceAll('_', ' '),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    StatusPill(
+                                      status.replaceAll('_', ' '),
+                                      tone: toneForStatus(status),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Order ${textOf(order['reference'])}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: context.muted,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  money(price),
+                                  style: TextStyle(
+                                    color: context.brand,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.4,
+                                  ),
+                                ),
+                                if (shipment.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.local_shipping_outlined,
+                                        size: 16,
+                                        color: context.muted,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Shipping: ${textOf(shipment['status'])}',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: context.muted,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  Text(
-                                    'Order ${textOf(order['reference'])}',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.blueGrey,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    money(price),
-                                    style: const TextStyle(
-                                      color: electric,
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  if (shipment.isNotEmpty)
-                                    Text(
-                                      'Shipping: ${textOf(shipment['status'])}',
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                  if (canConfirmReceipt) ...[
-                                    const SizedBox(height: 12),
-                                    FilledButton.icon(
-                                      onPressed: () async {
-                                        final yes = await showDialog<bool>(
-                                          context: context,
-                                          builder: (dialog) => AlertDialog(
-                                            title: const Text(
-                                              'Confirm received?',
-                                            ),
-                                            content: const Text(
-                                              'Confirm only after physically receiving and '
-                                              'inspecting the item.',
-                                            ),
-                                            actions: [
-                                              TextButton(
-                                                onPressed: () => Navigator.pop(
-                                                  dialog,
-                                                  false,
-                                                ),
-                                                child: const Text('Cancel'),
-                                              ),
-                                              FilledButton(
-                                                onPressed: () =>
-                                                    Navigator.pop(dialog, true),
-                                                child: const Text(
-                                                  'Confirm received',
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                        if (yes != true || !context.mounted) {
-                                          return;
-                                        }
-                                        try {
-                                          await state.repository
-                                              .confirmReceived(
-                                                textOf(order['id']),
-                                              );
-                                          if (context.mounted) refresh();
-                                        } catch (error) {
-                                          if (context.mounted) {
-                                            showError(context, error);
-                                          }
-                                        }
-                                      },
-                                      icon: const Icon(
-                                        Icons.inventory_2_outlined,
-                                      ),
-                                      label: Text(
-                                        state.t(
-                                          'Confirmar recebimento',
-                                          'Confirm received',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
                                 ],
-                              ),
+                                if (canConfirmReceipt) ...[
+                                  const SizedBox(height: 14),
+                                  FilledButton.icon(
+                                    onPressed: () => confirmReceived(order),
+                                    icon: const Icon(Icons.inventory_2_outlined),
+                                    label: Text(
+                                      state.t(
+                                        'Confirmar recebimento',
+                                        'Confirm received',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           );
                         },
