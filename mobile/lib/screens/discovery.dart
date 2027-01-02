@@ -145,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           width: 84,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
-                            vertical: 12,
+                            vertical: 10,
                           ),
                           decoration: BoxDecoration(
                             color: context.colors.surface,
@@ -155,12 +155,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                _categoryIcon(key),
-                                color: context.brand,
-                                size: 26,
+                              CategoryArtwork(
+                                key,
+                                size: 36,
+                                radius: 12,
+                                fallbackIcon: _categoryIcon(key),
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 6),
                               Text(
                                 label,
                                 maxLines: 2,
@@ -797,9 +798,11 @@ class _SearchScreenState extends State<SearchScreen> {
                     Padding(
                       padding: const EdgeInsets.only(left: 8),
                       child: ChoiceChip(
-                        avatar: Icon(
-                          _categoryIcon(textOf(item['id'])),
-                          size: 16,
+                        avatar: CategoryArtwork(
+                          textOf(item['id']),
+                          size: 20,
+                          radius: 5,
+                          fallbackIcon: _categoryIcon(textOf(item['id'])),
                         ),
                         label: Text(textOf(item['name'])),
                         selected: _category == textOf(item['id']),

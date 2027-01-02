@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'marketlift_media.dart';
+
 class MarketliftFailure implements Exception {
   MarketliftFailure(this.message, {this.statusCode});
   final String message;
@@ -14,11 +16,7 @@ class MarketliftFailure implements Exception {
 /// Stores the native Django session in the device Keychain/Keystore.
 class MarketliftApi {
   MarketliftApi({String? baseUrl})
-      : baseUrl = (baseUrl ??
-                const String.fromEnvironment(
-                  'MARKETLIFT_API_URL',
-                  defaultValue: 'https://api.marketlift.com.br',
-                ))
+      : baseUrl = (baseUrl ?? marketliftApiBaseUrl)
             .replaceAll(RegExp(r'/$'), ''),
         _dio = Dio(BaseOptions(
           connectTimeout: const Duration(seconds: 12),
@@ -48,10 +46,7 @@ class MarketliftApi {
 
   /// Django Channels validates websocket Origin even for non-browser clients.
   /// The origin must also be configured in the backend allowed origins.
-  static const websocketOrigin = String.fromEnvironment(
-    'MARKETLIFT_WEBSOCKET_ORIGIN',
-    defaultValue: 'https://marketlift.com.br',
-  );
+  static const websocketOrigin = marketliftWebOrigin;
 
   Map<String, String> get socketHeaders => {
     'Origin': websocketOrigin,

@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../core/category_photos.dart';
+import '../core/marketlift_media.dart';
 import '../core/marketlift_state.dart';
 import '../models/market_models.dart';
 
@@ -428,31 +430,85 @@ class ListingPhoto extends StatelessWidget {
   final String url;
   final double radius;
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(radius),
-    child: url.isEmpty
-        ? ColoredBox(
-            color: context.raised,
-            child: Center(
-              child: Icon(
-                Icons.image_outlined,
-                color: context.muted,
-                size: 30,
-              ),
-            ),
-          )
-        : CachedNetworkImage(
-            imageUrl: url,
-            fit: BoxFit.cover,
-            placeholder: (_, _) => ColoredBox(color: context.raised),
-            errorWidget: (_, _, _) => ColoredBox(
+  Widget build(BuildContext context) {
+    final resolved = resolveMarketliftMediaUrl(url);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: resolved.isEmpty
+          ? ColoredBox(
               color: context.raised,
               child: Center(
-                child: Icon(Icons.broken_image_outlined, color: context.muted),
+                child: Icon(
+                  Icons.image_outlined,
+                  color: context.muted,
+                  size: 30,
+                ),
+              ),
+            )
+          : CachedNetworkImage(
+              imageUrl: resolved,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => ColoredBox(color: context.raised),
+              errorWidget: (_, _, _) => ColoredBox(
+                color: context.raised,
+                child: Center(
+                  child: Icon(
+                    Icons.broken_image_outlined,
+                    color: context.muted,
+                  ),
+                ),
               ),
             ),
+    );
+  }
+}
+
+/// Category tile artwork from the website's catalog. Unknown categories keep
+/// the app's icon fallback until artwork exists for them.
+class CategoryArtwork extends StatelessWidget {
+  const CategoryArtwork(
+    this.id, {
+    super.key,
+    this.size = 36,
+    this.radius = 10,
+    this.fallbackIcon = Icons.category_outlined,
+  });
+
+  final String id;
+  final double size;
+  final double radius;
+  final IconData fallbackIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: context.tint,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Icon(fallbackIcon, color: context.brand, size: size * 0.62),
+    );
+    final photo = categoryPhotoFor(id);
+    if (photo == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: ColoredBox(
+        color: photo.background,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: CachedNetworkImage(
+            imageUrl: photo.url,
+            fit: photo.cover ? BoxFit.cover : BoxFit.contain,
+            placeholder: (_, _) => const SizedBox.shrink(),
+            errorWidget: (_, _, _) => fallback,
           ),
-  );
+        ),
+      ),
+    );
+  }
 }
 
 class SaveButton extends StatelessWidget {
