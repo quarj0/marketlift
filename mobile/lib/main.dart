@@ -57,9 +57,9 @@ class _MarketliftAppState extends State<MarketliftApp> {
       _messengerKey.currentState?.showSnackBar(
         SnackBar(
           content: Text(text),
-          behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
             label: 'View',
+            textColor: accent,
             onPressed: () => router.push('/notifications'),
           ),
         ),
@@ -147,9 +147,8 @@ class _MarketliftAppState extends State<MarketliftApp> {
       ),
       GoRoute(
         path: '/checkout/:id',
-        builder: (_, state) => CheckoutScreen(
-          listingId: state.pathParameters['id'] ?? '',
-        ),
+        builder: (_, state) =>
+            CheckoutScreen(listingId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: '/notifications',
@@ -161,9 +160,14 @@ class _MarketliftAppState extends State<MarketliftApp> {
         builder: (_, _) => const CreateListingScreen(),
       ),
     ],
-    errorBuilder: (_, state) => Scaffold(
-      appBar: AppBar(title: const Text('Marketlift')),
-      body: Center(child: Text('Page unavailable: ${state.error}')),
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Brand()),
+      body: emptyState(
+        context,
+        Icons.explore_off_outlined,
+        'Page unavailable',
+        '${state.error}',
+      ),
     ),
   );
 
@@ -196,6 +200,8 @@ class _MarketliftAppState extends State<MarketliftApp> {
   }
 }
 
+/// Tab shell. Every tab owns its header so screens can size them freely;
+/// the center "Sell" destination is emphasised with the brand orange.
 class MobileShell extends StatelessWidget {
   const MobileShell({required this.navigationShell, super.key});
   final StatefulNavigationShell navigationShell;
@@ -204,52 +210,60 @@ class MobileShell extends StatelessWidget {
     final state = context.watch<MarketliftState>();
     final index = navigationShell.currentIndex;
     return Scaffold(
-      appBar: AppBar(
-        title: const Brand(),
-        actions: [
-          IconButton(
-            tooltip: state.t('Notificações', 'Notifications'),
-            icon: state.unreadNotifications > 0
-                ? Badge.count(
-                    count: state.unreadNotifications,
-                    child: const Icon(Icons.notifications_none_rounded),
-                  )
-                : const Icon(Icons.notifications_none_rounded),
-            onPressed: () => context.push('/notifications'),
+      body: SafeArea(bottom: false, child: navigationShell),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.line)),
+        ),
+        child: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: (target) => navigationShell.goBranch(
+            target,
+            initialLocation: target == index,
           ),
-          const SizedBox(width: 6),
-        ],
-      ),
-      body: SafeArea(top: false, child: navigationShell),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: (target) =>
-            navigationShell.goBranch(target, initialLocation: target == index),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home_rounded),
-            label: state.t('Início', 'Home'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.search_rounded),
-            label: state.t('Buscar', 'Search'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.add_circle_outline_rounded),
-            selectedIcon: const Icon(Icons.add_circle_rounded, color: accent),
-            label: state.t('Vender', 'Sell'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
-            label: state.t('Mensagens', 'Messages'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline_rounded),
-            label: state.t('Conta', 'Account'),
-          ),
-        ],
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded),
+              label: state.t('Início', 'Home'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.search_rounded),
+              selectedIcon: const Icon(Icons.search_rounded),
+              label: state.t('Buscar', 'Search'),
+            ),
+            NavigationDestination(
+              icon: const _SellIcon(),
+              selectedIcon: const _SellIcon(),
+              label: state.t('Vender', 'Sell'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              selectedIcon: const Icon(Icons.chat_bubble_rounded),
+              label: state.t('Mensagens', 'Messages'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline_rounded),
+              selectedIcon: const Icon(Icons.person_rounded),
+              label: state.t('Conta', 'Account'),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _SellIcon extends StatelessWidget {
+  const _SellIcon();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 28,
+    decoration: BoxDecoration(
+      color: accent,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: const Icon(Icons.add_rounded, color: deepNavy, size: 22),
+  );
 }

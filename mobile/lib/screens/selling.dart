@@ -27,64 +27,43 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       future = null;
     }
     if (!app.signedIn) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.storefront_outlined, size: 58, color: electric),
-            const SizedBox(height: 12),
-            Text(
-              app.t(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PageHeader(app.t('Vender', 'Sell')),
+          Expanded(
+            child: SignInPrompt(
+              icon: Icons.storefront_outlined,
+              title: app.t(
                 'Comece a vender no Marketlift',
                 'Start selling on Marketlift',
               ),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              description: app.t(
+                'Entre para publicar seu primeiro anúncio.',
+                'Sign in to publish your first listing.',
+              ),
             ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () => context.push('/sign-in'),
-              child: Text(app.t('Entrar', 'Sign in')),
-            ),
-          ],
-        ),
+          ),
+        ],
       );
     }
     if (app.account!.sellerId == null) {
-      return Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.storefront_outlined,
-                  color: electric,
-                  size: 70,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  app.t(
-                    'Ative sua conta de vendedor',
-                    'Activate your seller account',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  app.t(
-                    'Publique fotos reais e informações claras sobre seus produtos.',
-                    'Post real photos and clear descriptions of your items.',
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PageHeader(app.t('Vender', 'Sell')),
+          Expanded(
+            child: emptyState(
+              context,
+              Icons.storefront_outlined,
+              app.t('Ative sua conta de vendedor', 'Activate your seller account'),
+              app.t(
+                'Publique fotos reais e informações claras sobre seus produtos.',
+                'Post real photos and clear descriptions of your items.',
+              ),
+              action: SizedBox(
+                width: 260,
+                child: FilledButton(
                   onPressed: activating
                       ? null
                       : () async {
@@ -99,10 +78,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                         },
                   child: Text(app.t('Ativar vendas', 'Activate selling')),
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       );
     }
     future ??= app.repository.myListings();
@@ -112,97 +91,80 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         await future;
       },
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
         children: [
-          SectionHeading(app.t('Meus anúncios', 'My listings')),
+          PageHeader(
+            app.t('Vender', 'Sell'),
+            subtitle: app.t('Gerencie seus anúncios', 'Manage your listings'),
+          ),
           FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: deepNavy,
+            ),
             onPressed: () => context.push('/sell/create'),
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded),
             label: Text(app.t('Publicar anúncio', 'Post a listing')),
           ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () => context.push('/seller-orders'),
-            icon: const Icon(Icons.receipt_long_outlined),
-            label: Text(app.t('Pedidos dos compradores', 'Buyer orders')),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _QuickAction(
+                  icon: Icons.receipt_long_outlined,
+                  label: app.t('Pedidos', 'Orders'),
+                  onTap: () => context.push('/seller-orders'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _QuickAction(
+                  icon: Icons.verified_user_outlined,
+                  label: app.t('Verificação', 'Verification'),
+                  onTap: () => context.push('/seller-verification'),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 9),
-          OutlinedButton.icon(
-            onPressed: () => context.push('/seller-verification'),
-            icon: const Icon(Icons.verified_user_outlined),
-            label: Text(app.t('Verificação de identidade', 'Identity verification')),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 26),
           AsyncPanel<List<MarketListing>>(
             future: future!,
-            builder: (context, listings) => listings.isEmpty
-                ? emptyState(
-                    context,
-                    Icons.inventory_2_outlined,
-                    app.t('Nenhum anúncio ainda', 'No listings yet'),
-                    app.t(
-                      'Publique seu primeiro anúncio.',
-                      'Publish your first listing.',
-                    ),
-                  )
-                : Column(
-                    children: listings
-                        .map(
-                          (item) => Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Column(
-                                children: [
-                                  ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    leading: SizedBox(
-                                      width: 66,
-                                      height: 68,
-                                      child: ListingPhoto(item.image),
-                                    ),
-                                    title: Text(
-                                      item.title,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    subtitle: Text(
-                                      '${item.formattedPrice} · ${item.status}',
-                                    ),
-                                    onTap: () =>
-                                        context.push('/listing/${item.slug}'),
-                                  ),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      if (item.status == 'draft' ||
-                                          item.status == 'paused')
-                                        TextButton(
-                                          onPressed: () =>
-                                              change(item, 'publish'),
-                                          child: Text(
-                                            app.t('Publicar', 'Publish'),
-                                          ),
-                                        ),
-                                      if (item.status == 'published')
-                                        TextButton(
-                                          onPressed: () =>
-                                              change(item, 'pause'),
-                                          child: Text(app.t('Pausar', 'Pause')),
-                                        ),
-                                      if (item.status == 'published')
-                                        TextButton(
-                                          onPressed: () => change(item, 'sold'),
-                                          child: Text(app.t('Vendido', 'Sold')),
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
+            builder: (context, listings) {
+              if (listings.isEmpty) {
+                return emptyState(
+                  context,
+                  Icons.inventory_2_outlined,
+                  app.t('Nenhum anúncio ainda', 'No listings yet'),
+                  app.t(
+                    'Publique seu primeiro anúncio.',
+                    'Publish your first listing.',
                   ),
+                );
+              }
+              int count(String status) =>
+                  listings.where((e) => e.status == status).length;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _Stat(app.t('Ativos', 'Live'), count('published')),
+                      const SizedBox(width: 10),
+                      _Stat(app.t('Pausados', 'Paused'),
+                          count('paused') + count('draft')),
+                      const SizedBox(width: 10),
+                      _Stat(app.t('Vendidos', 'Sold'), count('sold')),
+                    ],
+                  ),
+                  const SizedBox(height: 26),
+                  SectionHeading(app.t('Meus anúncios', 'My listings')),
+                  for (final item in listings) ...[
+                    _ListingRow(item: item, onChange: change),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -217,6 +179,164 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     } catch (error) {
       if (mounted) showError(context, error);
     }
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Panel(
+    onTap: onTap,
+    padding: const EdgeInsets.all(14),
+    child: Row(
+      children: [
+        IconBadge(icon, size: 38),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.label, this.value);
+  final String label;
+  final int value;
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$value',
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+            ),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: context.muted, fontSize: 12.5),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ListingRow extends StatelessWidget {
+  const _ListingRow({required this.item, required this.onChange});
+  final MarketListing item;
+  final Future<void> Function(MarketListing, String) onChange;
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    Widget action(String label, String key, {bool primary = false}) => Expanded(
+      child: primary
+          ? FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
+              onPressed: () => onChange(item, key),
+              child: Text(label),
+            )
+          : OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42)),
+              onPressed: () => onChange(item, key),
+              child: Text(label),
+            ),
+    );
+    final actions = <Widget>[
+      if (item.status == 'draft' || item.status == 'paused')
+        action(app.t('Publicar', 'Publish'), 'publish', primary: true),
+      if (item.status == 'published') ...[
+        action(app.t('Pausar', 'Pause'), 'pause'),
+        const SizedBox(width: 8),
+        action(app.t('Vendido', 'Sold'), 'sold', primary: true),
+      ],
+    ];
+    return Panel(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          InkWell(
+            onTap: () => context.push('/listing/${item.slug}'),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 72,
+                  height: 72,
+                  child: ListingPhoto(item.image, radius: 14),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.formattedPrice,
+                        style: TextStyle(
+                          color: context.brand,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          StatusPill(
+                            item.status,
+                            tone: toneForStatus(item.status),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(Icons.visibility_outlined,
+                              size: 14, color: context.muted),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${item.views}',
+                            style: TextStyle(color: context.muted, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (actions.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(children: actions),
+          ],
+        ],
+      ),
+    );
   }
 }
 
@@ -247,6 +367,12 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   bool negotiable = false;
   bool loading = false;
   bool publishing = false;
+
+  int get photoLimit => category == 'vehicles'
+      ? 10
+      : category == 'properties'
+      ? 7
+      : 6;
 
   @override
   void didChangeDependencies() {
@@ -290,10 +416,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       attributes = {};
       categoryDetails = {};
       categoryDetailsFuture = context
-          .read<MarketliftState>().repository.categoryDetails(id);
-      if (photos.length > (id == 'vehicles' ? 10 : id == 'properties' ? 7 : 6)) {
-        photos = [];
-      }
+          .read<MarketliftState>()
+          .repository
+          .categoryDetails(id);
+      if (photos.length > photoLimit) photos = [];
     });
   }
 
@@ -302,10 +428,14 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     void visit(List<Map<String, dynamic>> nodes, int depth) {
       for (final node in nodes) {
         if (node['active'] == false) continue;
-        values.add({...node, 'displayName': '${List.filled(depth, '  ').join()}${textOf(node['name'])}'});
+        values.add({
+          ...node,
+          'displayName': '${List.filled(depth, '  ').join()}${textOf(node['name'])}',
+        });
         visit(listOfObjects(node['subcategories']), depth + 1);
       }
     }
+
     visit(categories, 0);
     return values;
   }
@@ -317,16 +447,12 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         maxWidth: 1800,
       );
       if (!mounted || selected.isEmpty) return;
-      final limit = category == 'vehicles'
-          ? 10
-          : category == 'properties'
-          ? 7
-          : 6;
-      if (selected.length > limit) {
-        showError(context, 'Maximum $limit photos for this category.');
+      final merged = [...photos, ...selected];
+      if (merged.length > photoLimit) {
+        showError(context, 'Maximum $photoLimit photos for this category.');
         return;
       }
-      setState(() => photos = selected);
+      setState(() => photos = merged);
     } catch (error) {
       if (mounted) showError(context, error);
     }
@@ -338,7 +464,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       showError(context, 'Select a category and at least three real photos.');
       return;
     }
-    final optionalPrice = objectOf(categoryDetails['pricing'])['mode'] == 'optional';
+    final optionalPrice =
+        objectOf(categoryDetails['pricing'])['mode'] == 'optional';
     final amount = double.tryParse(price.text.replaceAll(',', '.'));
     if ((!optionalPrice && (amount == null || amount <= 0)) ||
         (optionalPrice && amount != null && amount < 0)) {
@@ -366,9 +493,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         condition: condition,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Listing submitted successfully.')),
-      );
+      showNotice(context, 'Listing submitted successfully.');
       context.go('/listing/${item.slug}');
     } catch (error) {
       if (mounted) showError(context, error);
@@ -388,14 +513,31 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     super.dispose();
   }
 
+  Widget _section(String heading, List<Widget> children) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Panel(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            heading,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
-    final limit = category == 'vehicles'
-        ? 10
-        : category == 'properties'
-        ? 7
-        : 6;
     final rules = objectOf(categoryDetails['condition']);
     final conditionEnabled = rules['enabled'] == true;
     final conditionRequired = rules['required'] == true;
@@ -407,287 +549,370 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         : <String>[];
     return Scaffold(
       appBar: AppBar(title: Text(app.t('Novo anúncio', 'New listing'))),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: Form(
-            key: form,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
-              children: [
-                SectionHeading(
-                  app.t('O que você vai vender?', 'What are you selling?'),
-                ),
-                TextFormField(
-                  controller: title,
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLength: 150,
-                  decoration: InputDecoration(
-                    labelText: app.t('Título do anúncio', 'Listing title'),
-                  ),
-                  validator: (v) => (v ?? '').trim().length < 5
-                      ? 'Enter a descriptive title.'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-                if (loading) const LinearProgressIndicator(),
-                DropdownButtonFormField<String>(
-                  initialValue: category,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: app.t('Categoria', 'Category'),
-                  ),
-                  items: allCategories()
-                      .map(
-                        (item) => DropdownMenuItem(
-                          value: textOf(item['id']),
-                          child: Text(textOf(item['displayName'])),
+      body: Form(
+        key: form,
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    children: [
+                      _section(app.t('O que você vai vender?', 'What are you selling?'), [
+                        TextFormField(
+                          controller: title,
+                          textCapitalization: TextCapitalization.sentences,
+                          maxLength: 150,
+                          decoration: InputDecoration(
+                            labelText: app.t('Título do anúncio', 'Listing title'),
+                          ),
+                          validator: (v) => (v ?? '').trim().length < 5
+                              ? 'Enter a descriptive title.'
+                              : null,
                         ),
-                      )
-                      .toList(),
-                  onChanged: selectCategory,
-                ),
-                const SizedBox(height: 14),
-                if (categoryDetailsFuture != null)
-                  FutureBuilder<Map<String, dynamic>>(
-                    future: categoryDetailsFuture,
-                    builder: (context, snapshot) {
-                      if (snapshot.hasError) {
-                        return Text(
-                          'Could not load category details: ${snapshot.error}',
-                          style: TextStyle(color: Theme.of(context).colorScheme.error),
-                        );
-                      }
-                      if (!snapshot.hasData) return const LinearProgressIndicator();
-                      if (categoryDetails != snapshot.data) {
-                        // Synchronize data outside build to avoid setState in build.
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted && categoryDetailsFuture != null &&
-                              category == textOf(snapshot.data!['id'])) {
-                            setState(() => categoryDetails = snapshot.data!);
-                          }
-                        });
-                      }
-                      return DynamicCategoryFields(
-                        key: ValueKey('fields-$category'),
-                        categoryId: category!,
-                        fields: listOfObjects(snapshot.data!['fields']),
-                        repository: app.repository,
-                        onChanged: (changes) => attributes = changes,
-                      );
-                    },
-                  ),
-                const SizedBox(height: 14),
-                if (conditionEnabled) ...[
-                  if (conditionOptions.isNotEmpty)
-                    DropdownButtonFormField<String>(
-                      key: ValueKey('condition-$category'),
-                      initialValue: condition.isEmpty ? null : condition,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: app.t('Estado do produto', 'Item condition'),
-                      ),
-                      items: conditionOptions
-                          .map(
-                            (value) => DropdownMenuItem(
-                              value: value,
-                              child: Text(value),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) =>
-                          setState(() => condition = value ?? ''),
-                      validator: (value) =>
-                          conditionRequired && (value == null || value.isEmpty)
-                          ? app.t(
-                              'Selecione o estado do produto.',
-                              'Choose an item condition.',
-                            )
-                          : null,
-                    )
-                  else
-                    TextFormField(
-                      key: ValueKey('condition-$category'),
-                      decoration: InputDecoration(
-                        labelText: app.t('Estado do produto', 'Item condition'),
-                      ),
-                      onChanged: (value) => condition = value,
-                      validator: (value) =>
-                          conditionRequired &&
-                              (value == null || value.trim().isEmpty)
-                          ? app.t(
-                              'Informe o estado do produto.',
-                              'Enter an item condition.',
-                            )
-                          : null,
-                    ),
-                  const SizedBox(height: 14),
-                ],
-                TextFormField(
-                  controller: description,
-                  maxLines: 5,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: app.t('Descrição', 'Description'),
-                  ),
-                  validator: (v) => (v ?? '').trim().length < 10
-                      ? 'Describe the item accurately.'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: price,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(labelText: 'Preço (R\$)'),
-                  validator: (v) {
-                    final value = (v ?? '').trim();
-                    final optional = objectOf(categoryDetails['pricing'])['mode'] == 'optional';
-                    if (optional && value.isEmpty) return null;
-                    final amount = double.tryParse(value.replaceAll(',', '.'));
-                    return amount == null || amount <= 0 ? 'Enter a valid price.' : null;
-                  },
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(app.t('Aceito propostas', 'Price negotiable')),
-                  value: negotiable,
-                  onChanged: (value) => setState(() => negotiable = value),
-                ),
-                const SizedBox(height: 18),
-                SectionHeading(app.t('Localização', 'Location')),
-                TextFormField(
-                  controller: city,
-                  decoration: InputDecoration(
-                    labelText: app.t('Cidade', 'City'),
-                  ),
-                  validator: (v) =>
-                      (v ?? '').trim().length < 2 ? 'Enter city.' : null,
-                ),
-                const SizedBox(height: 14),
-                FutureBuilder<List<Map<String, dynamic>>>(
-                  future: statesFuture,
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return TextFormField(
-                        controller: state,
-                        decoration: const InputDecoration(labelText: 'Estado (UF)'),
-                        maxLength: 2,
-                        validator: (value) => (value ?? '').trim().length != 2
-                            ? 'Use a valid state code' : null,
-                      );
-                    }
-                    final states = snapshot.data ?? [];
-                    if (states.isEmpty) return const LinearProgressIndicator();
-                    return DropdownButtonFormField<String>(
-                      initialValue: states.any((e) => textOf(e['code']) == state.text)
-                          ? state.text : null,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Estado (UF)'),
-                      items: states.map((row) => DropdownMenuItem(
-                        value: textOf(row['code']),
-                        child: Text('${textOf(row['name'])} (${textOf(row['code'])})'),
-                      )).toList(),
-                      onChanged: (value) {
-                        if (value == null || value == state.text) return;
-                        setState(() {
-                          state.text = value;
-                          city.clear();
-                          citiesFuture = app.repository.brazilCities(value);
-                        });
-                      },
-                      validator: (value) =>
-                          value == null ? 'Select a Brazilian state.' : null,
-                    );
-                  },
-                ),
-                const SizedBox(height: 8),
-                FutureBuilder<List<String>>(
-                  future: citiesFuture,
-                  builder: (context, snapshot) {
-                    final rows = snapshot.data ?? const <String>[];
-                    if (rows.isEmpty) return const SizedBox.shrink();
-                    return Wrap(
-                      spacing: 5, runSpacing: 0,
-                      children: [
-                        for (final name in rows.take(5))
-                          ActionChip(label: Text(name),
-                            onPressed: () => setState(() => city.text = name)),
-                      ],
-                    );
-                  },
-                ),
-                TextFormField(
-                  controller: district,
-                  decoration: InputDecoration(labelText: app.t(
-                      'Bairro (opcional)', 'Neighborhood (optional)')),
-                ),
-                const SizedBox(height: 12),
-                SectionHeading(
-                  app.t('Fotos reais do produto', 'Actual product photos'),
-                ),
-                Text(
-                  app.t(
-                    'Escolha de 3 a $limit fotos para publicar.',
-                    'Choose 3 to $limit photos to publish.',
-                  ),
-                  style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: publishing ? null : selectPhotos,
-                  icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: Text(app.t('Escolher fotos', 'Choose photos')),
-                ),
-                if (photos.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 82,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: photos.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 7),
-                      itemBuilder: (context, index) => Semantics(
-                        label: 'Photo ${index + 1}',
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(9),
-                          child: FutureBuilder(
-                            future: photos[index].readAsBytes(),
-                            builder: (context, snapshot) => snapshot.hasData
-                                ? Image.memory(
-                                    snapshot.data!,
-                                    width: 85,
-                                    height: 82,
-                                    fit: BoxFit.cover,
+                        if (loading) const LinearProgressIndicator(),
+                        const SizedBox(height: 6),
+                        DropdownButtonFormField<String>(
+                          initialValue: category,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: app.t('Categoria', 'Category'),
+                          ),
+                          items: allCategories()
+                              .map(
+                                (item) => DropdownMenuItem(
+                                  value: textOf(item['id']),
+                                  child: Text(textOf(item['displayName'])),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: selectCategory,
+                        ),
+                      ]),
+                      if (categoryDetailsFuture != null)
+                        FutureBuilder<Map<String, dynamic>>(
+                          future: categoryDetailsFuture,
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: Text(
+                                  'Could not load category details: ${snapshot.error}',
+                                  style: TextStyle(color: context.colors.error),
+                                ),
+                              );
+                            }
+                            if (!snapshot.hasData) {
+                              return const Padding(
+                                padding: EdgeInsets.only(bottom: 16),
+                                child: LinearProgressIndicator(),
+                              );
+                            }
+                            if (categoryDetails != snapshot.data) {
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted &&
+                                    categoryDetailsFuture != null &&
+                                    category == textOf(snapshot.data!['id'])) {
+                                  setState(() => categoryDetails = snapshot.data!);
+                                }
+                              });
+                            }
+                            return _section(app.t('Detalhes', 'Details'), [
+                              DynamicCategoryFields(
+                                key: ValueKey('fields-$category'),
+                                categoryId: category!,
+                                fields: listOfObjects(snapshot.data!['fields']),
+                                repository: app.repository,
+                                onChanged: (changes) => attributes = changes,
+                              ),
+                              if (conditionEnabled) ...[
+                                const SizedBox(height: 14),
+                                if (conditionOptions.isNotEmpty)
+                                  DropdownButtonFormField<String>(
+                                    key: ValueKey('condition-$category'),
+                                    initialValue: condition.isEmpty ? null : condition,
+                                    isExpanded: true,
+                                    decoration: InputDecoration(
+                                      labelText: app.t('Estado do produto', 'Item condition'),
+                                    ),
+                                    items: conditionOptions
+                                        .map((value) => DropdownMenuItem(
+                                              value: value,
+                                              child: Text(value),
+                                            ))
+                                        .toList(),
+                                    onChanged: (value) =>
+                                        setState(() => condition = value ?? ''),
+                                    validator: (value) =>
+                                        conditionRequired &&
+                                            (value == null || value.isEmpty)
+                                        ? app.t('Selecione o estado do produto.',
+                                            'Choose an item condition.')
+                                        : null,
                                   )
-                                : const SizedBox(
-                                    width: 85,
-                                    child: CircularProgressIndicator.adaptive(),
+                                else
+                                  TextFormField(
+                                    key: ValueKey('condition-$category'),
+                                    decoration: InputDecoration(
+                                      labelText: app.t('Estado do produto', 'Item condition'),
+                                    ),
+                                    onChanged: (value) => condition = value,
+                                    validator: (value) =>
+                                        conditionRequired &&
+                                            (value == null || value.trim().isEmpty)
+                                        ? app.t('Informe o estado do produto.',
+                                            'Enter an item condition.')
+                                        : null,
                                   ),
+                              ],
+                            ]);
+                          },
+                        ),
+                      _section(app.t('Descrição e preço', 'Description & price'), [
+                        TextFormField(
+                          controller: description,
+                          maxLines: 5,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(
+                            labelText: app.t('Descrição', 'Description'),
+                            alignLabelWithHint: true,
+                          ),
+                          validator: (v) => (v ?? '').trim().length < 10
+                              ? 'Describe the item accurately.'
+                              : null,
+                        ),
+                        const FieldGap(),
+                        TextFormField(
+                          controller: price,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Preço (R\$)',
+                            prefixIcon: Icon(Icons.payments_outlined),
+                          ),
+                          validator: (v) {
+                            final value = (v ?? '').trim();
+                            final optional =
+                                objectOf(categoryDetails['pricing'])['mode'] ==
+                                'optional';
+                            if (optional && value.isEmpty) return null;
+                            final amount = double.tryParse(value.replaceAll(',', '.'));
+                            return amount == null || amount <= 0
+                                ? 'Enter a valid price.'
+                                : null;
+                          },
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(app.t('Aceito propostas', 'Price negotiable')),
+                          value: negotiable,
+                          onChanged: (value) => setState(() => negotiable = value),
+                        ),
+                      ]),
+                      _section(app.t('Localização', 'Location'), [
+                        FutureBuilder<List<Map<String, dynamic>>>(
+                          future: statesFuture,
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return TextFormField(
+                                controller: state,
+                                decoration: const InputDecoration(labelText: 'Estado (UF)'),
+                                maxLength: 2,
+                                validator: (value) => (value ?? '').trim().length != 2
+                                    ? 'Use a valid state code'
+                                    : null,
+                              );
+                            }
+                            final states = snapshot.data ?? [];
+                            if (states.isEmpty) return const LinearProgressIndicator();
+                            return DropdownButtonFormField<String>(
+                              initialValue: states.any((e) => textOf(e['code']) == state.text)
+                                  ? state.text
+                                  : null,
+                              isExpanded: true,
+                              decoration: const InputDecoration(labelText: 'Estado (UF)'),
+                              items: states
+                                  .map((row) => DropdownMenuItem(
+                                        value: textOf(row['code']),
+                                        child: Text('${textOf(row['name'])} (${textOf(row['code'])})'),
+                                      ))
+                                  .toList(),
+                              onChanged: (value) {
+                                if (value == null || value == state.text) return;
+                                setState(() {
+                                  state.text = value;
+                                  city.clear();
+                                  citiesFuture = app.repository.brazilCities(value);
+                                });
+                              },
+                              validator: (value) =>
+                                  value == null ? 'Select a Brazilian state.' : null,
+                            );
+                          },
+                        ),
+                        const FieldGap(),
+                        TextFormField(
+                          controller: city,
+                          decoration: InputDecoration(labelText: app.t('Cidade', 'City')),
+                          validator: (v) =>
+                              (v ?? '').trim().length < 2 ? 'Enter city.' : null,
+                        ),
+                        FutureBuilder<List<String>>(
+                          future: citiesFuture,
+                          builder: (context, snapshot) {
+                            final rows = snapshot.data ?? const <String>[];
+                            if (rows.isEmpty) return const SizedBox.shrink();
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Wrap(
+                                spacing: 6,
+                                children: [
+                                  for (final name in rows.take(5))
+                                    ActionChip(
+                                      label: Text(name),
+                                      onPressed: () => setState(() => city.text = name),
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                        const FieldGap(),
+                        TextFormField(
+                          controller: district,
+                          decoration: InputDecoration(
+                            labelText: app.t('Bairro (opcional)', 'Neighborhood (optional)'),
                           ),
                         ),
-                      ),
-                    ),
+                      ]),
+                      _section(app.t('Fotos reais do produto', 'Actual product photos'), [
+                        Text(
+                          app.t(
+                            'Adicione de 3 a $photoLimit fotos para publicar.',
+                            'Add 3 to $photoLimit photos to publish.',
+                          ),
+                          style: TextStyle(color: context.muted, fontSize: 13),
+                        ),
+                        const SizedBox(height: 12),
+                        GridView.count(
+                          crossAxisCount: 3,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          children: [
+                            for (final (index, file) in photos.indexed)
+                              _PhotoTile(
+                                file: file,
+                                cover: index == 0,
+                                onRemove: () => setState(() => photos.removeAt(index)),
+                              ),
+                            if (photos.length < photoLimit)
+                              InkWell(
+                                onTap: publishing ? null : selectPhotos,
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: context.tint,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: context.brand.withValues(alpha: 0.5)),
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.add_photo_alternate_outlined,
+                                          color: context.brand),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${photos.length}/$photoLimit',
+                                        style: TextStyle(
+                                          color: context.brand,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ]),
+                    ],
                   ),
-                ],
-                const SizedBox(height: 23),
-                FilledButton.icon(
-                  onPressed: publishing ? null : publish,
-                  icon: publishing
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.publish_rounded),
-                  label: Text(app.t('Publicar anúncio', 'Publish listing')),
                 ),
-              ],
+              ),
             ),
-          ),
+            BottomActionBar(
+              child: FilledButton.icon(
+                onPressed: publishing ? null : publish,
+                icon: publishing
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.publish_rounded),
+                label: Text(app.t('Publicar anúncio', 'Publish listing')),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _PhotoTile extends StatelessWidget {
+  const _PhotoTile({
+    required this.file,
+    required this.cover,
+    required this.onRemove,
+  });
+  final XFile file;
+  final bool cover;
+  final VoidCallback onRemove;
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: FutureBuilder(
+          future: file.readAsBytes(),
+          builder: (context, snapshot) => snapshot.hasData
+              ? Image.memory(snapshot.data!, fit: BoxFit.cover)
+              : ColoredBox(
+                  color: context.raised,
+                  child: const Center(child: CircularProgressIndicator.adaptive()),
+                ),
+        ),
+      ),
+      if (cover)
+        const Positioned(left: 6, bottom: 6, child: StatusPill('Cover', tone: PillTone.brand)),
+      Positioned(
+        top: 4,
+        right: 4,
+        child: Material(
+          color: Colors.black54,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onRemove,
+            child: const Tooltip(
+              message: 'Remove photo',
+              child: SizedBox(
+                width: 28,
+                height: 28,
+                child: Icon(Icons.close_rounded, size: 16, color: Colors.white),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }

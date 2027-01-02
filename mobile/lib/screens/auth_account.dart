@@ -1,9 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/marketlift_state.dart';
 import '../design/marketlift_ui.dart';
 import '../models/market_models.dart';
+
+/// Shared frame for every signed-out flow: back button, brand, big title.
+class _AuthFrame extends StatelessWidget {
+  const _AuthFrame({
+    required this.title,
+    required this.subtitle,
+    required this.children,
+    this.showBrand = true,
+  });
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+  final bool showBrand;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
+            children: [
+              if (showBrand) ...[const Brand(), const SizedBox(height: 28)],
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                subtitle,
+                style: TextStyle(color: context.muted, fontSize: 15, height: 1.5),
+              ),
+              const SizedBox(height: 28),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -41,105 +89,92 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
-    return Scaffold(
-      appBar: AppBar(title: const Brand()),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              shrinkWrap: true,
-              children: [
-                Text(
-                  app.t('Bem-vindo de volta', 'Welcome back'),
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
+    return _AuthFrame(
+      title: app.t('Bem-vindo de volta', 'Welcome back'),
+      subtitle: app.t(
+        'Entre para conversar e salvar anúncios.',
+        'Sign in to message sellers and save listings.',
+      ),
+      children: [
+        Form(
+          key: form,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: email,
+                autofillHints: const [
+                  AutofillHints.username,
+                  AutofillHints.email,
+                ],
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: app.t('E-mail ou telefone', 'Email or phone'),
+                  prefixIcon: const Icon(Icons.mail_outline_rounded),
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? app.t('Informe seu e-mail.', 'Enter your email.')
+                    : null,
+              ),
+              const FieldGap(),
+              TextFormField(
+                controller: password,
+                obscureText: hidden,
+                autofillHints: const [AutofillHints.password],
+                decoration: InputDecoration(
+                  labelText: app.t('Senha', 'Password'),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    tooltip: hidden ? 'Show password' : 'Hide password',
+                    icon: Icon(
+                      hidden
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () => setState(() => hidden = !hidden),
                   ),
                 ),
-                const SizedBox(height: 7),
-                Text(
-                  app.t(
-                    'Entre para conversar e salvar anúncios.',
-                    'Sign in to message sellers and save listings.',
-                  ),
-                ),
-                const SizedBox(height: 25),
-                Form(
-                  key: form,
-                  child: Column(
-                    children: [
-                      TextFormField(
-                        controller: email,
-                        autofillHints: const [
-                          AutofillHints.username,
-                          AutofillHints.email,
-                        ],
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: app.t(
-                            'E-mail ou telefone',
-                            'Email or phone',
-                          ),
-                        ),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? app.t('Informe seu e-mail.', 'Enter your email.')
-                            : null,
-                      ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        controller: password,
-                        obscureText: hidden,
-                        autofillHints: const [AutofillHints.password],
-                        decoration: InputDecoration(
-                          labelText: app.t('Senha', 'Password'),
-                          suffixIcon: IconButton(
-                            tooltip: hidden ? 'Show password' : 'Hide password',
-                            icon: Icon(
-                              hidden
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                            onPressed: () => setState(() => hidden = !hidden),
-                          ),
-                        ),
-                        validator: (value) => value == null || value.isEmpty
-                            ? app.t(
-                                'Informe sua senha.',
-                                'Enter your password.',
-                              )
-                            : null,
-                        onFieldSubmitted: (_) => submit(),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                FilledButton(
-                  onPressed: busy ? null : submit,
-                  child: busy
-                      ? const CircularProgressIndicator.adaptive()
-                      : Text(app.t('Entrar', 'Sign in')),
-                ),
-                TextButton(
-                  onPressed: () => context.push('/forgot-password'),
-                  child: Text(app.t('Esqueci minha senha', 'Forgot password?')),
-                ),
-                const Divider(height: 24),
-                TextButton(
-                  onPressed: () => context.push('/register'),
-                  child: Text(
-                    app.t('Criar conta no Marketlift', 'Create an account'),
-                  ),
-                ),
-              ],
-            ),
+                validator: (value) => value == null || value.isEmpty
+                    ? app.t('Informe sua senha.', 'Enter your password.')
+                    : null,
+                onFieldSubmitted: (_) => submit(),
+              ),
+            ],
           ),
         ),
-      ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => context.push('/forgot-password'),
+            child: Text(app.t('Esqueci minha senha', 'Forgot password?')),
+          ),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: busy ? null : submit,
+          child: busy
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                )
+              : Text(app.t('Entrar', 'Sign in')),
+        ),
+        const SizedBox(height: 22),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              app.t('Novo por aqui?', 'New to Marketlift?'),
+              style: TextStyle(color: context.muted),
+            ),
+            TextButton(
+              onPressed: () => context.push('/register'),
+              child: Text(app.t('Criar conta', 'Create account')),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -158,6 +193,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final password = TextEditingController();
   bool accepted = false;
   bool busy = false;
+  bool hidden = true;
 
   @override
   void dispose() {
@@ -193,83 +229,117 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
-    InputDecoration decoration(String title) =>
-        InputDecoration(labelText: title);
-    return Scaffold(
-      appBar: AppBar(title: Text(app.t('Criar conta', 'Create account'))),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
+    return _AuthFrame(
+      title: app.t('Criar conta', 'Create your account'),
+      subtitle: app.t(
+        'Leva menos de um minuto. Vamos enviar um código por e-mail.',
+        'It takes under a minute. We will email you a verification code.',
+      ),
+      children: [
+        Form(
+          key: form,
+          child: Column(
             children: [
-              Form(
-                key: form,
-                child: Column(
-                  children: [
-                    TextFormField(
-                      controller: name,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: decoration(
-                        app.t('Nome completo', 'Full name'),
-                      ),
-                      validator: (v) => (v ?? '').trim().length < 2
-                          ? 'Enter your full name.'
-                          : null,
-                    ),
-                    const SizedBox(height: 13),
-                    TextFormField(
-                      controller: email,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: decoration('Email'),
-                      validator: (v) =>
-                          (v ?? '').contains('@') ? null : 'Invalid email.',
-                    ),
-                    const SizedBox(height: 13),
-                    TextFormField(
-                      controller: phone,
-                      keyboardType: TextInputType.phone,
-                      decoration: decoration(app.t('Telefone', 'Phone')),
-                      validator: (v) => (v ?? '').trim().length < 7
-                          ? 'Enter a valid phone.'
-                          : null,
-                    ),
-                    const SizedBox(height: 13),
-                    TextFormField(
-                      controller: password,
-                      obscureText: true,
-                      decoration: decoration(
-                        app.t('Senha (8+ caracteres)', 'Password (8+ chars)'),
-                      ),
-                      validator: (v) => (v ?? '').length < 8
-                          ? 'Use at least 8 characters.'
-                          : null,
-                    ),
-                  ],
+              TextFormField(
+                controller: name,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: app.t('Nome completo', 'Full name'),
+                  prefixIcon: const Icon(Icons.person_outline_rounded),
                 ),
+                validator: (v) => (v ?? '').trim().length < 2
+                    ? 'Enter your full name.'
+                    : null,
               ),
-              const SizedBox(height: 10),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: accepted,
-                onChanged: (value) => setState(() => accepted = value ?? false),
-                title: Text(
-                  app.t(
-                    'Aceito os Termos de Uso e Política de Privacidade',
-                    'I agree to the Terms and Privacy Policy',
+              const FieldGap(),
+              TextFormField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
+                validator: (v) =>
+                    (v ?? '').contains('@') ? null : 'Invalid email.',
+              ),
+              const FieldGap(),
+              TextFormField(
+                controller: phone,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: app.t('Telefone', 'Phone'),
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                ),
+                validator: (v) => (v ?? '').trim().length < 7
+                    ? 'Enter a valid phone.'
+                    : null,
+              ),
+              const FieldGap(),
+              TextFormField(
+                controller: password,
+                obscureText: hidden,
+                decoration: InputDecoration(
+                  labelText: app.t('Senha (8+ caracteres)', 'Password (8+ chars)'),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    tooltip: hidden ? 'Show password' : 'Hide password',
+                    icon: Icon(
+                      hidden
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () => setState(() => hidden = !hidden),
                   ),
-                  style: const TextStyle(fontSize: 13),
                 ),
-              ),
-              const SizedBox(height: 10),
-              FilledButton(
-                onPressed: busy ? null : submit,
-                child: Text(app.t('Criar conta', 'Create account')),
+                validator: (v) =>
+                    (v ?? '').length < 8 ? 'Use at least 8 characters.' : null,
               ),
             ],
           ),
         ),
-      ),
+        const SizedBox(height: 8),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: accepted,
+          onChanged: (value) => setState(() => accepted = value ?? false),
+          title: Text(
+            app.t(
+              'Aceito os Termos de Uso e Política de Privacidade',
+              'I agree to the Terms and Privacy Policy',
+            ),
+            style: const TextStyle(fontSize: 13.5, height: 1.4),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: busy ? null : submit,
+          child: busy
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                )
+              : Text(app.t('Criar conta', 'Create account')),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              app.t('Já tem conta?', 'Already registered?'),
+              style: TextStyle(color: context.muted),
+            ),
+            TextButton(
+              onPressed: () => context.pop(),
+              child: Text(app.t('Entrar', 'Sign in')),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -291,7 +361,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
   }
 
   Future<void> submit() async {
-    if (code.text.length != 6) return;
+    if (code.text.length != 6 || busy) return;
     setState(() => busy = true);
     try {
       final app = context.read<MarketliftState>();
@@ -306,44 +376,48 @@ class _VerifyScreenState extends State<VerifyScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Verify email')),
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.mark_email_read_outlined,
-                size: 60,
-                color: electric,
-              ),
-              const SizedBox(height: 16),
-              const Text('Enter the six-digit code sent to your email.'),
-              const SizedBox(height: 18),
-              TextField(
-                controller: code,
-                maxLength: 6,
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                decoration: const InputDecoration(
-                  labelText: 'Email verification code',
-                ),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: busy ? null : submit,
-                child: const Text('Verify and continue'),
-              ),
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    return _AuthFrame(
+      showBrand: false,
+      title: app.t('Verifique seu e-mail', 'Verify your email'),
+      subtitle: app.t(
+        'Digite o código de seis dígitos enviado ao seu e-mail.',
+        'Enter the six-digit code we sent to your email.',
       ),
-    ),
-  );
+      children: [
+        TextField(
+          controller: code,
+          maxLength: 6,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          textAlign: TextAlign.center,
+          onChanged: (_) {
+            setState(() {});
+            if (code.text.length == 6) submit();
+          },
+          style: const TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 14,
+          ),
+          decoration: const InputDecoration(counterText: '', hintText: '------'),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: busy || code.text.length != 6 ? null : submit,
+          child: busy
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                )
+              : Text(app.t('Verificar e continuar', 'Verify and continue')),
+        ),
+      ],
+    );
+  }
 }
 
 class PasswordResetScreen extends StatefulWidget {
@@ -355,47 +429,79 @@ class PasswordResetScreen extends StatefulWidget {
 class _PasswordResetScreenState extends State<PasswordResetScreen> {
   final identifier = TextEditingController();
   bool sent = false;
+  bool busy = false;
   @override
   void dispose() {
     identifier.dispose();
     super.dispose();
   }
 
+  Future<void> submit() async {
+    if (identifier.text.trim().isEmpty || busy) return;
+    setState(() => busy = true);
+    try {
+      await context.read<MarketliftState>().repository.requestReset(
+        identifier.text,
+      );
+      if (mounted) setState(() => sent = true);
+    } catch (error) {
+      if (mounted) showError(context, error);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Password recovery')),
-    body: Padding(
-      padding: const EdgeInsets.all(22),
-      child: Column(
-        children: [
-          Text(
-            sent
-                ? 'If an account exists, recovery instructions have been sent.'
-                : 'Enter your email or phone to request a password reset.',
-          ),
-          const SizedBox(height: 16),
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    return _AuthFrame(
+      showBrand: false,
+      title: app.t('Recuperar senha', 'Reset your password'),
+      subtitle: sent
+          ? app.t(
+              'Se existir uma conta, enviamos as instruções de recuperação.',
+              'If an account exists, recovery instructions have been sent.',
+            )
+          : app.t(
+              'Informe seu e-mail ou telefone para receber instruções.',
+              'Enter your email or phone and we will send instructions.',
+            ),
+      children: [
+        if (sent)
+          Panel(
+            color: context.tint,
+            child: Row(
+              children: [
+                Icon(Icons.mark_email_read_outlined, color: context.brand),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    app.t('Verifique sua caixa de entrada.', 'Check your inbox.'),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else ...[
           TextField(
             controller: identifier,
-            decoration: const InputDecoration(labelText: 'Email or phone'),
+            keyboardType: TextInputType.emailAddress,
+            onSubmitted: (_) => submit(),
+            decoration: InputDecoration(
+              labelText: app.t('E-mail ou telefone', 'Email or phone'),
+              prefixIcon: const Icon(Icons.alternate_email_rounded),
+            ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           FilledButton(
-            onPressed: () async {
-              try {
-                await context.read<MarketliftState>().repository.requestReset(
-                  identifier.text,
-                );
-                if (mounted) setState(() => sent = true);
-              } catch (error) {
-                if (context.mounted) showError(context, error);
-              }
-            },
-            child: const Text('Send reset instructions'),
+            onPressed: busy ? null : submit,
+            child: Text(app.t('Enviar instruções', 'Send reset instructions')),
           ),
         ],
-      ),
-    ),
-  );
+      ],
+    );
+  }
 }
 
 class AccountScreen extends StatelessWidget {
@@ -404,94 +510,128 @@ class AccountScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
     if (!app.signedIn) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircleAvatar(
-                radius: 36,
-                child: Icon(Icons.person_outline, size: 40),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PageHeader(app.t('Conta', 'Account')),
+          Expanded(
+            child: SignInPrompt(
+              icon: Icons.person_outline_rounded,
+              title: app.t('Sua conta Marketlift', 'Your Marketlift account'),
+              description: app.t(
+                'Entre para salvar anúncios, conversar e vender.',
+                'Sign in to save listings, chat with sellers and sell.',
               ),
-              const SizedBox(height: 15),
-              Text(
-                app.t('Sua conta Marketlift', 'Your Marketlift account'),
-                style: const TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      );
+    }
+    final account = app.account!;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+      children: [
+        PageHeader(app.t('Conta', 'Account')),
+        Panel(
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 30,
+                backgroundColor: context.brand,
+                child: Text(
+                  account.name.isEmpty ? '?' : account.name[0].toUpperCase(),
+                  style: TextStyle(
+                    color: context.colors.onPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              const SizedBox(height: 10),
-              FilledButton(
-                onPressed: () => context.push('/sign-in'),
-                child: Text(app.t('Entrar', 'Sign in')),
-              ),
-              TextButton(
-                onPressed: () => context.push('/register'),
-                child: Text(app.t('Criar uma conta', 'Create account')),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      account.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      account.email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: context.muted, fontSize: 13.5),
+                    ),
+                    if (account.verified) ...[
+                      const SizedBox(height: 8),
+                      StatusPill(
+                        app.t('E-mail verificado', 'Email verified'),
+                        tone: PillTone.success,
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ],
           ),
         ),
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(18),
-            leading: const CircleAvatar(
-              radius: 26,
-              child: Icon(Icons.person_outline),
-            ),
-            title: Text(
-              app.account!.name,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
-            ),
-            subtitle: Text(app.account!.email),
-          ),
-        ),
         const SizedBox(height: 20),
-        _accountItem(
-          context,
-          Icons.favorite_outline,
-          app.t('Anúncios salvos', 'Saved listings'),
-          '/saved',
-        ),
-        _accountItem(
-          context,
-          Icons.notifications_none,
-          app.t('Notificações', 'Notifications'),
-          '/notifications',
-        ),
-        _accountItem(
-          context,
-          Icons.receipt_long_outlined,
-          app.t('Meus pedidos', 'My orders'),
-          '/orders',
-        ),
-        _accountItem(
-          context,
-          Icons.tune,
-          app.t('Preferências', 'Preferences'),
-          '/settings',
-        ),
-        _accountItem(
-          context,
-          Icons.storefront_outlined,
-          app.t('Minhas vendas', 'My selling'),
-          '/sell',
-        ),
-        if (app.account?.sellerId != null)
-          _accountItem(
+        _group(context, [
+          _item(
             context,
-            Icons.verified_user_outlined,
-            app.t('Verificação do vendedor', 'Seller verification'),
-            '/seller-verification',
+            Icons.favorite_border_rounded,
+            app.t('Anúncios salvos', 'Saved listings'),
+            '/saved',
           ),
-        const SizedBox(height: 20),
+          _item(
+            context,
+            Icons.notifications_none_rounded,
+            app.t('Notificações', 'Notifications'),
+            '/notifications',
+            badge: app.unreadNotifications,
+          ),
+          _item(
+            context,
+            Icons.receipt_long_outlined,
+            app.t('Meus pedidos', 'My orders'),
+            '/orders',
+          ),
+        ]),
+        const SizedBox(height: 14),
+        _group(context, [
+          _item(
+            context,
+            Icons.storefront_outlined,
+            app.t('Minhas vendas', 'My selling'),
+            '/sell',
+            orange: true,
+          ),
+          if (account.sellerId != null)
+            _item(
+              context,
+              Icons.verified_user_outlined,
+              app.t('Verificação do vendedor', 'Seller verification'),
+              '/seller-verification',
+              orange: true,
+            ),
+        ]),
+        const SizedBox(height: 14),
+        _group(context, [
+          _item(
+            context,
+            Icons.tune_rounded,
+            app.t('Preferências e idioma', 'Preferences & language'),
+            '/settings',
+          ),
+        ]),
+        const SizedBox(height: 22),
         OutlinedButton.icon(
           onPressed: () async {
             try {
@@ -501,25 +641,56 @@ class AccountScreen extends StatelessWidget {
               if (context.mounted) showError(context, error);
             }
           },
-          icon: const Icon(Icons.logout),
+          icon: const Icon(Icons.logout_rounded),
           label: Text(app.t('Sair', 'Sign out')),
         ),
       ],
     );
   }
 
-  Widget _accountItem(
+  Widget _group(BuildContext context, List<Widget> rows) => Panel(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (final (i, row) in rows.indexed) ...[
+          if (i > 0) Divider(indent: 68),
+          row,
+        ],
+      ],
+    ),
+  );
+
+  Widget _item(
     BuildContext context,
     IconData icon,
     String title,
-    String url,
-  ) => Card(
-    child: ListTile(
-      minTileHeight: 55,
-      leading: Icon(icon, color: electric),
-      title: Text(title),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.push(url),
+    String url, {
+    int badge = 0,
+    bool orange = false,
+  }) => InkWell(
+    onTap: () => context.push(url),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          IconBadge(icon, size: 40, orange: orange),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+            ),
+          ),
+          if (badge > 0)
+            Badge.count(
+              count: badge,
+              backgroundColor: accent,
+              textColor: deepNavy,
+            ),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right_rounded, color: context.muted),
+        ],
+      ),
     ),
   );
 }
@@ -571,10 +742,11 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(app.t('Preferências', 'Preferences'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
-          const SectionHeading('Language / Idioma'),
+          SectionHeading('Language / Idioma'),
           SegmentedButton<String>(
+            showSelectedIcon: false,
             selected: {app.language},
             segments: const [
               ButtonSegment(value: 'pt', label: Text('Português')),
@@ -582,84 +754,129 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             ],
             onSelectionChanged: (selection) => app.setLanguage(selection.first),
           ),
-          const SizedBox(height: 22),
-          SectionHeading(app.t('Notificações', 'Notifications')),
-          AsyncPanel<Map<String, dynamic>>(
-            future: future!,
-            builder: (context, fetched) {
-              if (values.isEmpty) values = Map<String, dynamic>.of(fetched);
-              Widget row(String key, String title, String description) =>
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+          const SizedBox(height: 28),
+          SectionHeading(app.t('Notificações por e-mail', 'Email notifications')),
+          if (!app.signedIn)
+            Panel(
+              child: Text(
+                app.t(
+                  'Entre para gerenciar suas notificações.',
+                  'Sign in to manage notifications.',
+                ),
+              ),
+            )
+          else
+            AsyncPanel<Map<String, dynamic>>(
+              future: future!,
+              builder: (context, fetched) {
+                if (values.isEmpty) values = Map<String, dynamic>.of(fetched);
+                Widget row(String key, String title, String description) =>
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 2,
+                      ),
+                      title: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        description,
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                      value: values[key] == true,
+                      onChanged: saving ? null : (value) => toggle(key, value),
+                    );
+                return Column(
+                  children: [
+                    Panel(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          row(
+                            'emailMessages',
+                            app.t(
+                              'E-mail para novas mensagens',
+                              'Email for new messages',
+                            ),
+                            app.t(
+                              'Receba avisos sobre mensagens novas.',
+                              'Receive email alerts for new conversations.',
+                            ),
+                          ),
+                          const Divider(),
+                          row(
+                            'emailListingUpdates',
+                            app.t('Atualizações dos anúncios', 'Listing updates'),
+                            app.t(
+                              'Moderação, vencimento e avisos importantes.',
+                              'Moderation, expiry and important changes.',
+                            ),
+                          ),
+                          const Divider(),
+                          row(
+                            'emailRecommendations',
+                            app.t('Recomendações', 'Recommendations'),
+                            app.t(
+                              'Sugestões de anúncios relevantes.',
+                              'Suggestions based on your interests.',
+                            ),
+                          ),
+                          const Divider(),
+                          row(
+                            'marketingEmails',
+                            app.t('Novidades e promoções', 'Product announcements'),
+                            app.t(
+                              'Notícias e campanhas ocasionais.',
+                              'Occasional news and campaigns.',
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    subtitle: Text(
-                      description,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    value: values[key] == true,
-                    onChanged: saving ? null : (value) => toggle(key, value),
-                  );
-              return Column(
-                children: [
-                  row(
-                    'emailMessages',
-                    app.t(
-                      'E-mail para novas mensagens',
-                      'Email for new messages',
-                    ),
-                    app.t(
-                      'Receba avisos sobre mensagens novas.',
-                      'Receive email alerts for new conversations.',
-                    ),
-                  ),
-                  row(
-                    'emailListingUpdates',
-                    app.t('Atualizações dos anúncios', 'Listing updates'),
-                    app.t(
-                      'Moderação, vencimento e avisos importantes.',
-                      'Moderation, expiry and important changes.',
-                    ),
-                  ),
-                  row(
-                    'emailRecommendations',
-                    app.t('Recomendações', 'Recommendations'),
-                    app.t(
-                      'Sugestões de anúncios relevantes.',
-                      'Suggestions based on your interests.',
-                    ),
-                  ),
-                  row(
-                    'marketingEmails',
-                    app.t('Novidades e promoções', 'Product announcements'),
-                    app.t(
-                      'Notícias e campanhas ocasionais.',
-                      'Occasional news and campaigns.',
-                    ),
-                  ),
-                  const Divider(),
-                  ListTile(
-                    leading: const Icon(Icons.mobile_friendly_outlined),
-                    title: Text(
-                      app.t('Notificações push', 'Push notifications'),
-                    ),
-                    subtitle: Text(
-                      app.t(
-                        'Notificações em segundo plano precisam ser ativadas no '
-                            'sistema de entrega móvel.',
-                        'Background alerts require native push delivery activation.',
+                    const SizedBox(height: 14),
+                    Panel(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          IconBadge(Icons.phone_iphone_rounded, size: 40),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  app.t('Notificações push', 'Push notifications'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  app.t(
+                                    'Notificações em segundo plano precisam ser ativadas no '
+                                        'sistema de entrega móvel.',
+                                    'Background alerts require native push delivery activation.',
+                                  ),
+                                  style: TextStyle(
+                                    color: context.muted,
+                                    fontSize: 12.5,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
+                  ],
+                );
+              },
+            ),
         ],
       ),
     );
@@ -688,10 +905,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(app.t('Notificações', 'Notifications'))),
       body: !app.signedIn
-          ? Center(
-              child: FilledButton(
-                onPressed: () => context.push('/sign-in'),
-                child: Text(app.t('Entrar', 'Sign in')),
+          ? SignInPrompt(
+              icon: Icons.notifications_none_rounded,
+              title: app.t('Suas notificações', 'Your notifications'),
+              description: app.t(
+                'Entre para ver atualizações.',
+                'Sign in to see your updates.',
               ),
             )
           : AsyncPanel<List<MarketNotification>>(
@@ -699,7 +918,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               builder: (context, items) => items.isEmpty
                   ? emptyState(
                       context,
-                      Icons.notifications_none,
+                      Icons.notifications_none_rounded,
                       app.t('Tudo atualizado', 'You are all caught up'),
                       app.t(
                         'Novas notificações aparecerão aqui.',
@@ -707,26 +926,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       ),
                     )
                   : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                       itemCount: items.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final notification = items[index];
-                        return ListTile(
-                          leading: Icon(
-                            notification.read
-                                ? Icons.notifications_none
-                                : Icons.notifications_active,
-                            color: electric,
-                          ),
-                          title: Text(
-                            notification.title,
-                            style: TextStyle(
-                              fontWeight: notification.read
-                                  ? FontWeight.normal
-                                  : FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(notification.body),
+                        return Panel(
+                          color: notification.read ? null : context.tint,
                           onTap: () async {
                             try {
                               await app.repository.readNotification(
@@ -741,6 +947,43 @@ class _NotificationScreenState extends State<NotificationScreen> {
                               if (context.mounted) showError(context, error);
                             }
                           },
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              IconBadge(
+                                notification.read
+                                    ? Icons.notifications_none_rounded
+                                    : Icons.notifications_active_rounded,
+                                size: 40,
+                                orange: !notification.read,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      notification.title,
+                                      style: TextStyle(
+                                        fontWeight: notification.read
+                                            ? FontWeight.w600
+                                            : FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      notification.body,
+                                      style: TextStyle(
+                                        color: context.muted,
+                                        fontSize: 13.5,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         );
                       },
                     ),
