@@ -16,6 +16,7 @@ import 'screens/selling.dart';
 import 'screens/orders.dart';
 import 'screens/checkout.dart';
 import 'screens/seller_verification.dart';
+import 'screens/onboarding.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -68,8 +69,10 @@ class _MarketliftAppState extends State<MarketliftApp> {
   }
 
   late final GoRouter router = GoRouter(
-    initialLocation: '/',
+    initialLocation: '/splash',
     routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/welcome', builder: (_, _) => const OnboardingScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, route, navigationShell) =>
             MobileShell(navigationShell: navigationShell),

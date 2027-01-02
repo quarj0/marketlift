@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:flutter/material.dart';
 
@@ -33,7 +34,31 @@ class MarketliftState extends ChangeNotifier {
 
   String t(String pt, String en) => portuguese ? pt : en;
 
+  static const _onboardingKey = 'marketlift_onboarding_seen';
+  static const _languageKey = 'marketlift_language';
+  final FlutterSecureStorage _prefs = const FlutterSecureStorage();
+  bool onboardingSeen = false;
+
+  Future<void> completeOnboarding() async {
+    onboardingSeen = true;
+    notifyListeners();
+    try {
+      await _prefs.write(key: _onboardingKey, value: '1');
+    } catch (_) {
+      // The flag is a convenience; failing to persist must not block the app.
+    }
+  }
+
   Future<void> initialize() async {
+    try {
+      onboardingSeen = await _prefs.read(key: _onboardingKey) == '1';
+      final savedLanguage = await _prefs.read(key: _languageKey);
+      if (savedLanguage == 'pt' || savedLanguage == 'en') {
+        language = savedLanguage!;
+      }
+    } catch (_) {
+      // Fall back to first-run defaults when secure storage is unavailable.
+    }
     try {
       await api.initialize();
       account = await repository.session();
@@ -114,8 +139,9 @@ class MarketliftState extends ChangeNotifier {
 
   void setLanguage(String value) {
     if (value != 'pt' && value != 'en') return;
-    language = value;
-    notifyListeners();
+  language = value;
+  notifyListeners();
+  _prefs.write(key: _languageKey, value: value).catchError((_) {});
   }
 
   Future<void> refreshSaved() async {
