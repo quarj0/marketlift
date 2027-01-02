@@ -136,7 +136,15 @@ class _MarketliftAppState extends State<MarketliftApp> {
       ),
       GoRoute(
         path: '/forgot-password',
-        builder: (_, _) => const PasswordResetScreen(),
+        builder: (_, state) => PasswordResetScreen(
+          token: state.uri.queryParameters['token'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (_, state) => PasswordResetScreen(
+          token: state.uri.queryParameters['token'] ?? '',
+        ),
       ),
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
       GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),

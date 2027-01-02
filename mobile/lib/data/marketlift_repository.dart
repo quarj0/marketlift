@@ -59,6 +59,13 @@ class MarketliftRepository {
     });
   }
 
+  Future<void> confirmReset(String token, String password) async {
+    await api.post('/api/v1/auth/password-reset/confirm/', {
+      'token': token.trim(),
+      'password': password,
+    });
+  }
+
   Future<void> signOut() async {
     try {
       await api.post('/api/v1/auth/logout/', {});

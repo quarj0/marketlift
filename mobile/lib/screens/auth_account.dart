@@ -420,30 +420,58 @@ class _VerifyScreenState extends State<VerifyScreen> {
   }
 }
 
+/// Accepts either the bare token or the full link from the reset email.
+String extractResetToken(String input) {
+  final value = input.trim();
+  final uri = Uri.tryParse(value);
+  final fromQuery = uri?.queryParameters['token'];
+  if (fromQuery != null && fromQuery.isNotEmpty) return fromQuery;
+  return value;
+}
+
 class PasswordResetScreen extends StatefulWidget {
-  const PasswordResetScreen({super.key});
+  const PasswordResetScreen({this.token = '', super.key});
+  final String token;
   @override
   State<PasswordResetScreen> createState() => _PasswordResetScreenState();
 }
 
+enum _ResetStep { request, confirm, done }
+
 class _PasswordResetScreenState extends State<PasswordResetScreen> {
+  final form = GlobalKey<FormState>();
   final identifier = TextEditingController();
-  bool sent = false;
+  final token = TextEditingController();
+  final password = TextEditingController();
+  final confirm = TextEditingController();
+  late _ResetStep step;
   bool busy = false;
+  bool hidden = true;
+
+  @override
+  void initState() {
+    super.initState();
+    token.text = widget.token;
+    step = widget.token.isEmpty ? _ResetStep.request : _ResetStep.confirm;
+  }
+
   @override
   void dispose() {
     identifier.dispose();
+    token.dispose();
+    password.dispose();
+    confirm.dispose();
     super.dispose();
   }
 
-  Future<void> submit() async {
+  Future<void> request() async {
     if (identifier.text.trim().isEmpty || busy) return;
     setState(() => busy = true);
     try {
       await context.read<MarketliftState>().repository.requestReset(
         identifier.text,
       );
-      if (mounted) setState(() => sent = true);
+      if (mounted) setState(() => step = _ResetStep.confirm);
     } catch (error) {
       if (mounted) showError(context, error);
     } finally {
@@ -451,43 +479,64 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
     }
   }
 
+  Future<void> update() async {
+    if (!form.currentState!.validate() || busy) return;
+    setState(() => busy = true);
+    try {
+      await context.read<MarketliftState>().repository.confirmReset(
+        extractResetToken(token.text),
+        password.text,
+      );
+      if (mounted) setState(() => step = _ResetStep.done);
+    } catch (error) {
+      if (mounted) showError(context, error);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget _spinnerOr(String label) => busy
+      ? const SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(strokeWidth: 2.4),
+        )
+      : Text(label);
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<MarketliftState>();
+    final title = switch (step) {
+      _ResetStep.request => app.t('Recuperar senha', 'Reset your password'),
+      _ResetStep.confirm => app.t('Crie uma nova senha', 'Create a new password'),
+      _ResetStep.done => app.t('Senha atualizada', 'Password updated'),
+    };
+    final subtitle = switch (step) {
+      _ResetStep.request => app.t(
+        'Informe seu e-mail ou telefone para receber instruções.',
+        'Enter your email or phone and we will send instructions.',
+      ),
+      _ResetStep.confirm => app.t(
+        'Se existir uma conta, enviamos um link. Cole o link ou o código abaixo.',
+        'If an account exists, we sent a link. Paste the link or code below.',
+      ),
+      _ResetStep.done => app.t(
+        'Entre com sua nova senha.',
+        'Sign in with your new password.',
+      ),
+    };
     return _AuthFrame(
       showBrand: false,
-      title: app.t('Recuperar senha', 'Reset your password'),
-      subtitle: sent
-          ? app.t(
-              'Se existir uma conta, enviamos as instruções de recuperação.',
-              'If an account exists, recovery instructions have been sent.',
-            )
-          : app.t(
-              'Informe seu e-mail ou telefone para receber instruções.',
-              'Enter your email or phone and we will send instructions.',
-            ),
-      children: [
-        if (sent)
-          Panel(
-            color: context.tint,
-            child: Row(
-              children: [
-                Icon(Icons.mark_email_read_outlined, color: context.brand),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    app.t('Verifique sua caixa de entrada.', 'Check your inbox.'),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
-          )
-        else ...[
+      title: title,
+      subtitle: subtitle,
+      children: switch (step) {
+        _ResetStep.request => [
           TextField(
             controller: identifier,
             keyboardType: TextInputType.emailAddress,
-            onSubmitted: (_) => submit(),
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.email],
+            onSubmitted: (_) => request(),
             decoration: InputDecoration(
               labelText: app.t('E-mail ou telefone', 'Email or phone'),
               prefixIcon: const Icon(Icons.alternate_email_rounded),
@@ -495,11 +544,135 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
           ),
           const SizedBox(height: 18),
           FilledButton(
-            onPressed: busy ? null : submit,
-            child: Text(app.t('Enviar instruções', 'Send reset instructions')),
+            onPressed: busy ? null : request,
+            child: _spinnerOr(
+              app.t('Enviar instruções', 'Send reset instructions'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => setState(() => step = _ResetStep.confirm),
+            child: Text(app.t('Já tenho o link', 'I already have a link')),
           ),
         ],
-      ],
+        _ResetStep.confirm => [
+          Form(
+            key: form,
+            child: Column(
+              children: [
+                TextFormField(
+                  controller: token,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: app.t('Link ou código', 'Link or code'),
+                    prefixIcon: const Icon(Icons.link_rounded),
+                    suffixIcon: IconButton(
+                      tooltip: app.t('Colar', 'Paste'),
+                      icon: const Icon(Icons.content_paste_rounded),
+                      onPressed: () async {
+                        final data = await Clipboard.getData(
+                          Clipboard.kTextPlain,
+                        );
+                        if (data?.text != null) {
+                          setState(() => token.text = data!.text!.trim());
+                        }
+                      },
+                    ),
+                  ),
+                  validator: (value) => extractResetToken(value ?? '').isEmpty
+                      ? app.t(
+                          'Cole o link do e-mail.',
+                          'Paste the link from your email.',
+                        )
+                      : null,
+                ),
+                const FieldGap(),
+                TextFormField(
+                  controller: password,
+                  obscureText: hidden,
+                  autofillHints: const [AutofillHints.newPassword],
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: app.t('Nova senha', 'New password'),
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      tooltip: hidden
+                          ? app.t('Mostrar senha', 'Show password')
+                          : app.t('Ocultar senha', 'Hide password'),
+                      icon: Icon(
+                        hidden
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: () => setState(() => hidden = !hidden),
+                    ),
+                  ),
+                  validator: (value) => (value ?? '').length < 8
+                      ? app.t(
+                          'Use pelo menos 8 caracteres.',
+                          'Use at least 8 characters.',
+                        )
+                      : null,
+                ),
+                const FieldGap(),
+                TextFormField(
+                  controller: confirm,
+                  obscureText: hidden,
+                  autofillHints: const [AutofillHints.newPassword],
+                  decoration: InputDecoration(
+                    labelText: app.t('Confirmar senha', 'Confirm password'),
+                    prefixIcon: const Icon(Icons.lock_reset_rounded),
+                  ),
+                  validator: (value) => value != password.text
+                      ? app.t(
+                          'As senhas não coincidem.',
+                          'Passwords do not match.',
+                        )
+                      : null,
+                  onFieldSubmitted: (_) => update(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          FilledButton(
+            onPressed: busy ? null : update,
+            child: _spinnerOr(app.t('Atualizar senha', 'Update password')),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => setState(() => step = _ResetStep.request),
+            child: Text(app.t('Enviar novo link', 'Send a new link')),
+          ),
+        ],
+        _ResetStep.done => [
+          Panel(
+            color: context.tint,
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_outline_rounded, color: context.brand),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    app.t(
+                      'Sua senha foi alterada com sucesso.',
+                      'Your password was changed.',
+                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          FilledButton(
+            onPressed: () => context.go('/sign-in'),
+            child: Text(app.t('Entrar', 'Sign in')),
+          ),
+        ],
+      },
     );
   }
 }
