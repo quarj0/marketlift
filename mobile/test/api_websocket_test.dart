@@ -11,6 +11,12 @@ void main() {
     expect(api.socketHeaders.containsKey('Cookie'), isFalse);
   });
 
+  test('native HTTP requests carry the web Origin and Referer for Django CSRF', () {
+    final api = MarketliftApi(baseUrl: 'https://api.marketlift.com.br/');
+    expect(api.originHeaders['Origin'], 'https://marketlift.com.br');
+    expect(api.originHeaders['Referer'], 'https://marketlift.com.br/');
+  });
+
   test('local websocket URL uses WS for local non-TLS development', () {
     final api = MarketliftApi(baseUrl: 'http://127.0.0.1:8000');
     expect(api.socketUrl.toString(), 'ws://127.0.0.1:8000/ws/realtime/');

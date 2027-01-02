@@ -58,6 +58,14 @@ class MarketliftApi {
     if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
   };
 
+  /// Django's CSRF protection rejects HTTPS writes that arrive with neither
+  /// Origin nor Referer, as browsers always send one; native HTTP clients do
+  /// not, so the app sends the same public web origin it uses for websockets.
+  Map<String, String> get originHeaders => {
+    'Origin': websocketOrigin,
+    'Referer': '$websocketOrigin/',
+  };
+
   Future<void> initialize() async {
     try {
       final value = await _storage.read(key: 'marketlift.native.cookies');
@@ -114,6 +122,7 @@ class MarketliftApi {
     Map<String, dynamic>? query,
   }) async {
     final effectiveHeaders = <String, String>{
+      ...originHeaders,
       if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
       ...?headers,
     };
@@ -233,6 +242,7 @@ class MarketliftApi {
       await _ensureCsrf();
       sentHeaders['Cookie'] = cookieHeader;
       sentHeaders['X-CSRFToken'] = _csrfToken!;
+      sentHeaders.addAll(originHeaders);
     }
 
     Object data;
