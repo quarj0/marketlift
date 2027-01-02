@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -66,6 +67,48 @@ class _MarketliftAppState extends State<MarketliftApp> {
         ),
       );
     });
+  }
+
+  StreamSubscription<Uri>? _links;
+
+  @override
+  void initState() {
+    super.initState();
+    _links = AppLinks().uriLinkStream.listen(_handleLink);
+  }
+
+  Future<void> _handleLink(Uri link) async {
+    final isGoogleCallback =
+        link.scheme == 'marketlift' &&
+        link.host == 'auth' &&
+        link.path == '/google';
+    if (!isGoogleCallback) return;
+    final app = context.read<MarketliftState>();
+    try {
+      final pendingId = await app.completeGoogle(link);
+      if (!mounted) return;
+      if (pendingId != null) {
+        router.go('/verify/$pendingId');
+        return;
+      }
+      if (!app.signedIn) return;
+      final auth = {'/sign-in', '/register'};
+      while (router.canPop() &&
+          auth.contains(router.routerDelegate.currentConfiguration.uri.path)) {
+        router.pop();
+      }
+      _messengerKey.currentState?.showSnackBar(
+        SnackBar(
+          content: Text(
+            app.t('Você entrou com o Google.', 'Signed in with Google.'),
+          ),
+        ),
+      );
+    } catch (error) {
+      _messengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    }
   }
 
   late final GoRouter router = GoRouter(
@@ -185,6 +228,7 @@ class _MarketliftAppState extends State<MarketliftApp> {
   @override
   void dispose() {
     _events?.cancel();
+    _links?.cancel();
     router.dispose();
     super.dispose();
   }

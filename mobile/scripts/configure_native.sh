@@ -46,6 +46,25 @@ app = root.find('application')
 if app is not None:
     app.set('{http://schemas.android.com/apk/res/android}label', 'Marketlift')
     app.set('{http://schemas.android.com/apk/res/android}usesCleartextTraffic', 'false')
+# Custom-scheme callback for Google sign-in: marketlift://auth/google
+activity = app.find('activity') if app is not None else None
+if activity is not None:
+    android_ns = '{http://schemas.android.com/apk/res/android}'
+    already = any(
+        d.get(android_ns + 'scheme') == 'marketlift'
+        for f in activity.findall('intent-filter')
+        for d in f.findall('data')
+    )
+    if not already:
+        link_filter = ET.SubElement(activity, 'intent-filter')
+        ET.SubElement(link_filter, 'action', {a_name: 'android.intent.action.VIEW'})
+        ET.SubElement(link_filter, 'category', {a_name: 'android.intent.category.DEFAULT'})
+        ET.SubElement(link_filter, 'category', {a_name: 'android.intent.category.BROWSABLE'})
+        ET.SubElement(link_filter, 'data', {
+            android_ns + 'scheme': 'marketlift',
+            android_ns + 'host': 'auth',
+            android_ns + 'pathPrefix': '/google',
+        })
 tree.write(manifest, encoding='utf-8', xml_declaration=True)
 assert all(
     sum(node.get(a_name) == required for node in root.findall('uses-permission')) == 1
@@ -72,6 +91,12 @@ values['NSCameraUsageDescription'] = (
 values['NSLocationWhenInUseUsageDescription'] = (
     'Marketlift uses your location only when you choose Nearby to find listings.'
 )
+url_types = values.setdefault('CFBundleURLTypes', [])
+if not any('marketlift' in t.get('CFBundleURLSchemes', []) for t in url_types):
+    url_types.append({
+        'CFBundleURLName': 'br.com.marketlift.auth',
+        'CFBundleURLSchemes': ['marketlift'],
+    })
 with plist.open('wb') as fh:
     plistlib.dump(values, fh)
 PY

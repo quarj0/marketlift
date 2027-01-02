@@ -53,6 +53,115 @@ class _AuthFrame extends StatelessWidget {
   );
 }
 
+/// "or" divider, Google button and terms disclosure. Hidden until the backend
+/// reports that Google sign-in is enabled.
+class _GoogleSection extends StatefulWidget {
+  const _GoogleSection();
+  @override
+  State<_GoogleSection> createState() => _GoogleSectionState();
+}
+
+class _GoogleSectionState extends State<_GoogleSection> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<MarketliftState>().loadGoogleStatus();
+  }
+
+  Future<void> start() async {
+    try {
+      await context.read<MarketliftState>().startGoogle();
+    } catch (error) {
+      if (mounted) showError(context, error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<MarketliftState>();
+    if (!app.googleEnabled) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Expanded(child: Divider()),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  app.t('ou', 'or'),
+                  style: TextStyle(color: context.muted, fontSize: 13),
+                ),
+              ),
+              const Expanded(child: Divider()),
+            ],
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton(
+            onPressed: app.googleBusy ? null : start,
+            child: app.googleBusy
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2.2),
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          app.t('Aguardando o Google…', 'Waiting for Google…'),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'G',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF4285F4),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          app.t(
+                            'Continuar com o Google',
+                            'Continue with Google',
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          if (app.googleBusy)
+            TextButton(
+              onPressed: app.cancelGoogle,
+              child: Text(app.t('Cancelar', 'Cancel')),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            app.t(
+              'Ao continuar com o Google, você aceita os Termos de Uso e a Política de Privacidade.',
+              'By continuing with Google you accept the Terms and Privacy Policy.',
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.muted, fontSize: 12.5, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override
@@ -160,6 +269,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 )
               : Text(app.t('Entrar', 'Sign in')),
         ),
+        const _GoogleSection(),
         const SizedBox(height: 22),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -325,6 +435,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 )
               : Text(app.t('Criar conta', 'Create account')),
         ),
+        const _GoogleSection(),
         const SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
